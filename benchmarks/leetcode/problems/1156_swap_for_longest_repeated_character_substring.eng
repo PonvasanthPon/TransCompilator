@@ -1,0 +1,18 @@
+The text is "aaabaaa".
+The last is the last position of text.
+The best is 0.
+For every seed from 0 to last.
+The wanted is the slice of text from seed to seed plus 1.
+The total is 0.
+For every spot from 0 to last.
+If the slice of text from spot to spot plus 1 matches wanted, add 1 to total.
+For every start from 0 to last.
+The matched is 0.
+For every finish from start to last.
+If the slice of text from finish to finish plus 1 matches wanted, add 1 to matched.
+The span is finish minus start plus 1.
+The candidate is span.
+If span minus matched is at most 1 and candidate is more than total, set candidate to total.
+If span minus matched is at most 1 and candidate is more than best, set best to candidate.
+
+Show best.

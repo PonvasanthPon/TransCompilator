@@ -1,0 +1,24 @@
+Keep a shared text as empty text.
+Place "ghiabcdefhelloadamhelloabcdefghi" into text.
+Keep a shared left as 0.
+Keep a shared right as 0.
+Set right to the last position of text.
+Keep a shared pieces as 0.
+Keep a shared found as 0.
+
+To seek.
+Set found to 0.
+The reach is (right minus left plus 1) divided by 2.
+For every span from 1 to reach.
+The front is the slice of text from left to left plus span.
+The back is the slice of text from right minus span plus 1 to right plus 1.
+The equal is 0.
+If front matches back, set equal to 1.
+If equal is 1 and found is 0, add 2 to pieces, set left to left plus span, set right to right minus span, set found to 1, stop.
+
+Repeat while left is at most right.
+If left is right, add 1 to pieces, set left to right plus 1, stop.
+Seek.
+If found is 0, add 1 to pieces, set left to right plus 1.
+
+Show pieces.
