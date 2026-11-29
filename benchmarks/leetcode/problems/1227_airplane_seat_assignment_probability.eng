@@ -1,0 +1,2 @@
+The seats is 2.
+If seats is 1, show "1.00000", otherwise show "0.50000".

@@ -1,0 +1,7 @@
+The positions is a list of 1, 2, and 3.
+The evens is 0.
+The odds is 0.
+For each value in positions.
+If value modulo 2 is 0, add 1 to evens, otherwise add 1 to odds.
+
+If evens is less than odds, show evens, otherwise show odds.

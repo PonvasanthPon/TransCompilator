@@ -1,0 +1,34 @@
+Keep a shared gold as an empty list of whole numbers.
+Place 0 into gold.
+Place 6 into gold.
+Place 0 into gold.
+Place 5 into gold.
+Place 8 into gold.
+Place 7 into gold.
+Place 0 into gold.
+Place 9 into gold.
+Place 0 into gold.
+Keep a shared best as 0.
+Keep a shared columns as 0.
+Set columns to 3.
+Keep a shared rows as 0.
+Set rows to 3.
+
+To Dig from cell (a whole number) with total (a whole number).
+The here is item cell of gold.
+If here is 0, return.
+The level is cell divided by columns.
+The column is cell modulo columns.
+Set item cell of gold to 0.
+The gained is total plus here.
+If gained is more than best, set best to gained.
+If cell is at least columns and item (cell minus columns) of gold is more than 0, Dig from cell minus columns with gained.
+If cell is less than rows times columns minus columns and item (cell plus columns) of gold is more than 0, Dig from cell plus columns with gained.
+If column is more than 0 and item (cell minus 1) of gold is more than 0, Dig from cell minus 1 with gained.
+If column is less than columns minus 1 and item (cell plus 1) of gold is more than 0, Dig from cell plus 1 with gained.
+Set item cell of gold to here.
+
+For every cell from 0 to 8.
+Dig from cell with 0.
+
+Show best.
