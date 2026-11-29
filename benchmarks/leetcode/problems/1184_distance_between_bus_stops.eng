@@ -1,0 +1,20 @@
+The gaps is a list of 1, 2, 3, and 4.
+The start is 0.
+The finish is 1.
+The size is 0.
+The total is 0.
+For each gap in gaps.
+Add 1 to size.
+Add gap to total.
+
+The clockwise is 0.
+The spot is start.
+Repeat while spot is not finish.
+Set clockwise to clockwise plus item spot of gaps.
+Set spot to (spot plus 1) modulo size.
+
+The other is total minus clockwise.
+The best is clockwise.
+If other is less than best, set best to other.
+
+Show best.

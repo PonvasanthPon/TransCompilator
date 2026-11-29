@@ -1,0 +1,24 @@
+The day is 31.
+The month is 8.
+The year is 2019.
+
+If month is less than 3.
+Set month to month plus 12.
+Set year to year minus 1.
+
+The century is year divided by 100.
+The short is year modulo 100.
+The step is (13 times (month plus 1)) divided by 5.
+The index is day plus step plus short plus (short divided by 4) plus (century divided by 4) plus (5 times century).
+Set index to index modulo 7.
+
+The names is an empty list of text.
+Place "Saturday" into names.
+Place "Sunday" into names.
+Place "Monday" into names.
+Place "Tuesday" into names.
+Place "Wednesday" into names.
+Place "Thursday" into names.
+Place "Friday" into names.
+
+Show item index of names.

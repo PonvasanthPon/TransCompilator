@@ -1,0 +1,63 @@
+Keep a shared words as an empty list of text.
+Place "aaaa" into words.
+Place "asas" into words.
+Place "able" into words.
+Place "ability" into words.
+Place "actt" into words.
+Place "actor" into words.
+Place "access" into words.
+
+Keep a shared puzzles as an empty list of text.
+Place "aboveyz" into puzzles.
+Place "abrodyz" into puzzles.
+Place "abslute" into puzzles.
+Place "absoryz" into puzzles.
+Place "actresz" into puzzles.
+Place "gaswxyz" into puzzles.
+
+Keep a shared hit as 0.
+Keep a shared inside as 0.
+Keep a shared covered as 0.
+Keep a shared total as 0.
+
+To holds from word (a whole number) with puzzle (a whole number).
+Set hit to 0.
+The wordtext is item word of words.
+The puzztext is item puzzle of puzzles.
+The firstchar is the slice of puzztext from 0 to 1.
+The last is the last position of wordtext.
+For every spot from 0 to last.
+The piece is the slice of wordtext from spot to spot plus 1.
+If piece matches firstchar, set hit to 1, stop.
+
+To examine from packed (a whole number) with puzzle (a whole number).
+Set inside to 0.
+The word is packed divided by 100.
+The spot is packed modulo 100.
+The wordtext is item word of words.
+The puzztext is item puzzle of puzzles.
+The piece is the slice of wordtext from spot to spot plus 1.
+The limit is the last position of puzztext.
+For every probe from 0 to limit.
+The letter is the slice of puzztext from probe to probe plus 1.
+If letter matches piece, set inside to 1, stop.
+
+To covered from word (a whole number) with puzzle (a whole number).
+Set covered to 1.
+The wordtext is item word of words.
+The last is the last position of wordtext.
+For every spot from 0 to last.
+The packed is word times 100 plus spot.
+Examine from packed with puzzle.
+If inside is 0, set covered to 0.
+
+To score from puzzle (a whole number).
+Set total to 0.
+For every word from 0 to 6.
+Holds from word with puzzle.
+Covered from word with puzzle.
+If hit is 1 and covered is 1, add 1 to total.
+
+For every puzzle from 0 to 5.
+Score from puzzle.
+Show total.
