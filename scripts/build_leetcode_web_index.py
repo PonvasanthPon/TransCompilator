@@ -2,8 +2,9 @@
 """Build the playground index and the JavaScript-free crawler surface.
 
 Only solved entries are published. The generator emits the compact JSON index
-used by the playground, twenty fifty-problem Markdown chunks, a static HTML
-catalog with one page per problem, ``llms.txt``, ``robots.txt``, and a sitemap.
+used by the playground, twenty fifty-problem HTML chunks, twenty optional
+Markdown chunks, a static HTML catalog with one page per problem, ``llms.txt``,
+``robots.txt``, and a sitemap.
 All generated crawler files are ignored by git and are recreated by ``make web``
 and the GitHub Pages workflow.
 
@@ -186,6 +187,30 @@ h2 {
   font-size: 14px;
 }
 .pager .disabled { color: var(--muted); }
+.chunk-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 20px 0 0;
+  font-size: 14px;
+}
+.chunk-nav .disabled { color: var(--muted); }
+.chunk-problem h2 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 30px);
+}
+.chunk-problem h2 a { color: var(--c-black); text-decoration: none; }
+.chunk-problem h2 a:hover { color: var(--accent); text-decoration: underline; }
+.chunk-problem h3 {
+  margin: 18px 0 8px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.chunk-problem .actions { margin-top: 16px; }
 .chunks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -196,6 +221,9 @@ h2 {
 }
 .chunks a { color: var(--c-black); font-family: var(--mono); font-size: 12.5px; text-decoration: none; }
 .chunks a:hover { color: var(--accent); text-decoration: underline; }
+.chunks .md-link { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.chunks .md-link a { color: var(--muted); }
+.chunks .md-link a:hover { color: var(--accent); }
 .catalog { margin: 16px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .catalog li {
   display: flex;
@@ -257,6 +285,11 @@ def page_url(problem_id: int) -> str:
 def chunk_name(index: int) -> str:
     """Markdown chunk filename for a one-based chunk index."""
     return f"chunk-{index:02d}.md"
+
+
+def chunk_html_name(index: int) -> str:
+    """HTML chunk filename for a one-based chunk index."""
+    return f"chunk-{index:02d}.html"
 
 
 def load_problems() -> list[dict]:
@@ -404,8 +437,10 @@ def static_catalog_page(problems: list[dict], chunks: list[list[dict]]) -> str:
         start = id_html(group[0]["id"], "")
         end = id_html(group[-1]["id"], "")
         chunk_items.append(
-            f'      <li><a href="./{chunk_name(index)}" title="{len(group)} programs">'
-            f'{chunk_name(index)}</a> &middot; {start}&ndash;{end}</li>'
+            f'      <li><a href="./{chunk_html_name(index)}" title="{len(group)} programs">'
+            f'{chunk_html_name(index)}</a> &middot; {start}&ndash;{end} '
+            f'<span class="md-link">&middot; '
+            f'<a href="./{chunk_name(index)}">Markdown</a></span></li>'
         )
     rows = []
     for problem in problems:
@@ -430,8 +465,8 @@ def static_catalog_page(problems: list[dict], chunks: list[list[dict]]) -> str:
   <p class="lede">
     Every solved program in the LeetCode battle test, published as original
     natural-English <code>.eng</code> source with its expected stdout. Read the
-    twenty compact Markdown chunks below, or open any problem page directly.
-    No JavaScript is required.
+    twenty compact HTML chunk pages below, or open any problem page directly.
+    Markdown equivalents are available for every chunk. No JavaScript is required.
   </p>
   <p class="actions">
     <a class="button" href="../">Open Playground</a>
@@ -440,8 +475,8 @@ def static_catalog_page(problems: list[dict], chunks: list[list[dict]]) -> str:
     <a href="../leetcode_problems.json">JSON index</a>
   </p>
   <section class="paper">
-    <h2>Markdown chunks</h2>
-    <p class="note">Twenty files, fifty programs each, sized for ordinary LLM fetch limits.</p>
+    <h2>HTML chunks</h2>
+    <p class="note">Twenty HTML pages, fifty programs each, plus optional Markdown equivalents.</p>
     <ul class="chunks">
 {chr(10).join(chunk_items)}
     </ul>
@@ -508,15 +543,96 @@ def markdown_chunk(chunks: list[list[dict]], index: int) -> str:
     return "\n".join(lines)
 
 
+def chunk_nav(index: int, total: int) -> str:
+    """Render previous/next and shared links for an HTML chunk page."""
+    previous = (
+        f'<a href="./{chunk_html_name(index - 1)}" rel="prev">&larr; Previous Chunk</a>'
+        if index > 1
+        else '<span class="disabled">&larr; Previous Chunk</span>'
+    )
+    next_link = (
+        f'<a href="./{chunk_html_name(index + 1)}" rel="next">Next Chunk &rarr;</a>'
+        if index < total
+        else '<span class="disabled">Next Chunk &rarr;</span>'
+    )
+    return f"""<nav class="chunk-nav" aria-label="Chunk navigation">
+  <a href="../">Playground</a>
+  <a href="./">All Problems</a>
+  <a href="../llms.txt">llms.txt</a>
+  {previous}
+  {next_link}
+</nav>"""
+
+
+def chunk_html_page(chunks: list[list[dict]], index: int) -> str:
+    """Render one HTML bundle of fifty programs for HTML-only readers."""
+    group = chunks[index - 1]
+    start_label = id_html(group[0]["id"], "")
+    end_label = id_html(group[-1]["id"], "")
+    title_html = f"Chunk {index:02d} · {start_label}&ndash;{end_label} — The TransCompilator"
+    description = (
+        "Fifty solved programs from The TransCompilator with full original "
+        "English source, expected stdout, and interactive playground links."
+    )
+    articles = []
+    for problem in group:
+        problem_id = problem["id"]
+        source = escaped(problem["code"].rstrip())
+        expected = escaped(problem["expected"].rstrip()) or "(no output)"
+        difficulty = str(problem["difficulty"]).lower()
+        articles.append(
+            f"""<article class="paper chunk-problem" id="problem-{problem_id:04d}">
+  <h2><a href="./{problem_id:04d}.html">{id_html(problem_id, "")} &middot; {escaped(problem["title"])}</a></h2>
+  <p class="meta">
+    <span class="badge {difficulty}">{escaped(problem["difficulty"])}</span>
+    <span>{escaped(problem["category"])}</span>
+  </p>
+  <pre class="program"><code>{source}</code></pre>
+  <h3>Expected stdout</h3>
+  <pre class="output">{expected}</pre>
+  <p class="actions">
+    <a class="button" href="../#problem={problem_id:04d}">Open in Playground</a>
+    <a href="./{problem_id:04d}.html">Standalone Page</a>
+  </p>
+</article>"""
+        )
+    return f"""{page_head(title_html, description, PROBLEMS_URL + chunk_html_name(index), chunk_name(index))}
+<body>
+{site_header()}
+<main class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../">Playground</a> / <a href="./">All Problems</a> / {escaped(chunk_html_name(index))}
+  </nav>
+  <p class="kicker">HTML chunk &middot; {len(group)} solved programs</p>
+  <h1>Chunk {index:02d} &middot; {start_label}&ndash;{end_label}</h1>
+  <p class="lede">
+    Full original English source and expected stdout for fifty solved programs.
+    Prefer plain text? Read the
+    <a href="./{chunk_name(index)}">Markdown equivalent</a>.
+  </p>
+  {chunk_nav(index, len(chunks))}
+  {chr(10).join(articles)}
+  {chunk_nav(index, len(chunks))}
+</main>
+{site_footer()}
+</body>
+</html>
+"""
+
+
 def llms_manifest(problems: list[dict], chunks: list[list[dict]]) -> str:
     """Render the compact llms.txt entry point."""
-    links = []
+    html_links = []
+    markdown_links = []
     for index, group in enumerate(chunks, 1):
         start = id_markdown(group[0]["id"])
         end = id_markdown(group[-1]["id"])
-        links.append(
-            f"{index:02d}. [{start}–{end}]({PROBLEMS_URL}{chunk_name(index)}) "
+        html_links.append(
+            f"{index:02d}. [{start}–{end}]({PROBLEMS_URL}{chunk_html_name(index)}) "
             f"({len(group)} programs)"
+        )
+        markdown_links.append(
+            f"- [{start}–{end}]({PROBLEMS_URL}{chunk_name(index)})"
         )
     return f"""# The TransCompilator — 1,000 Solved Programs
 
@@ -536,13 +652,18 @@ source and its expected stdout.
 - Robots: {SITE_URL}robots.txt
 - Interactive playground: {SITE_URL}
 
-The JSON index is intentionally compact for the browser. Non-JavaScript LLM and
-search crawlers should use the twenty Markdown chunks below, each containing
-fifty programs (roughly 45–85 KB per file) with a direct playground link.
+The JSON index is compact for the browser. HTML-only LLM and search crawlers
+should use the twenty HTML chunk pages below, each containing fifty programs
+with full source, expected stdout, playground links, and standalone problem
+pages. Markdown equivalents are retained for text-only readers.
 
-## Twenty Markdown chunks · 50 programs each
+## Twenty HTML chunk pages · 50 programs each
 
-{chr(10).join(links)}
+{chr(10).join(html_links)}
+
+## Optional Markdown equivalents
+
+{chr(10).join(markdown_links)}
 
 ## Notes
 
@@ -565,6 +686,7 @@ def robots_text() -> str:
 def sitemap_xml(problems: list[dict], chunks: list[list[dict]]) -> bytes:
     """Render a valid XML sitemap for the crawler surface."""
     urls = [SITE_URL, SITE_URL + "llms.txt", PROBLEMS_URL]
+    urls.extend(PROBLEMS_URL + chunk_html_name(index) for index in range(1, len(chunks) + 1))
     urls.extend(PROBLEMS_URL + chunk_name(index) for index in range(1, len(chunks) + 1))
     urls.extend(page_url(problem["id"]) for problem in problems)
     root = ET.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
@@ -591,12 +713,18 @@ def main() -> None:
     LLMS.write_text(llms_manifest(problems, chunks))
     ROBOTS.write_text(robots_text())
 
-    chunk_sizes = []
+    markdown_sizes = []
+    html_sizes = []
     for index, group in enumerate(chunks, 1):
-        text = markdown_chunk(chunks, index)
-        path = PROBLEMS_DIR / chunk_name(index)
-        path.write_text(text)
-        chunk_sizes.append(len(text.encode("utf-8")))
+        markdown_text = markdown_chunk(chunks, index)
+        markdown_path = PROBLEMS_DIR / chunk_name(index)
+        markdown_path.write_text(markdown_text)
+        markdown_sizes.append(len(markdown_text.encode("utf-8")))
+
+        html_text = chunk_html_page(chunks, index)
+        html_path = PROBLEMS_DIR / chunk_html_name(index)
+        html_path.write_text(html_text)
+        html_sizes.append(len(html_text.encode("utf-8")))
 
     # Entity-encode the leading "#" of problem labels in HTML so a naive
     # hex-color regex only ever sees the seven palette colors. The rendered
@@ -611,12 +739,16 @@ def main() -> None:
     print(f"wrote {OUTPUT.relative_to(ROOT)} with {len(problems)} solved problems ({OUTPUT.stat().st_size} bytes)")
     print(
         "wrote static crawler surface: "
-        f"{len(problems)} pages + catalog, {len(chunks)} chunks, "
-        f"llms.txt ({LLMS.stat().st_size} bytes), sitemap.xml ({SITEMAP.stat().st_size} bytes)"
+        f"{len(problems)} pages + catalog, {len(chunks)} HTML chunks, "
+        f"{len(chunks)} Markdown chunks, llms.txt ({LLMS.stat().st_size} bytes), "
+        f"sitemap.xml ({SITEMAP.stat().st_size} bytes)"
     )
     print(
-        f"chunk sizes: min {min(chunk_sizes)} bytes, max {max(chunk_sizes)} bytes, "
-        f"all < 100 KB: {all(size < 100_000 for size in chunk_sizes)}"
+        f"HTML chunk sizes: min {min(html_sizes)} bytes, max {max(html_sizes)} bytes"
+    )
+    print(
+        f"Markdown chunk sizes: min {min(markdown_sizes)} bytes, max {max(markdown_sizes)} bytes, "
+        f"all < 100 KB: {all(size < 100_000 for size in markdown_sizes)}"
     )
 
 
