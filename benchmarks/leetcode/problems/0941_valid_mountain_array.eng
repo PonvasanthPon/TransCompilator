@@ -1,6 +1,4 @@
-The heights is a list of 0, 3, 2, and 1.
-The last is the last position of heights.
-The crest is 0.
+The heights is a list of 0, 3, 2, and 1. The last is the last position of heights. The crest is 0.
 Repeat while crest is less than last and item crest of heights is less than item (crest plus 1) of heights.
 Add 1 to crest.
 

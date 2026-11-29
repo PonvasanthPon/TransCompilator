@@ -710,3 +710,80 @@ Output: `3`.
 - Offline reload succeeded with `navigator.serviceWorker.controller === true`
   and the full 1,000-problem drawer intact.
 - Screenshots captured at exact `1440×900` and `375×812`.
+
+---
+
+# Novel-Page Refinement — All 1,000 Programs
+
+The full corpus was rewritten into novel-page paragraphs. The compiler gained
+inline shared list/scalar initializers, recursive flowing multi-sentence
+paragraph blocks (`If`/`For`/`Repeat`), and list-item
+`Increase`/`Decrease`. The Gold-Standard gate was extended with four
+Novel-Page Silhouette checks.
+
+## Silhouette gate results (all 1,000 files)
+
+| Check | Violations |
+|---|---:|
+| Vertical `Place` init walls (3+ into the same list) | **0** |
+| `Keep a shared x as 0. Set x to ...` two-step hacks | **0** |
+| `Set x to x plus/minus ...` self-reassignment robotics | **0** |
+| Five consecutive single-sentence command lines | **0** |
+
+## Before / after `#1379`
+
+**Before:**
+
+```text
+Keep a shared cloned as an empty list of whole numbers.
+Place 7 into cloned.
+Place 4 into cloned.
+Place 3 into cloned.
+Place 6 into cloned.
+Place 19 into cloned.
+Keep a shared clonelefts as an empty list of whole numbers.
+Place 1 into clonelefts.
+Place -1 into clonelefts.
+Place 3 into clonelefts.
+Place -1 into clonelefts.
+Place -1 into clonelefts.
+Keep a shared clonerights as an empty list of whole numbers.
+Place 2 into clonerights.
+Place -1 into clonerights.
+Place 4 into clonerights.
+Place -1 into clonerights.
+Place -1 into clonerights.
+Keep a shared target as 0.
+Set target to 3.
+Keep a shared found as 0.
+
+To seek from node (a whole number).
+If node is less than 0, return.
+If item node of cloned is target, set found to node, return.
+Seek from item node of clonelefts.
+Seek from item node of clonerights.
+
+Seek from 0.
+The at is found.
+Show item at of cloned.
+```
+
+**After:**
+
+```text
+Keep a shared cloned holding 7, 4, 3, 6, and 19. Keep a shared clonelefts holding 1, -1, 3, -1, and -1. Keep a shared clonerights holding 2, -1, 4, -1, and -1. Keep a shared target of 3. Keep a shared found of 0.
+
+To seek from node (a whole number). If node is less than 0, return. If item node of cloned is target, set found to node, return. Seek from item node of clonelefts. Seek from item node of clonerights.
+
+Seek from 0. The at is found. Show item at of cloned.
+```
+
+## Verification after refinement
+
+| Gate | Result |
+|---|---|
+| `make mbt` | **1,000 / 1,000 PASS** |
+| Novel-Page Silhouette Gate | **0 violations** |
+| `tc interp` / static ELF64 / wasm | 1,000 / 1,000 |
+| `tc-lsp` diagnostics | 0 |
+| `make test` | **1,101 tests PASS** |

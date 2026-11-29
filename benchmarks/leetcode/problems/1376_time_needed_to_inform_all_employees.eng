@@ -1,30 +1,10 @@
-Keep a shared manager as an empty list of whole numbers.
-Place 2 into manager.
-Place 2 into manager.
-Place -1 into manager.
-Place 2 into manager.
-Place 2 into manager.
-Place 2 into manager.
-Keep a shared informTime as an empty list of whole numbers.
-Place 0 into informTime.
-Place 0 into informTime.
-Place 1 into informTime.
-Place 0 into informTime.
-Place 0 into informTime.
-Place 0 into informTime.
-Keep a shared total as 0.
-Keep a shared best as 0.
+Keep a shared manager holding 2, 2, -1, 2, 2, and 2. Keep a shared informTime holding 0, 0, 1, 0, 0, and 0. Keep a shared total of 0. Keep a shared best of 0.
 
-To measure from employee (a whole number).
-Set total to 0.
-The current is employee.
+To measure from employee (a whole number). Set total to 0. The current is employee.
 Repeat while item current of manager is not -1.
-The boss is item current of manager.
-Set total to total plus item boss of informTime.
-Set current to boss.
+The boss is item current of manager. Increase total by item boss of informTime. Set current to boss.
 
 For every employee from 0 to 5.
-Measure from employee.
-If total is more than best, set best to total.
+Measure from employee. If total is more than best, set best to total.
 
 Show best.

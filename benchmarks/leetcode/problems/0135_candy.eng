@@ -1,6 +1,4 @@
-The ratings is a list of 1, 0, and 2.
-The last is the last position of ratings.
-The candies is an empty list of whole numbers.
+The ratings is a list of 1, 0, and 2. The last is the last position of ratings. The candies is an empty list of whole numbers.
 For every spot from 0 to last.
 Place 1 into candies.
 

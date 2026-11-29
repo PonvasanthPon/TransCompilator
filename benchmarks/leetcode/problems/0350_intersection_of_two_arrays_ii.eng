@@ -1,9 +1,4 @@
-The first is a list of 1, 2, 2, and 1.
-The second is a list of 2 and 2.
-The used is an empty list of whole numbers.
-Place 0 into used.
-Place 0 into used.
-The answers is an empty list of whole numbers.
+The first is a list of 1, 2, 2, and 1. The second is a list of 2 and 2. The used is a list of 0 and 0. The answers is an empty list of whole numbers.
 For each value in first.
 The found is 0.
 For every spot from 0 to 1.

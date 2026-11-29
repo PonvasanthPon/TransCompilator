@@ -1,10 +1,5 @@
-The values is a list of 8, 1, 5, 2, and 6.
-The best is 0.
-The carry is item 0 of values.
+The values is a list of 8, 1, 5, 2, and 6. The best is 0. The carry is item 0 of values.
 For every spot from 1 to the last position of values.
-The candidate is carry plus item spot of values minus spot.
-If candidate is more than best, set best to candidate.
-The offer is item spot of values plus spot.
-If offer is more than carry, set carry to offer.
+The candidate is carry plus item spot of values minus spot. If candidate is more than best, set best to candidate. The offer is item spot of values plus spot. If offer is more than carry, set carry to offer.
 
 Show best.

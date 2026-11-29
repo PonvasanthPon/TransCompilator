@@ -1,9 +1,5 @@
-The scores is a list of 2, 2, 2, 2, 5, 5, 5, and 8.
-The width is 3, while the threshold is 4, while the needed is 12.
-The total is 0, while the answer is 0.
+The scores is a list of 2, 2, 2, 2, 5, 5, 5, and 8. The width is 3, while the threshold is 4, while the needed is 12. The total is 0, while the answer is 0.
 For every spot from 0 to the last position of scores.
-Set total to total plus item spot of scores.
-If spot is at least width, set total to total minus item (spot minus width) of scores.
-If spot is at least width minus 1 and total is at least needed, add 1 to answer.
+Increase total by item spot of scores. If spot is at least width, set total to total minus item (spot minus width) of scores. If spot is at least width minus 1 and total is at least needed, add 1 to answer.
 
 Show answer.

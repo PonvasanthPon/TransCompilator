@@ -1,6 +1,4 @@
-The values is a list of 1, 1, 2.
-The result is an empty list of whole numbers.
-The resultcount is 0.
+The values is a list of 1, 1, 2. The result is an empty list of whole numbers. The resultcount is 0.
 For each value in values.
 If resultcount is 0 or item (resultcount minus 1) of result is not value, Place value into result, add 1 to resultcount.
 

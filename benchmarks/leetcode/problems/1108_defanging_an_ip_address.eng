@@ -1,8 +1,5 @@
-The source is "1.1.1.1".
-The parts is an empty list of text.
+The source is "1.1.1.1". The parts is an empty list of text.
 For every spot from 0 to the last position of source.
-The symbol is the slice of source from spot to spot plus 1.
-If symbol matches ".", Place "[.]" into parts, otherwise Place symbol into parts.
+The symbol is the slice of source from spot to spot plus 1. If symbol matches ".", Place "[.]" into parts, otherwise Place symbol into parts.
 
-The result is join parts with "".
-Show result.
+The result is join parts with "". Show result.

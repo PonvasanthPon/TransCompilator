@@ -1,6 +1,4 @@
-The readings is a list of 1, 5, 7, 8, 5, 3, 4, 2, and 1.
-The step is -2.
-The lengths is a list of 9 zeros.
+The readings is a list of 1, 5, 7, 8, 5, 3, 4, 2, and 1. The step is -2. The lengths is a list of 9 zeros.
 For every finish from 0 to 8.
 Set item finish of lengths to 1.
 For every prior from 0 to finish minus 1.

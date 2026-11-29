@@ -1,35 +1,7 @@
-Keep a shared begins as an empty list of whole numbers.
-Place 1 into begins.
-Place 2 into begins.
-Place 3 into begins.
-Place 3 into begins.
-Keep a shared ends as an empty list of whole numbers.
-Place 3 into ends.
-Place 4 into ends.
-Place 5 into ends.
-Place 6 into ends.
-Keep a shared gains as an empty list of whole numbers.
-Place 50 into gains.
-Place 10 into gains.
-Place 40 into gains.
-Place 70 into gains.
-Keep a shared best as 0.
-Keep a shared ready as 0.
+Keep a shared begins holding 1, 2, 3, and 3. Keep a shared ends holding 3, 4, 5, and 6. Keep a shared gains holding 50, 10, 40, and 70. Keep a shared best of 0. Keep a shared ready of 0.
 
-To Walk from spot (a whole number) with total (a whole number).
-If spot is more than the last position of begins and total is more than best, set best to total.
-If spot is more than the last position of begins, return.
-Walk from spot plus 1 with total.
-If item spot of begins is at least ready, Improve from spot with total.
+To Walk from spot (a whole number) with total (a whole number). If spot is more than the last position of begins and total is more than best, set best to total. If spot is more than the last position of begins, return. Walk from spot plus 1 with total. If item spot of begins is at least ready, Improve from spot with total.
 
-To Improve from spot (a whole number) with total (a whole number).
-The finish is item spot of ends.
-The gained is total plus item spot of gains.
-The old is ready.
-Set ready to finish.
-Walk from spot plus 1 with gained.
-Set ready to old.
+To Improve from spot (a whole number) with total (a whole number). The finish is item spot of ends. The gained is total plus item spot of gains. The old is ready. Set ready to finish. Walk from spot plus 1 with gained. Set ready to old.
 
-Set ready to 0.
-Walk from 0 with 0.
-Show best.
+Set ready to 0. Walk from 0 with 0. Show best.

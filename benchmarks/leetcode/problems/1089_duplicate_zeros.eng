@@ -1,11 +1,5 @@
-The numbers is a list of 1, 0, 2, 3, 0, 4, 5, and 0.
-The last is the last position of numbers.
-The size is last plus 1.
-The answers is a list of 8 zeros.
-The written is 0.
+The numbers is a list of 1, 0, 2, 3, 0, 4, 5, and 0. The last is the last position of numbers. The size is last plus 1. The answers is a list of 8 zeros. The written is 0.
 For every spot from 0 to size minus 1.
-The value is item spot of numbers.
-If written is less than size, set item written of answers to value, add 1 to written.
-If value is 0 and written is less than size, set item written of answers to 0, add 1 to written.
+The value is item spot of numbers. If written is less than size, set item written of answers to value, add 1 to written. If value is 0 and written is less than size, set item written of answers to 0, add 1 to written.
 
 For each value in answers, show value.

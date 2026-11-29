@@ -1,24 +1,7 @@
-Keep a shared text as empty text.
-Place "barfoothefoobarman" into text.
-Keep a shared words as an empty list of text.
-Place "foo" into words.
-Place "bar" into words.
-Keep a shared word length as 0.
-Set word length to 3.
-Keep a shared word count as 0.
-Set word count to 2.
-Keep a shared used as an empty list of whole numbers.
-Keep a shared match as 0.
-To verify from start (a whole number) at part (a whole number).
-If match is 1, return.
-If part is word count, set match to 1, return.
+Keep a shared text as empty text. Place "barfoothefoobarman" into text. Keep a shared words holding "foo" and "bar". Keep a shared word length as 0. Set word length to 3. Keep a shared word count as 0. Set word count to 2. Keep a shared used as an empty list of whole numbers. Keep a shared match of 0.
+To verify from start (a whole number) at part (a whole number). If match is 1, return. If part is word count, set match to 1, return.
 For every index from 0 to word count minus 1.
-The offset is start plus part times word length.
-The piece is the slice of text from offset to offset plus word length.
-If used contains index, skip to the next one.
-If piece matches item index of words, Place index into used, verify from start at part plus 1, remove the last item from used, if match is 1, return.
+The offset is start plus part times word length. The piece is the slice of text from offset to offset plus word length. If used contains index, skip to the next one. If piece matches item index of words, Place index into used, verify from start at part plus 1, remove the last item from used, if match is 1, return.
 
 For every start from 0 to 12.
-Set match to 0.
-Verify from start at 0.
-If match is 1, show start.
+Set match to 0. Verify from start at 0. If match is 1, show start.

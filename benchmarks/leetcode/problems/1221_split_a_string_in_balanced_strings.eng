@@ -1,9 +1,5 @@
-The symbols is "RLRRLLRLRL".
-The balance is 0.
-The pieces is 0.
+The symbols is "RLRRLLRLRL". The balance is 0. The pieces is 0.
 For every spot from 0 to the last position of symbols.
-The symbol is character spot of symbols.
-If symbol is "R", add 1 to balance, otherwise subtract 1 from balance.
-If balance is 0, add 1 to pieces.
+The symbol is character spot of symbols. If symbol is "R", add 1 to balance, otherwise subtract 1 from balance. If balance is 0, add 1 to pieces.
 
 Show pieces.

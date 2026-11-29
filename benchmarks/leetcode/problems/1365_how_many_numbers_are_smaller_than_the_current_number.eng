@@ -1,26 +1,15 @@
-Keep a shared numbers as an empty list of whole numbers.
-Place 8 into numbers.
-Place 1 into numbers.
-Place 2 into numbers.
-Place 2 into numbers.
-Place 3 into numbers.
-Keep a shared smaller as 0.
-Keep a shared target as 0.
+Keep a shared numbers holding 8, 1, 2, 2, and 3. Keep a shared smaller of 0. Keep a shared target of 0.
 
-To tally.
-Set smaller to 0.
+To tally. Set smaller to 0.
 For each other in numbers.
 If other is less than target, add 1 to smaller.
 
 The answers is an empty list of whole numbers.
 For each value in numbers.
-Set target to value.
-Tally.
-Place smaller into answers.
+Set target to value. Tally. Place smaller into answers.
 
 The line is empty text.
 For each count in answers.
-If the length of line is more than 0, Place "," into line.
-Place format whole number count as text into line.
+If the length of line is more than 0, Place "," into line. Place format whole number count as text into line.
 
 Show line.

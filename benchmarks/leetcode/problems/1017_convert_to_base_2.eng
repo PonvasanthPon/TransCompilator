@@ -1,18 +1,9 @@
-The number is 2.
-The rest is number.
-The reversed is an empty list of text.
+The number is 2. The rest is number. The reversed is an empty list of text.
 Repeat while rest is not 0.
-The bit is rest modulo 2.
-If bit is less than 0, set bit to 0 minus bit.
-The piece is format whole number bit as text.
-Place piece into reversed.
-The adjusted is rest minus bit.
-Set rest to adjusted divided by -2.
+The bit is rest modulo 2. If bit is less than 0, set bit to 0 minus bit. The piece is format whole number bit as text. Place piece into reversed. The adjusted is rest minus bit. Set rest to adjusted divided by -2.
 
-The result is empty text.
-The last is the last position of reversed.
+The result is empty text. The last is the last position of reversed.
 For every step from 0 to last.
-The place is last minus step.
-Place item place of reversed into result.
+The place is last minus step. Place item place of reversed into result.
 
 Show result.

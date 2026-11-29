@@ -1,13 +1,5 @@
-The wanted is 25.
-The older is 0.
-The middle is 1.
-The newer is 1.
-The spot is 3.
+The wanted is 25. The older is 0. The middle is 1. The newer is 1. The spot is 3.
 Repeat while spot is at most wanted.
-The next is older plus middle plus newer.
-Set older to middle.
-Set middle to newer.
-Set newer to next.
-Add 1 to spot.
+The next is older plus middle plus newer. Set older to middle. Set middle to newer. Set newer to next. Add 1 to spot.
 
 Show newer.

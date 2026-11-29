@@ -1,14 +1,10 @@
-The rows is 2, while the columns is 3.
-The pairs is a list of 0, 1, 1, and 1.
-The size is rows times columns.
-The cells is a list of size zeros.
+The rows is 2, while the columns is 3. The pairs is a list of 0, 1, 1, and 1. The size is rows times columns. The cells is a list of size zeros.
 For every which from 0 to 1.
-The rowspot is item (which times 2) of pairs.
-The colspot is item (which times 2 plus 1) of pairs.
+The rowspot is item (which times 2) of pairs. The colspot is item (which times 2 plus 1) of pairs.
 For every column from 0 to columns minus 1.
-Set item (rowspot times columns plus column) of cells to item (rowspot times columns plus column) of cells plus 1.
+Increase item (rowspot times columns plus column) of cells by 1.
 For every band from 0 to rows minus 1.
-Set item (band times columns plus colspot) of cells to item (band times columns plus colspot) of cells plus 1.
+Increase item (band times columns plus colspot) of cells by 1.
 
 The odds is 0.
 For each value in cells.

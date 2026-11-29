@@ -1,36 +1,5 @@
-Keep a shared values as an empty list of whole numbers.
-Place 1 into values.
-Place 0 into values.
-Place 1 into values.
-Place 0 into values.
-Place 1 into values.
-Place 0 into values.
-Place 1 into values.
-Keep a shared lefts as an empty list of whole numbers.
-Place 1 into lefts.
-Place 3 into lefts.
-Place 5 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Keep a shared rights as an empty list of whole numbers.
-Place 2 into rights.
-Place 4 into rights.
-Place 6 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Keep a shared total as 0.
+Keep a shared values holding 1, 0, 1, 0, 1, 0, and 1. Keep a shared lefts holding 1, 3, 5, -1, -1, -1, and -1. Keep a shared rights holding 2, 4, 6, -1, -1, -1, and -1. Keep a shared total of 0.
 
-To gather from node (a whole number) with path (a whole number).
-If node is less than 0, return.
-The carried is path times 2 plus item node of values.
-The left is item node of lefts.
-If left is less than 0 and item node of rights is less than 0, add carried to total, return.
-Gather from left with carried.
-Gather from item node of rights with carried.
+To gather from node (a whole number) with path (a whole number). If node is less than 0, return. The carried is path times 2 plus item node of values. The left is item node of lefts. If left is less than 0 and item node of rights is less than 0, add carried to total, return. Gather from left with carried. Gather from item node of rights with carried.
 
-Gather from 0 with 0.
-Show total.
+Gather from 0 with 0. Show total.

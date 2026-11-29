@@ -1,44 +1,18 @@
-Keep a shared values as an empty list of whole numbers.
-Place 1 into values.
-Place 2 into values.
-Place -3 into values.
-Place 3 into values.
-Place 1 into values.
+Keep a shared values holding 1, 2, -3, 3, and 1.
 
-Keep a shared nexts as an empty list of whole numbers.
-Place 1 into nexts.
-Place 2 into nexts.
-Place 3 into nexts.
-Place 4 into nexts.
-Place -1 into nexts.
-Place 0 into nexts.
+Keep a shared nexts holding 1, 2, 3, 4, -1, and 0.
 
-Keep a shared keys as an empty list of whole numbers.
-Keep a shared places as an empty list of whole numbers.
-Place 0 into keys.
-Place 5 into places.
-Keep a shared running as 0.
-Keep a shared found as 0.
+Keep a shared keys as an empty list of whole numbers. Keep a shared places as an empty list of whole numbers. Place 0 into keys. Place 5 into places. Keep a shared running of 0. Keep a shared found of 0.
 
-To seek from target (a whole number) with node (a whole number).
-Set found to 0.
-The size is the last position of keys.
+To seek from target (a whole number) with node (a whole number). Set found to 0. The size is the last position of keys.
 For every seen from 0 to size.
-If item seen of keys is target, set item (item seen of places) of nexts to item node of nexts, set found to 1, stop.
-If found is 0, Place target into keys, Place node into places.
+If item seen of keys is target, set item (item seen of places) of nexts to item node of nexts, set found to 1, stop. If found is 0, Place target into keys, Place node into places.
 
 For every node from 0 to 4.
-The value is item node of values.
-Set running to running plus value.
-Seek from running with node.
+The value is item node of values. Increase running by value. Seek from running with node.
 
-The line is empty text.
-The node is item 5 of nexts.
+The line is empty text. The node is item 5 of nexts.
 Repeat while node is at least 0.
-The value is item node of values.
-The word is format whole number value as text.
-If the length of line is more than 0, Place "," into line.
-Place word into line.
-Set node to item node of nexts.
+The value is item node of values. The word is format whole number value as text. If the length of line is more than 0, Place "," into line. Place word into line. Set node to item node of nexts.
 
 Show line.

@@ -1,7 +1,4 @@
-The numbers is a list of 1, 0, and 2.
-The last is the last position of numbers.
-The overall is 0.
-The nearby is 0.
+The numbers is a list of 1, 0, and 2. The last is the last position of numbers. The overall is 0. The nearby is 0.
 For every first from 0 to last.
 For every second from first plus 1 to last, if item first of numbers is more than item second of numbers, add 1 to overall.
 

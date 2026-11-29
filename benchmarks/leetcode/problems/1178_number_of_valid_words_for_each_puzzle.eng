@@ -1,39 +1,7 @@
-Keep a shared wordmasks as an empty list of whole numbers.
-Place 1 into wordmasks.
-Place 262145 into wordmasks.
-Place 2067 into wordmasks.
-Place 17303811 into wordmasks.
-Place 524293 into wordmasks.
-Place 671749 into wordmasks.
-Place 262165 into wordmasks.
-Keep a shared puzzlemasks as an empty list of whole numbers.
-Place 52445203 into puzzlemasks.
-Place 50479115 into puzzlemasks.
-Place 1837075 into puzzlemasks.
-Place 50741251 into puzzlemasks.
-Place 34471957 into puzzlemasks.
-Place 63176769 into puzzlemasks.
-Keep a shared firstbits as an empty list of whole numbers.
-Place 1 into firstbits.
-Place 1 into firstbits.
-Place 1 into firstbits.
-Place 1 into firstbits.
-Place 1 into firstbits.
-Place 64 into firstbits.
-Keep a shared counts as an empty list of whole numbers.
-Keep a shared count as 0.
-To judge from puzzle (a whole number) with word (a whole number).
-If word is more than 6, Place count into counts, return.
-The pmask is item puzzle of puzzlemasks.
-The pfirst is item puzzle of firstbits.
-The wmask is item word of wordmasks.
-The firstok is bitwise and of wmask and pfirst.
-The subset is bitwise and of wmask and pmask.
-If firstok is not 0 and subset is wmask, add 1 to count.
-Judge from puzzle with word plus 1.
+Keep a shared wordmasks holding 1, 262145, 2067, 17303811, 524293, 671749, and 262165. Keep a shared puzzlemasks holding 52445203, 50479115, 1837075, 50741251, 34471957, and 63176769. Keep a shared firstbits holding 1, 1, 1, 1, 1, and 64. Keep a shared counts as an empty list of whole numbers. Keep a shared count of 0.
+To judge from puzzle (a whole number) with word (a whole number). If word is more than 6, Place count into counts, return. The pmask is item puzzle of puzzlemasks. The pfirst is item puzzle of firstbits. The wmask is item word of wordmasks. The firstok is bitwise and of wmask and pfirst. The subset is bitwise and of wmask and pmask. If firstok is not 0 and subset is wmask, add 1 to count. Judge from puzzle with word plus 1.
 
 For every puzzle from 0 to 5.
-Set count to 0.
-Judge from puzzle with 0.
+Set count to 0. Judge from puzzle with 0.
 
 For each entry in counts, show entry.

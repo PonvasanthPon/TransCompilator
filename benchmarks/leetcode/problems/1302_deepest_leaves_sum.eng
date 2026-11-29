@@ -1,62 +1,7 @@
-Keep a shared values as an empty list of whole numbers.
-Place 1 into values.
-Place 2 into values.
-Place 3 into values.
-Place 4 into values.
-Place 5 into values.
-Place -1 into values.
-Place 6 into values.
-Place 7 into values.
-Place -1 into values.
-Place -1 into values.
-Place -1 into values.
-Place -1 into values.
-Place 8 into values.
-Keep a shared lefts as an empty list of whole numbers.
-Place 1 into lefts.
-Place 3 into lefts.
-Place 5 into lefts.
-Place 7 into lefts.
-Place 9 into lefts.
-Place -1 into lefts.
-Place 11 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Place -1 into lefts.
-Keep a shared rights as an empty list of whole numbers.
-Place 2 into rights.
-Place 4 into rights.
-Place 6 into rights.
-Place 8 into rights.
-Place 10 into rights.
-Place -1 into rights.
-Place 12 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Place -1 into rights.
-Keep a shared best as 0.
-Keep a shared total as 0.
+Keep a shared values holding 1, 2, 3, 4, 5, -1, 6, 7, -1, -1, -1, -1, and 8. Keep a shared lefts holding 1, 3, 5, 7, 9, -1, 11, -1, -1, -1, -1, -1, and -1. Keep a shared rights holding 2, 4, 6, 8, 10, -1, 12, -1, -1, -1, -1, -1, and -1. Keep a shared best of 0. Keep a shared total of 0.
 
-To measure from node (a whole number) with level (a whole number).
-If node is less than 0, return.
-If item node of values is less than 0, return.
-If level is more than best, set best to level.
-Measure from item node of lefts with level plus 1.
-Measure from item node of rights with level plus 1.
+To measure from node (a whole number) with level (a whole number). If node is less than 0, return. If item node of values is less than 0, return. If level is more than best, set best to level. Measure from item node of lefts with level plus 1. Measure from item node of rights with level plus 1.
 
-To gather from node (a whole number) with level (a whole number).
-If node is less than 0, return.
-If item node of values is less than 0, return.
-If level is best, set total to total plus item node of values.
-Gather from item node of lefts with level plus 1.
-Gather from item node of rights with level plus 1.
+To gather from node (a whole number) with level (a whole number). If node is less than 0, return. If item node of values is less than 0, return. If level is best, set total to total plus item node of values. Gather from item node of lefts with level plus 1. Gather from item node of rights with level plus 1.
 
-Measure from 0 with 0.
-Gather from 0 with 0.
-Show total.
+Measure from 0 with 0. Gather from 0 with 0. Show total.

@@ -1,65 +1,10 @@
-Keep a shared words as an empty list of text.
-Place "Kiwi" into words.
-Place "Kiwi" into words.
-Place "apple" into words.
-Place "apple" into words.
-Place "banana" into words.
-Keep a shared lowers as an empty list of text.
-Place "kiwi" into lowers.
-Place "kiwi" into lowers.
-Place "apple" into lowers.
-Place "apple" into lowers.
-Place "banana" into lowers.
-Keep a shared vowels as an empty list of text.
-Place "k*w*" into vowels.
-Place "k*w*" into vowels.
-Place "*ppl*" into vowels.
-Place "*ppl*" into vowels.
-Place "b*n*n*" into vowels.
-Keep a shared queries as an empty list of text.
-Place "Kiwi" into queries.
-Place "kiwi" into queries.
-Place "Apple" into queries.
-Place "apple" into queries.
-Place "Banana" into queries.
-Place "banana" into queries.
-Keep a shared querylowers as an empty list of text.
-Place "kiwi" into querylowers.
-Place "kiwi" into querylowers.
-Place "apple" into querylowers.
-Place "apple" into querylowers.
-Place "banana" into querylowers.
-Place "banana" into querylowers.
-Keep a shared queryvowels as an empty list of text.
-Place "k*w*" into queryvowels.
-Place "k*w*" into queryvowels.
-Place "*ppl*" into queryvowels.
-Place "*ppl*" into queryvowels.
-Place "b*n*n*" into queryvowels.
-Place "b*n*n*" into queryvowels.
-Keep a shared found as 0.
-Keep a shared wordlast as 0.
-To exact from query (a whole number) with word (a whole number).
-If word is more than wordlast, return.
-If item query of queries matches item word of words, set found to word, return.
-Exact from query with word plus 1.
+Keep a shared words holding "Kiwi", "Kiwi", "apple", "apple", and "banana". Keep a shared lowers holding "kiwi", "kiwi", "apple", "apple", and "banana". Keep a shared vowels holding "k*w*", "k*w*", "*ppl*", "*ppl*", and "b*n*n*". Keep a shared queries holding "Kiwi", "kiwi", "Apple", "apple", "Banana", and "banana". Keep a shared querylowers holding "kiwi", "kiwi", "apple", "apple", "banana", and "banana". Keep a shared queryvowels holding "k*w*", "k*w*", "*ppl*", "*ppl*", "b*n*n*", and "b*n*n*". Keep a shared found of 0. Keep a shared wordlast of 0.
+To exact from query (a whole number) with word (a whole number). If word is more than wordlast, return. If item query of queries matches item word of words, set found to word, return. Exact from query with word plus 1.
 
-To lower from query (a whole number) with word (a whole number).
-If word is more than wordlast, return.
-If item query of querylowers matches item word of lowers, set found to word, return.
-Lower from query with word plus 1.
+To lower from query (a whole number) with word (a whole number). If word is more than wordlast, return. If item query of querylowers matches item word of lowers, set found to word, return. Lower from query with word plus 1.
 
-To vowel from query (a whole number) with word (a whole number).
-If word is more than wordlast, return.
-If item query of queryvowels matches item word of vowels, set found to word, return.
-Vowel from query with word plus 1.
+To vowel from query (a whole number) with word (a whole number). If word is more than wordlast, return. If item query of queryvowels matches item word of vowels, set found to word, return. Vowel from query with word plus 1.
 
-Set wordlast to the last position of words.
-The querylast is the last position of queries.
+Set wordlast to the last position of words. The querylast is the last position of queries.
 For every query from 0 to querylast.
-Set found to -1.
-Exact from query with 0.
-If found is less than 0, Lower from query with 0.
-If found is less than 0, Vowel from query with 0.
-The place is found.
-If found is at least 0, show item place of words, otherwise show "none".
+Set found to -1. Exact from query with 0. If found is less than 0, Lower from query with 0. If found is less than 0, Vowel from query with 0. The place is found. If found is at least 0, show item place of words, otherwise show "none".

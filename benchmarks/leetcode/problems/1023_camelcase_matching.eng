@@ -1,21 +1,11 @@
-Keep a shared current as empty text.
-Keep a shared raised as empty text.
-Keep a shared capitals as empty text.
-Place "ABCDEFGHIJKLMNOPQRSTUVWXYZ" into capitals.
-The pattern is "FB".
-The queries is a list of "FooBar", "FooBarTest", "FootBall", "FrameBuffer", and "ForceFeedBack".
-The flags is an empty list of whole numbers.
+Keep a shared current as empty text. Keep a shared raised as empty text. Keep a shared capitals as empty text. Place "ABCDEFGHIJKLMNOPQRSTUVWXYZ" into capitals. The pattern is "FB". The queries is a list of "FooBar", "FooBarTest", "FootBall", "FrameBuffer", and "ForceFeedBack". The flags is an empty list of whole numbers.
 
-To raise.
-Set raised to empty text.
+To raise. Set raised to empty text.
 For every spot from 0 to the last position of current.
-The symbol is the slice of current from spot to spot plus 1.
-If capitals contains symbol, Place symbol into raised.
+The symbol is the slice of current from spot to spot plus 1. If capitals contains symbol, Place symbol into raised.
 
 For each query in queries.
-Set current to query.
-Raise.
-If raised is pattern, Place 1 into flags, otherwise Place 0 into flags.
+Set current to query. Raise. If raised is pattern, Place 1 into flags, otherwise Place 0 into flags.
 
 For each flag in flags.
 If flag is 1, show true, otherwise show false.

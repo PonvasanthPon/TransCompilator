@@ -1,35 +1,16 @@
-Keep a shared sizes as an empty list of whole numbers.
-Place 3 into sizes.
-Place 3 into sizes.
-Place 3 into sizes.
-Place 3 into sizes.
-Place 3 into sizes.
-Place 1 into sizes.
-Place 3 into sizes.
-Keep a shared people as 0.
-Set people to 7.
-Keep a shared bucket as an empty list of whole numbers.
-For every person from 0 to 6, Place 0 into bucket.
-Keep a shared line as empty text.
-Keep a shared count as 0.
+Keep a shared sizes holding 3, 3, 3, 3, 3, 1, and 3. Keep a shared people of 7. Keep a shared bucket as a list of 7 zeros. Keep a shared line as empty text. Keep a shared count of 0.
 
-To gather from target (a whole number).
-Set count to 0.
+To gather from target (a whole number). Set count to 0.
 For every person from 0 to people minus 1.
 If item person of sizes is target, Set item count of bucket to person, add 1 to count.
 
-To render from start (a whole number) with target (a whole number).
-Set line to empty text.
+To render from start (a whole number) with target (a whole number). Set line to empty text.
 For every offset from 0 to target minus 1.
-The spot is start plus offset.
-If offset is more than 0, Place "," into line.
-Place format whole number item spot of bucket as text into line.
+The spot is start plus offset. If offset is more than 0, Place "," into line. Place format whole number item spot of bucket as text into line.
 
 For every target from 1 to people.
 Gather from target.
 If count is more than 0.
 The start is 0.
 Repeat while start is less than count.
-Render from start with target.
-Show line.
-Add target to start.
+Render from start with target. Show line. Add target to start.

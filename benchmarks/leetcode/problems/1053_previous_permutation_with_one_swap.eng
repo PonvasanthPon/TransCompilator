@@ -1,31 +1,11 @@
-Keep a shared numbers as an empty list of whole numbers.
-Place 1 into numbers.
-Place 9 into numbers.
-Place 4 into numbers.
-Place 6 into numbers.
-Place 7 into numbers.
-Keep a shared pivot as 0.
-Set pivot to -1.
-Keep a shared bestspot as 0.
-Keep a shared bestvalue as 0.
+Keep a shared numbers holding 1, 9, 4, 6, and 7. Keep a shared pivot of -1. Keep a shared bestspot of 0. Keep a shared bestvalue of 0.
 
 To choose.
 For every spot from pivot plus 1 to the last position of numbers.
-The value is item spot of numbers.
-The place is pivot.
-The cap is item place of numbers.
-If value is less than cap and value is at least bestvalue, set bestvalue to value, set bestspot to spot.
+The value is item spot of numbers. The place is pivot. The cap is item place of numbers. If value is less than cap and value is at least bestvalue, set bestvalue to value, set bestspot to spot.
 
 The last is the last position of numbers.
 For every step from 0 to last minus 1.
-The spot is last minus 1 minus step.
-If item spot of numbers is more than item (spot plus 1) of numbers, set pivot to spot, stop.
+The spot is last minus 1 minus step. If item spot of numbers is more than item (spot plus 1) of numbers, set pivot to spot, stop.
 
-Set bestspot to pivot plus 1.
-The target is bestspot.
-If pivot is at least 0, set bestvalue to item target of numbers.
-If pivot is at least 0, Choose.
-The place is pivot.
-The other is bestspot.
-If pivot is at least 0, swap item place of numbers and item other of numbers.
-For each value in numbers, Show value.
+Set bestspot to pivot plus 1. The target is bestspot. If pivot is at least 0, set bestvalue to item target of numbers. If pivot is at least 0, Choose. The place is pivot. The other is bestspot. If pivot is at least 0, swap item place of numbers and item other of numbers. For each value in numbers, Show value.

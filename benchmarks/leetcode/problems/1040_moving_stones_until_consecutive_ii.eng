@@ -1,21 +1,7 @@
-The stones is a list of 7, 4, and 9.
-Sort stones.
-The size is 3.
-The largest is item 2 of stones minus item 1 of stones.
-The smallest is item 1 of stones minus item 0 of stones.
-The span is the larger of largest and smallest.
-The most is span minus 1.
-The fewest is 3.
+The stones is a list of 7, 4, and 9. Sort stones. The size is 3. The largest is item 2 of stones minus item 1 of stones. The smallest is item 1 of stones minus item 0 of stones. The span is the larger of largest and smallest. The most is span minus 1. The fewest is 3.
 For every start from 0 to 2.
-The finish is start.
-The count is 1.
-If size minus count is less than fewest, set fewest to size minus count.
+The finish is start. The count is 1. If size minus count is less than fewest, set fewest to size minus count.
 Repeat while finish plus 1 is less than size and item (finish plus 1) of stones minus item start of stones plus 1 is at most size.
-Add 1 to finish.
-Add 1 to count.
-If count is size, set fewest to 0.
-If count is size minus 1 and item finish of stones minus item start of stones plus 1 is size, set fewest to 1.
-If count is less than size minus 1 and size minus count is less than fewest, set fewest to size minus count.
+Add 1 to finish. Add 1 to count. If count is size, set fewest to 0. If count is size minus 1 and item finish of stones minus item start of stones plus 1 is size, set fewest to 1. If count is less than size minus 1 and size minus count is less than fewest, set fewest to size minus count.
 
-Show fewest.
-Show most.
+Show fewest. Show most.

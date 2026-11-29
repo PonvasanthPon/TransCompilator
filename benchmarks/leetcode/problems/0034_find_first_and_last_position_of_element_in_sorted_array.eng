@@ -1,10 +1,5 @@
-Start with the list of numbers 5, 7, 7, 8, 8, and 10.
-The target is 8.
-The first is -1.
-The last is -1.
+Start with the list of numbers 5, 7, 7, 8, 8, and 10. The target is 8. The first is -1. The last is -1.
 For every position from 0 to the last position of numbers.
-If item position of numbers is target and first is -1, set first to position.
-If item position of numbers is target, set last to position.
+If item position of numbers is target and first is -1, set first to position. If item position of numbers is target, set last to position.
 
-Display first.
-Display last.
+Display first. Display last.

@@ -1,5 +1,4 @@
-The number is 27.
-The value is number.
+The number is 27. The value is number.
 Repeat while value modulo 3 is 0.
 Set value to value divided by 3.
 

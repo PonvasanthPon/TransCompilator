@@ -1,25 +1,6 @@
-Keep a shared nums as an empty list of whole numbers.
-Place 1 into nums.
-Place 2 into nums.
-Place 3 into nums.
-Keep a shared parts as an empty list of text.
-Keep a shared answers as an empty list of text.
-Keep a shared marker as empty text.
-Keep a shared built as empty text.
-Keep a shared piece as empty text.
-Keep a shared partcount as 0.
-Place "()" into marker.
-To collect from index (a whole number).
-Set built to join parts with ",".
-If partcount is 0, set built to marker.
-Place built into answers.
+Keep a shared nums holding 1, 2, and 3. Keep a shared parts as an empty list of text. Keep a shared answers as an empty list of text. Keep a shared marker as empty text. Keep a shared built as empty text. Keep a shared piece as empty text. Keep a shared partcount of 0. Place "()" into marker.
+To collect from index (a whole number). Set built to join parts with ",". If partcount is 0, set built to marker. Place built into answers.
 For every position from index to 2.
-Set piece to format whole number item position of nums as text.
-Place piece into parts.
-Add 1 to partcount.
-Collect from position plus 1.
-Remove the last item from parts.
-Subtract 1 from partcount.
+Set piece to format whole number item position of nums as text. Place piece into parts. Add 1 to partcount. Collect from position plus 1. Remove the last item from parts. Subtract 1 from partcount.
 
-Collect from 0.
-For each answer in answers, show answer.
+Collect from 0. For each answer in answers, show answer.

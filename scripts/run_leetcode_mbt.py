@@ -93,6 +93,14 @@ def strip_quoted(text: str) -> str:
     return "".join(output)
 
 
+def sentence_count(line: str) -> int:
+    """Count sentence terminators outside quoted literals."""
+    visible = strip_quoted(line).strip()
+    if not visible:
+        return 0
+    return len(re.findall(r"[.!?](?=\s|$)", visible))
+
+
 def check_pure_english(path: Path, text: str) -> list[str]:
     """Hard-fail disguised C, pointer plumbing, casts, and boilerplate."""
     visible = strip_quoted(text)
@@ -104,6 +112,86 @@ def check_pure_english(path: Path, text: str) -> list[str]:
     for match in re.finditer(r"\"[ ]{8,}\"", text):
         line = text.count("\n", 0, match.start()) + 1
         violations.append(f"{path.name}:{line}: hardcoded space padding")
+
+    # Novel-Page Silhouette Gate.
+    lines = text.splitlines()
+    run_list = None
+    run_count = 0
+    for index, line in enumerate(lines, 1):
+        match = re.match(
+            r'^\s*Place\s+(?:"[^"]*"|[-+]?\d+)\s+into\s+([A-Za-z][A-Za-z0-9_ ]*)\s*\.\s*$',
+            line,
+        )
+        current = match.group(1).strip().lower() if match else None
+        if current is not None and current == run_list:
+            run_count += 1
+        else:
+            run_list = current
+            run_count = 1 if current is not None else 0
+        if run_count >= 3:
+            violations.append(
+                f"{path.name}:{index}: vertical Place init wall into `{current}`"
+            )
+            run_count = 0
+
+    for match in re.finditer(
+        r"(?im)^\s*Keep a shared ([A-Za-z][A-Za-z0-9_]*) as 0\.\s*$\n\s*Set \1 to ",
+        visible,
+    ):
+        line = visible.count("\n", 0, match.start()) + 1
+        violations.append(f"{path.name}:{line}: two-step shared zero initializer")
+
+    self_assignment_patterns = [
+        (r"(?im)^\s*Set ([A-Za-z][A-Za-z0-9_]*) to \1 plus ", "self plus"),
+        (r"(?im)^\s*Set ([A-Za-z][A-Za-z0-9_]*) to \1 minus ", "self minus"),
+        (r"(?im)\b([A-Za-z][A-Za-z0-9_]*) is equal to \1 plus ", "self plus"),
+        (r"(?im)\b([A-Za-z][A-Za-z0-9_]*) is equal to \1 minus ", "self minus"),
+        (
+            r"(?im)^\s*Set item (.+?) of ([A-Za-z][A-Za-z0-9_]*) to item \1 of \2 plus ",
+            "item self plus",
+        ),
+        (
+            r"(?im)^\s*Set item (.+?) of ([A-Za-z][A-Za-z0-9_]*) to item \1 of \2 minus ",
+            "item self minus",
+        ),
+    ]
+    for pattern, label in self_assignment_patterns:
+        for match in re.finditer(pattern, visible):
+            line = visible.count("\n", 0, match.start()) + 1
+            violations.append(f"{path.name}:{line}: {label} `{match.group(0).strip()}`")
+
+    single_run = 0
+    for index, line in enumerate(lines, 1):
+        if not line.strip():
+            single_run = 0
+            continue
+        stripped_lower = line.strip().lower()
+        control_header = any(
+            stripped_lower.startswith(prefix)
+            for prefix in (
+                "for every ",
+                "for each ",
+                "repeat while ",
+                "repeat until ",
+                "while ",
+                "until ",
+                "if ",
+                "unless ",
+            )
+        ) and "," not in line
+        if control_header:
+            single_run = 0
+            continue
+        if sentence_count(line) == 1:
+            single_run += 1
+        else:
+            single_run = 0
+        if single_run >= 5:
+            violations.append(
+                f"{path.name}:{index}: five consecutive single-sentence lines"
+            )
+            single_run = 0
+
     return violations
 
 

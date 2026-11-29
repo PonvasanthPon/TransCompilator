@@ -1,18 +1,6 @@
-Keep a shared digits as empty text.
-Place "23" into digits.
-Keep a shared alphabet as empty text.
-Place "abcdefghijklmnopqrstuvwxyz" into alphabet.
-Keep a shared current as empty text.
-Keep a shared answers as an empty list of text.
-Keep a shared copy as empty text.
-To build from position (a whole number).
-If position is 2, The copy is a copy of current, Place copy into answers, then return.
-The digit is the digit value of character position of digits.
-The start is (digit minus 2) times 3.
+Keep a shared digits as empty text. Place "23" into digits. Keep a shared alphabet as empty text. Place "abcdefghijklmnopqrstuvwxyz" into alphabet. Keep a shared current as empty text. Keep a shared answers as an empty list of text. Keep a shared copy as empty text.
+To build from position (a whole number). If position is 2, The copy is a copy of current, Place copy into answers, then return. The digit is the digit value of character position of digits. The start is (digit minus 2) times 3.
 For every offset from 0 to 2.
-Place character (start plus offset) of alphabet into current.
-Build from position plus 1.
-Remove last character from current.
+Place character (start plus offset) of alphabet into current. Build from position plus 1. Remove last character from current.
 
-Build from 0.
-For each answer in answers, report answer.
+Build from 0. For each answer in answers, report answer.

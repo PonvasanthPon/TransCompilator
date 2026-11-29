@@ -1,34 +1,9 @@
-Keep a shared best as 0.
-Set best to 99.
-Keep a shared open as 0.
-Keep a shared masks as an empty list of whole numbers.
-Place 27 into masks.
-Place 54 into masks.
-Place 1 into masks.
-Place 2 into masks.
-Place 4 into masks.
-Place 8 into masks.
-Place 16 into masks.
-Place 32 into masks.
+Keep a shared best of 99. Keep a shared open of 0. Keep a shared masks holding 27, 54, 1, 2, 4, 8, 16, and 32.
 
-To Find from spot (a whole number) with taken (a whole number).
-If spot is more than 5, set open to -1, return.
-The bit is shift 1 left by spot.
-The overlap is bitwise and of taken and bit.
-If overlap is 0, set open to spot, return.
-Find from spot plus 1 with taken.
+To Find from spot (a whole number) with taken (a whole number). If spot is more than 5, set open to -1, return. The bit is shift 1 left by spot. The overlap is bitwise and of taken and bit. If overlap is 0, set open to spot, return. Find from spot plus 1 with taken.
 
-To Cover from filled (a whole number) with used (a whole number).
-If used is at least best, return.
-If filled is 63 and used is less than best, set best to used.
-If filled is 63, return.
-Find from 0 with filled.
+To Cover from filled (a whole number) with used (a whole number). If used is at least best, return. If filled is 63 and used is less than best, set best to used. If filled is 63, return. Find from 0 with filled.
 For every place from 0 to 7.
-The square is item place of masks.
-The bit is shift 1 left by open.
-The covers is bitwise and of square and bit.
-The hits is bitwise and of filled and square.
-If covers is more than 0 and hits is 0, Cover from filled plus square with used plus 1.
+The square is item place of masks. The bit is shift 1 left by open. The covers is bitwise and of square and bit. The hits is bitwise and of filled and square. If covers is more than 0 and hits is 0, Cover from filled plus square with used plus 1.
 
-Cover from 0 with 0.
-Show best.
+Cover from 0 with 0. Show best.

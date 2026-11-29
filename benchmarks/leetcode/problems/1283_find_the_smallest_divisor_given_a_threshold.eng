@@ -1,26 +1,11 @@
-Keep a shared values as an empty list of whole numbers.
-Place 1 into values.
-Place 2 into values.
-Place 5 into values.
-Place 9 into values.
-Keep a shared total as 0.
-The limit is 6.
+Keep a shared values holding 1, 2, 5, and 9. Keep a shared total of 0. The limit is 6.
 
-To measure from divisor (a whole number).
-Set total to 0.
+To measure from divisor (a whole number). Set total to 0.
 For each value in values.
-The share is value divided by divisor.
-If value modulo divisor is not 0, add 1 to share.
-Add share to total.
+The share is value divided by divisor. If value modulo divisor is not 0, add 1 to share. Add share to total.
 
-The low is 1.
-The high is 0.
-For each value in values, if value is more than high, set high to value.
-The answer is high.
+The low is 1. The high is 0. For each value in values, if value is more than high, set high to value. The answer is high.
 Repeat while low is at most high.
-The middle is the midpoint of low and high.
-Measure from middle.
-If total is at most limit, set answer to middle, set high to middle minus 1.
-If total is more than limit, set low to middle plus 1.
+The middle is the midpoint of low and high. Measure from middle. If total is at most limit, set answer to middle, set high to middle minus 1. If total is more than limit, set low to middle plus 1.
 
 Show answer.

@@ -1,16 +1,10 @@
-The numbers is a list of 3, 6, 9, and 12.
-The size is 4.
-The table is a list of 16 zeros.
-The best is 2.
+The numbers is a list of 3, 6, 9, and 12. The size is 4. The table is a list of 16 zeros. The best is 2.
 For every later from 1 to 3.
 For every earlier from 0 to later minus 1.
-Set item (later times size plus earlier) of table to 2.
-The step is item later of numbers minus item earlier of numbers.
+Set item (later times size plus earlier) of table to 2. The step is item later of numbers minus item earlier of numbers.
 For every prior from 0 to earlier minus 1.
 The oldstep is item earlier of numbers minus item prior of numbers.
 If oldstep is step.
-The candidate is item (earlier times size plus prior) of table plus 1.
-If candidate is more than item (later times size plus earlier) of table, set item (later times size plus earlier) of table to candidate.
-If candidate is more than best, set best to candidate.
+The candidate is item (earlier times size plus prior) of table plus 1. If candidate is more than item (later times size plus earlier) of table, set item (later times size plus earlier) of table to candidate. If candidate is more than best, set best to candidate.
 
 Show best.

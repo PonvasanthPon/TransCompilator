@@ -1,8 +1,5 @@
-The top is 10.
-The bottom is 3.
-The quotient is 0.
+The top is 10. The bottom is 3. The quotient is 0.
 Repeat while top is at least bottom.
-Set top to top minus bottom.
-Add 1 to quotient.
+Decrease top by bottom. Add 1 to quotient.
 
 Report quotient.

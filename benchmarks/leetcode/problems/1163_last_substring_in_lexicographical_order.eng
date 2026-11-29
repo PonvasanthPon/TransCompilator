@@ -1,10 +1,5 @@
-The text is "abab".
-The last is the last position of text.
-The best is the slice of text from 0 to last plus 1.
+The text is "abab". The last is the last position of text. The best is the slice of text from 0 to last plus 1.
 For every start from 1 to last.
-The candidate is the slice of text from start to last plus 1.
-The better is 0.
-If best comes before candidate, set better to 1.
-If better is 1, Set best to a copy of candidate.
+The candidate is the slice of text from start to last plus 1. The better is 0. If best comes before candidate, set better to 1. If better is 1, Set best to a copy of candidate.
 
 Show best.
