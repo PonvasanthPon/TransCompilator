@@ -1,20 +1,37 @@
 :root {
-  --paper: #f5f4ef;
-  --surface: #ffffff;
-  --ink: #18181b;
-  --muted: #52525b;
-  --tertiary: #a1a1aa;
-  --line: #e2e0d8;
-  --line-strong: #d5d2c8;
-  --run-hover: #27272a;
-  --comment: #7a7a7a;
-  --underline: #c8c8cc;
-  --error: #991b1b;
-  --error-bg: #fef2f2;
-  --warning: #92400e;
-  --warning-bg: #fffbeb;
-  --success: #15803d;
-  --neutral: #71717a;
+  /* Strict seven-color palette. Every hairline, tint, muted tone and
+     translucent surface below is derived from these seven tokens. */
+  --c-black: #000000;
+  --c-surface: #f6f8fa;
+  --c-white: #ffffff;
+  --c-red: #ff383c;
+  --c-yellow: #ffcc00;
+  --c-green: #34c759;
+  --c-blue: #0088ff;
+
+  --paper: var(--c-surface);
+  --surface: var(--c-white);
+  --ink: var(--c-black);
+  --muted: color-mix(in srgb, var(--c-black) 55%, var(--c-white));
+  --tertiary: color-mix(in srgb, var(--c-black) 42%, var(--c-white));
+  --line: color-mix(in srgb, var(--c-black) 12%, var(--c-white));
+  --line-strong: color-mix(in srgb, var(--c-black) 22%, var(--c-white));
+  --run-hover: color-mix(in srgb, var(--c-black) 86%, var(--c-white));
+  --comment: color-mix(in srgb, var(--c-black) 48%, var(--c-white));
+  --underline: color-mix(in srgb, var(--c-black) 25%, var(--c-white));
+  --error: var(--c-red);
+  --error-bg: color-mix(in srgb, var(--c-red) 8%, var(--c-white));
+  --error-hover: color-mix(in srgb, var(--c-red) 14%, var(--c-white));
+  --warning: var(--c-yellow);
+  --warning-bg: color-mix(in srgb, var(--c-yellow) 16%, var(--c-white));
+  --warning-hover: color-mix(in srgb, var(--c-yellow) 26%, var(--c-white));
+  --success: var(--c-green);
+  --neutral: var(--muted);
+  --accent: var(--c-blue);
+  --active-row: color-mix(in srgb, var(--c-blue) 8%, var(--c-white));
+  --selection: color-mix(in srgb, var(--c-black) 16%, transparent);
+  --backdrop: color-mix(in srgb, var(--c-black) 35%, transparent);
+  --shadow: color-mix(in srgb, var(--c-black) 10%, transparent);
   --serif: "Liberation Serif", "EB Garamond", Georgia, "Times New Roman", serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", "Liberation Mono", ui-monospace, SFMono-Regular, monospace;
@@ -64,8 +81,9 @@ button {
 
 button:focus-visible,
 select:focus-visible,
+input:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -118,7 +136,7 @@ a:focus-visible {
 }
 
 .menu-button:hover {
-  background: #eeede8;
+  background: var(--paper);
 }
 
 .menu-button svg {
@@ -159,7 +177,7 @@ a:focus-visible {
 }
 
 .brand-by a:hover {
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .controls {
@@ -200,7 +218,7 @@ a:focus-visible {
 }
 
 .button:hover:not(:disabled) {
-  background: #f0efe9;
+  background: var(--paper);
 }
 
 .button:disabled {
@@ -209,9 +227,9 @@ a:focus-visible {
 }
 
 .button-primary {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #ffffff;
+  border-color: var(--c-black);
+  background: var(--c-black);
+  color: var(--c-white);
 }
 
 .button-primary:hover:not(:disabled) {
@@ -221,7 +239,7 @@ a:focus-visible {
 .button-primary:disabled {
   border-color: var(--neutral);
   background: var(--neutral);
-  color: #ffffff;
+  color: var(--c-white);
 }
 
 .button kbd {
@@ -247,7 +265,7 @@ a:focus-visible {
 }
 
 .topnav a:hover {
-  color: var(--ink);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -276,6 +294,7 @@ a:focus-visible {
 
 .pane-head {
   height: 34px;
+  background: var(--paper);
   flex: 0 0 34px;
   display: flex;
   align-items: center;
@@ -372,7 +391,7 @@ a:focus-visible {
   align-items: center;
   padding: 6px 20px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--paper);
   color: var(--muted);
   font-size: 12px;
   line-height: 1.3;
@@ -482,11 +501,12 @@ a:focus-visible {
 }
 
 .editor-input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .editor-input::selection {
-  background: rgba(24, 24, 27, 0.16);
+  background: var(--selection);
 }
 
 .highlight-line {
@@ -529,6 +549,7 @@ a:focus-visible {
 
 .inspector-head {
   height: 36px;
+  background: var(--paper);
   flex: 0 0 36px;
   display: flex;
   align-items: stretch;
@@ -577,7 +598,7 @@ a:focus-visible {
   bottom: -1px;
   left: 0;
   height: 2px;
-  background: var(--ink);
+  background: var(--accent);
 }
 
 .tab-copy {
@@ -594,7 +615,7 @@ a:focus-visible {
 
 .tab-copy:hover:not(:disabled) {
   color: var(--ink);
-  background: #f0efe9;
+  background: var(--paper);
 }
 
 .tab-copy:disabled {
@@ -661,10 +682,10 @@ a:focus-visible {
   width: 100%;
   padding: 9px 12px;
   border: 0;
-  border-left: 3px solid var(--error);
+  border-left: 3px solid var(--c-red);
   border-radius: 2px;
   background: var(--error-bg);
-  color: var(--error);
+  color: var(--c-black);
   font-family: var(--mono);
   font-size: 12px;
   line-height: 1.5;
@@ -672,27 +693,35 @@ a:focus-visible {
 }
 
 .diagnostic:hover {
-  background: #fde9e9;
+  background: var(--error-hover);
 }
 
 .diagnostic.warning {
-  border-left-color: var(--warning);
+  border-left-color: var(--c-yellow);
   background: var(--warning-bg);
-  color: var(--warning);
+  color: var(--c-black);
 }
 
 .diagnostic.warning:hover {
-  background: #fdf4dd;
+  background: var(--warning-hover);
 }
 
 .diagnostic-location {
   align-self: start;
   padding: 1px 5px;
-  border: 1px solid currentColor;
+  border: 1px solid var(--c-red);
   border-radius: 2px;
+  background: var(--error-bg);
+  color: var(--c-black);
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.diagnostic.warning .diagnostic-location {
+  border-color: var(--c-yellow);
+  background: var(--warning-hover);
+  color: var(--c-black);
 }
 
 .diagnostic-message {
@@ -762,8 +791,9 @@ a:focus-visible {
 }
 
 .trace-badge.unsupported {
-  border-color: #fecaca;
-  color: var(--error);
+  border-color: var(--c-red);
+  background: var(--error-bg);
+  color: var(--c-black);
 }
 
 .trace-text {
@@ -796,7 +826,9 @@ a:focus-visible {
 
 .trace-reason {
   margin: 6px 0 0;
-  color: var(--error);
+  padding-left: 8px;
+  border-left: 2px solid var(--c-red);
+  color: var(--c-black);
   font-family: var(--mono);
   font-size: 11.5px;
   line-height: 1.55;
@@ -838,6 +870,10 @@ a:focus-visible {
   background: var(--success);
 }
 
+.dot.warning {
+  background: var(--warning);
+}
+
 .dot.error {
   background: var(--error);
 }
@@ -861,7 +897,7 @@ a:focus-visible {
 }
 
 .status-right a:hover {
-  color: var(--ink);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -878,7 +914,7 @@ a:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(24, 24, 27, 0.24);
+  background: var(--backdrop);
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease;
@@ -903,9 +939,9 @@ a:focus-visible {
   flex-direction: column;
   width: 340px;
   max-width: 100%;
-  background: var(--paper);
+  background: var(--c-surface);
   border-right: 1px solid var(--line-strong);
-  box-shadow: 14px 0 36px rgba(24, 24, 27, 0.10);
+  box-shadow: 14px 0 36px var(--shadow);
   transform: translateX(-102%);
   visibility: hidden;
   transition: transform 180ms ease, visibility 180ms ease;
@@ -922,6 +958,7 @@ a:focus-visible {
   gap: 12px;
   padding: 18px 18px 14px;
   border-bottom: 1px solid var(--line);
+  background: var(--c-surface);
 }
 
 .drawer-heading {
@@ -976,6 +1013,7 @@ a:focus-visible {
   gap: 10px;
   padding: 12px 18px 14px;
   border-bottom: 1px solid var(--line);
+  background: var(--c-surface);
 }
 
 .drawer-search input {
@@ -984,8 +1022,13 @@ a:focus-visible {
   padding: 0 10px;
   border: 1px solid var(--line-strong);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--c-white);
   font-size: 12.5px;
+}
+
+.drawer-search input:focus-visible {
+  border-color: var(--accent);
+  outline-offset: 0;
 }
 
 .drawer-search input::placeholder {
@@ -1034,9 +1077,9 @@ a:focus-visible {
 }
 
 .pill.is-active {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #ffffff;
+  border-color: var(--c-black);
+  background: var(--c-black);
+  color: var(--c-white);
 }
 
 .problem-list {
@@ -1045,11 +1088,12 @@ a:focus-visible {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: var(--c-white);
   outline: none;
 }
 
 .problem-list:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -1078,7 +1122,12 @@ a:focus-visible {
 
 .problem-row:hover,
 .problem-row:focus-visible {
-  background: #eeece5;
+  background: var(--paper);
+}
+
+.problem-row.is-active {
+  background: var(--active-row);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .problem-number {
@@ -1108,6 +1157,35 @@ a:focus-visible {
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.problem-difficulty {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: 999px;
+  color: var(--c-black);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+
+.problem-difficulty.easy {
+  border-color: var(--c-green);
+  background: color-mix(in srgb, var(--c-green) 14%, var(--c-white));
+}
+
+.problem-difficulty.medium {
+  border-color: var(--c-yellow);
+  background: color-mix(in srgb, var(--c-yellow) 20%, var(--c-white));
+}
+
+.problem-difficulty.hard {
+  border-color: var(--c-red);
+  background: color-mix(in srgb, var(--c-red) 10%, var(--c-white));
 }
 
 .problem-placeholder,

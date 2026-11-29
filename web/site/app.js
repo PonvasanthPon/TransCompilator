@@ -68,6 +68,7 @@
   var problemsError = "";
   var problemsPromise = null;
   var activeDifficulty = "all";
+  var activeProblemId = null;
   var drawerOpen = false;
   var drawerHideTimer = null;
   var problemListFrame = null;
@@ -752,6 +753,7 @@
       return;
     }
     activeExampleId = example.id;
+    activeProblemId = null;
     activeStepBudget = MAX_STEPS;
     editorInput.value = example.code;
     examplesSelect.value = example.id;
@@ -767,6 +769,7 @@
   }
 
   function markCustom() {
+    activeProblemId = null;
     examplesSelect.value = "custom";
     activeStepBudget = MAX_STEPS;
     setCaption("Custom program");
@@ -988,6 +991,10 @@
       var row = document.createElement("button");
       row.type = "button";
       row.className = "problem-row";
+      if (problem.id === activeProblemId) {
+        row.classList.add("is-active");
+        row.setAttribute("aria-current", "true");
+      }
       row.style.top = (index * PROBLEM_ROW_HEIGHT) + "px";
       row.dataset.problemIndex = String(index);
       row.setAttribute("aria-label", "Load problem " + problem.id + ": " + problem.title);
@@ -1000,7 +1007,11 @@
       title.textContent = problem.title;
       var meta = document.createElement("span");
       meta.className = "problem-meta";
-      meta.textContent = problem.category + " · " + problem.difficulty;
+      meta.textContent = problem.category + " · ";
+      var difficulty = document.createElement("span");
+      difficulty.className = "problem-difficulty " + String(problem.difficulty).toLowerCase();
+      difficulty.textContent = problem.difficulty;
+      meta.appendChild(difficulty);
       row.appendChild(number);
       row.appendChild(title);
       row.appendChild(meta);
@@ -1101,6 +1112,7 @@
       return;
     }
     activeExampleId = null;
+    activeProblemId = problem.id;
     activeStepBudget = Number(problem.step_budget) || MAX_STEPS;
     editorInput.value = problem.code;
     examplesSelect.value = "custom";
