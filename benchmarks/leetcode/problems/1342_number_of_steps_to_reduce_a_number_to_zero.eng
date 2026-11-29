@@ -1,0 +1,7 @@
+The number is 14.
+The steps is 0.
+Repeat while number is more than 0.
+If number modulo 2 is 0, set number to number divided by 2, otherwise set number to number minus 1.
+Add 1 to steps.
+
+Show steps.

@@ -1,0 +1,46 @@
+Keep a shared values as an empty list of whole numbers.
+Place 0 into values.
+Place 1 into values.
+Place 2 into values.
+Place 3 into values.
+Place 4 into values.
+Place 5 into values.
+Place 6 into values.
+Place 7 into values.
+Place 8 into values.
+Keep a shared weights as an empty list of whole numbers.
+For every spot from 0 to 8.
+Place 0 into weights.
+
+Keep a shared bits as 0.
+Keep a shared best as 0.
+Keep a shared lowest as 0.
+Keep a shared lowbits as 0.
+
+To weigh from value (a whole number).
+Set bits to 0.
+The left is value.
+Repeat while left is more than 0.
+If left modulo 2 is 1, add 1 to bits.
+Set left to left divided by 2.
+
+To choose from start (a whole number).
+Set best to start.
+Set lowbits to item start of weights.
+For every which from start to the last position of values.
+The pick is best.
+If item which of weights is less than lowbits, set best to which, set lowbits to item which of weights.
+If item which of weights is lowbits and item which of values is less than item pick of values, set best to which.
+
+For every spot from 0 to the last position of values.
+Weigh from item spot of values.
+Set item spot of weights to bits.
+
+The last is the last position of values.
+For every place from 0 to last minus 1.
+Choose from place.
+swap item place of values and item best of values.
+swap item place of weights and item best of weights.
+
+For every value in values.
+Show value.

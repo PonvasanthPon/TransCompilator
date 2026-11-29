@@ -1,0 +1,30 @@
+Keep a shared target as an empty list of whole numbers.
+Place 9 into target.
+Place 3 into target.
+Place 5 into target.
+Keep a shared size as 0.
+Keep a shared total as 0.
+Keep a shared top as 0.
+Keep a shared rest as 0.
+Keep a shared next as 0.
+Keep a shared possible as 0.
+Set size to 3.
+Set total to 17.
+Set possible to 1.
+
+To highest.
+Set top to 0.
+For every spot from 0 to the last position of target.
+The place is top.
+If item spot of target is more than item place of target, set top to spot.
+
+Repeat while total is more than size.
+Highest.
+The place is top.
+Set rest to total minus item place of target.
+If item place of target is at most rest, set possible to 0, stop.
+Set next to item place of target minus rest.
+Set item place of target to next.
+Set total to rest plus next.
+
+If possible is 0, show false, otherwise show true.

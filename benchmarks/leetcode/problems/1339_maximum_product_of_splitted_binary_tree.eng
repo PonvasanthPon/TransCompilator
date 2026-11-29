@@ -1,0 +1,49 @@
+Keep a shared values as an empty list of whole numbers.
+Place 1 into values.
+Place 2 into values.
+Place 3 into values.
+Place 4 into values.
+Place 5 into values.
+Place 6 into values.
+Keep a shared lefts as an empty list of whole numbers.
+Place 1 into lefts.
+Place 3 into lefts.
+Place 5 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Keep a shared rights as an empty list of whole numbers.
+Place 2 into rights.
+Place 4 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Keep a shared flow as 0.
+Keep a shared total as 0.
+Keep a shared best as 0.
+
+To gather from node (a whole number).
+If node is less than 0, set flow to 0, return.
+Gather from item node of lefts.
+The leftsize is flow.
+Gather from item node of rights.
+The rightsize is flow.
+Set flow to item node of values plus leftsize plus rightsize.
+
+To measure from node (a whole number).
+If node is less than 0, set flow to 0, return.
+Measure from item node of lefts.
+The leftsize is flow.
+Measure from item node of rights.
+The rightsize is flow.
+The whole is item node of values plus leftsize plus rightsize.
+If whole is less than total.
+The cut is whole times (total minus whole).
+If cut is more than best, set best to cut.
+Set flow to whole.
+
+Gather from 0.
+Set total to flow.
+Measure from 0.
+Show best.
