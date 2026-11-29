@@ -1,0 +1,32 @@
+Keep a shared tops as an empty list of whole numbers.
+Place 2 into tops.
+Place 1 into tops.
+Place 2 into tops.
+Place 4 into tops.
+Place 2 into tops.
+Place 2 into tops.
+Keep a shared bottoms as an empty list of whole numbers.
+Place 5 into bottoms.
+Place 2 into bottoms.
+Place 6 into bottoms.
+Place 2 into bottoms.
+Place 3 into bottoms.
+Place 2 into bottoms.
+Keep a shared best as 0.
+
+To check with candidate (a whole number).
+The possible is 1.
+The topcost is 0.
+The bottomcost is 0.
+For every spot from 0 to 5.
+If item spot of tops is not candidate and item spot of bottoms is not candidate, set possible to 0.
+If item spot of tops is not candidate, add 1 to topcost.
+If item spot of bottoms is not candidate, add 1 to bottomcost.
+If spot is 5, The take is the smaller of topcost and bottomcost, If possible is 1 and take is less than best, set best to take.
+
+Set best to 100.
+The firsttop is item 0 of tops.
+The firstbottom is item 0 of bottoms.
+Check with firsttop.
+Check with firstbottom.
+If best is 100, show -1, otherwise show best.

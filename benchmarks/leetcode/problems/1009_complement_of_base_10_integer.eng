@@ -1,0 +1,10 @@
+The number is 5.
+The rest is number.
+The power is 1.
+Repeat while rest is more than 0.
+Set power to power times 2.
+Set rest to rest divided by 2.
+
+The mask is power minus 1.
+The answer is mask minus number.
+Show answer.
