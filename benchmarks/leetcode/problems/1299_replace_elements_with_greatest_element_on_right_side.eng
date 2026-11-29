@@ -1,0 +1,15 @@
+The numbers is a list of 17, 18, 5, 4, 6, and 1.
+The last is the last position of numbers.
+The answer is a list of last plus 1 zeros.
+The greatest is -1.
+For every offset from 0 to last.
+The spot is last minus offset.
+Set item spot of answer to greatest.
+If item spot of numbers is more than greatest, set greatest to item spot of numbers.
+
+The line is empty text.
+For each value in answer.
+If the length of line is more than 0, Place "," into line.
+Place format whole number value as text into line.
+
+Show line.

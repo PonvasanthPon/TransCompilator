@@ -1,0 +1,48 @@
+Keep a shared firstvalues as an empty list of whole numbers.
+Place 2 into firstvalues.
+Place 1 into firstvalues.
+Place 4 into firstvalues.
+Keep a shared firstlefts as an empty list of whole numbers.
+Place 1 into firstlefts.
+Place -1 into firstlefts.
+Place -1 into firstlefts.
+Keep a shared firstrights as an empty list of whole numbers.
+Place 2 into firstrights.
+Place -1 into firstrights.
+Place -1 into firstrights.
+Keep a shared secondvalues as an empty list of whole numbers.
+Place 1 into secondvalues.
+Place 0 into secondvalues.
+Place 3 into secondvalues.
+Keep a shared secondlefts as an empty list of whole numbers.
+Place 1 into secondlefts.
+Place -1 into secondlefts.
+Place -1 into secondlefts.
+Keep a shared secondrights as an empty list of whole numbers.
+Place 2 into secondrights.
+Place -1 into secondrights.
+Place -1 into secondrights.
+Keep a shared combined as an empty list of whole numbers.
+
+To gather first from node (a whole number).
+If node is less than 0, return.
+Gather first from item node of firstlefts.
+Place item node of firstvalues into combined.
+Gather first from item node of firstrights.
+
+To gather second from node (a whole number).
+If node is less than 0, return.
+Gather second from item node of secondlefts.
+Place item node of secondvalues into combined.
+Gather second from item node of secondrights.
+
+Gather first from 0.
+Gather second from 0.
+Sort combined.
+The pieces is an empty list of text.
+For each value in combined.
+The piece is format whole number value as text.
+Place piece into pieces.
+
+The line is join pieces with ",".
+Show line.
