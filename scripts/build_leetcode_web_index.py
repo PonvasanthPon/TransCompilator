@@ -352,6 +352,7 @@ def site_header() -> str:
   <a class="brand" href="../">The TransCompilator</a>
   <nav class="site-nav" aria-label="Site">
     <a href="../">Playground</a>
+    <a href="../about.html">About</a>
     <a href="./">All Problems</a>
     <a href="../llms.txt">llms.txt</a>
     <a href="../sitemap.xml">Sitemap</a>
@@ -685,7 +686,7 @@ def robots_text() -> str:
 
 def sitemap_xml(problems: list[dict], chunks: list[list[dict]]) -> bytes:
     """Render a valid XML sitemap for the crawler surface."""
-    urls = [SITE_URL, SITE_URL + "llms.txt", PROBLEMS_URL]
+    urls = [SITE_URL, SITE_URL + "about.html", SITE_URL + "llms.txt", PROBLEMS_URL]
     urls.extend(PROBLEMS_URL + chunk_html_name(index) for index in range(1, len(chunks) + 1))
     urls.extend(PROBLEMS_URL + chunk_name(index) for index in range(1, len(chunks) + 1))
     urls.extend(page_url(problem["id"]) for problem in problems)

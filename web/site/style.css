@@ -921,6 +921,49 @@ a:focus-visible {
   color: var(--line-strong);
 }
 
+/* About ------------------------------------------------------------------- */
+
+body.about-page {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.topnav a[aria-current="page"] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.about-sheet {
+  flex: 1 0 auto;
+  width: min(calc(100% - 40px), 720px);
+  max-width: 720px;
+  margin: 32px auto;
+  padding: clamp(28px, 5vw, 56px);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--line);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+.about-sheet h1 {
+  margin: 0;
+  font-size: clamp(34px, 5vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+#about-content {
+  min-height: 1px;
+}
+
 /* Responsive -------------------------------------------------------------- */
 
 /* Problem drawer ---------------------------------------------------------- */
@@ -1236,6 +1279,32 @@ a:focus-visible {
 }
 
 @media (max-width: 860px) {
+  body.about-page .topbar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+  }
+
+  body.about-page .brand {
+    margin-right: auto;
+  }
+
+  body.about-page .topnav {
+    gap: 14px;
+  }
+
+  body.about-page .topnav a {
+    min-height: 32px;
+  }
+
+  .about-sheet {
+    width: calc(100% - 24px);
+    margin: 16px auto 24px;
+    padding: 24px 20px;
+  }
+
   :root {
     --editor-size: 16px;
     --editor-leading: 1.7;
