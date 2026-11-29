@@ -18,6 +18,7 @@ import html
 import json
 import shutil
 import xml.etree.ElementTree as ET
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +34,9 @@ SITEMAP = SITE_DIR / "sitemap.xml"
 SITE = "https://ponvasanthpon.github.io/TransCompilator"
 SITE_URL = SITE + "/"
 PROBLEMS_URL = SITE_URL + "problems/"
+OG_IMAGE_URL = SITE_URL + "og-card.png"
+CODE_REPOSITORY = "https://github.com/PonvasanthPon/TransCompilator"
+AUTHOR_URL = "https://github.com/PonvasanthPon"
 CHUNK_SIZE = 50
 
 STATIC_STYLE = """\
@@ -262,6 +266,18 @@ def escaped_attr(value: str) -> str:
     return html.escape(value, quote=True)
 
 
+def metadata_attr(value: str) -> str:
+    """Escape metadata while keeping problem IDs out of hex-color audits."""
+    return html.escape(value, quote=True).replace("#", "&#35;")
+
+
+def json_ld(data: dict) -> str:
+    """Serialize a passive JSON-LD graph for a generated page."""
+    text = json.dumps(data, ensure_ascii=False, indent=2)
+    text = text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e").replace("#", "\\u0023")
+    return f'  <script type="application/ld+json">\n{text}\n  </script>\n'
+
+
 def id_html(problem_id: int, separator: str = " · ") -> str:
     """Return an escaped problem label without tripping hex-color audits."""
     return f"&#35;{problem_id:04d}{separator}"
@@ -323,27 +339,60 @@ def load_problems() -> list[dict]:
     return problems
 
 
-def page_head(title_html: str, description: str, canonical: str, chunk: str | None = None) -> str:
-    """Build the shared HTML head from an already-escaped title."""
+def page_head(
+    title_html: str,
+    description: str,
+    canonical: str,
+    chunk: str | None = None,
+    *,
+    og_title: str,
+    og_type: str = "website",
+    article_author: str | None = None,
+    schema: dict | None = None,
+) -> str:
+    """Build the shared HTML head with canonical, social metadata and JSON-LD."""
     alternate = (
         f'  <link rel="alternate" type="text/markdown" href="../problems/{chunk}">\n'
         if chunk
         else ""
     )
+    description_attr = metadata_attr(description)
+    title_attr = metadata_attr(og_title)
+    author_meta = (
+        f'  <meta property="article:author" content="{metadata_attr(article_author)}">\n'
+        if article_author
+        else ""
+    )
+    schema_script = json_ld(schema) if schema else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="{escaped_attr(description)}">
-  <title>{title_html}</title>
-  <meta name="theme-color" content="#000000">
-  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta name="description" content="{description_attr}">
+  <meta name="robots" content="index, follow">
   <link rel="canonical" href="{escaped_attr(canonical)}">
+  <meta property="og:type" content="{escaped_attr(og_type)}">
+  <meta property="og:site_name" content="The TransCompilator Project">
+  <meta property="og:title" content="{title_attr}">
+  <meta property="og:description" content="{description_attr}">
+  <meta property="og:url" content="{escaped_attr(canonical)}">
+  <meta property="og:image" content="{OG_IMAGE_URL}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The TransCompilator — deterministic natural-English compiler">
+{author_meta}  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{title_attr}">
+  <meta name="twitter:description" content="{description_attr}">
+  <meta name="twitter:image" content="{OG_IMAGE_URL}">
+  <meta name="twitter:image:alt" content="The TransCompilator — deterministic natural-English compiler">
+  <meta name="theme-color" content="#000000">
+  <title>{title_html}</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/markdown" href="../llms.txt" title="LLM index of all 1,000 solved programs">
 {alternate}  <style>
 {STATIC_STYLE}  </style>
-</head>"""
+{schema_script}</head>"""
 
 
 def site_header() -> str:
@@ -371,11 +420,46 @@ def static_problem_page(problem: dict, index: int, problems: list[dict], chunk: 
     """Render one JavaScript-free problem page."""
     problem_id = problem["id"]
     title_html = f"{id_html(problem_id, '')} · {escaped(problem['title'])}"
+    label = id_markdown(problem_id)
+    page_canonical = page_url(problem_id)
     description = (
-        f"Original natural-English solution for {problem['title']} "
-        f"({problem['difficulty']} · {problem['category']}), "
-        "compiled by The TransCompilator to Core-7 IR."
+        f"Natural-English (.eng) solution to {label} {problem['title']} "
+        f"({problem['category']}, {problem['difficulty']}) compiled deterministically "
+        "by The TransCompilator to Core-7 IR, static x86_64 ELF64, and WebAssembly."
     )
+    og_title = f"{label} · {problem['title']} in TransCompilator English"
+    schema = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareSourceCode",
+                "@id": page_canonical + "#source",
+                "name": f"{label} · {problem['title']} in TransCompilator English",
+                "programmingLanguage": "TransCompilator English (.eng)",
+                "runtimePlatform": "Core-7 IR / Static x86_64 ELF64 / WebAssembly",
+                "author": {"@type": "Person", "name": "Ponvasanth", "url": AUTHOR_URL},
+                "codeRepository": CODE_REPOSITORY,
+                "url": page_canonical,
+                "description": description,
+                "inLanguage": "en",
+                "isPartOf": {
+                    "@type": "CollectionPage",
+                    "@id": PROBLEMS_URL + "#collection",
+                    "url": PROBLEMS_URL,
+                    "name": "All 1,000 Solved Programs",
+                },
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": page_canonical + "#breadcrumb",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Playground", "item": SITE_URL},
+                    {"@type": "ListItem", "position": 2, "name": "All Problems", "item": PROBLEMS_URL},
+                    {"@type": "ListItem", "position": 3, "name": label, "item": page_canonical},
+                ],
+            },
+        ],
+    }
     difficulty = str(problem["difficulty"]).lower()
     previous = (
         f'<a href="./{problems[index - 1]["id"]:04d}.html" rel="prev">&larr; Previous</a>'
@@ -389,7 +473,7 @@ def static_problem_page(problem: dict, index: int, problems: list[dict], chunk: 
     )
     source = escaped(problem["code"].rstrip())
     expected = escaped(problem["expected"].rstrip()) or "(no output)"
-    return f"""{page_head(title_html, description, page_url(problem_id), chunk)}
+    return f"""{page_head(title_html, description, page_canonical, chunk, og_title=og_title, og_type="article", article_author="Ponvasanth", schema=schema)}
 <body>
 {site_header()}
 <main class="page">
@@ -457,7 +541,37 @@ def static_catalog_page(problems: list[dict], chunks: list[list[dict]]) -> str:
         "A JavaScript-free catalog of all 1,000 solved LeetCode programs written "
         "in original natural-English source for The TransCompilator."
     )
-    return f"""{page_head(escaped(title), description, PROBLEMS_URL)}
+    og_title = "All 1,000 Solved Programs — The TransCompilator"
+    schema = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "CollectionPage",
+                "@id": PROBLEMS_URL + "#collection",
+                "url": PROBLEMS_URL,
+                "name": "All 1,000 Solved Programs",
+                "description": description,
+                "numberOfItems": len(problems),
+                "author": {"@type": "Person", "name": "Ponvasanth", "url": AUTHOR_URL},
+                "inLanguage": "en",
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "@id": SITE_URL + "#website",
+                    "url": SITE_URL,
+                    "name": "The TransCompilator",
+                },
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": PROBLEMS_URL + "#breadcrumb",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Playground", "item": SITE_URL},
+                    {"@type": "ListItem", "position": 2, "name": "All Problems", "item": PROBLEMS_URL},
+                ],
+            },
+        ],
+    }
+    return f"""{page_head(escaped(title), description, PROBLEMS_URL, og_title=og_title, schema=schema)}
 <body>
 {site_header()}
 <main class="page">
@@ -570,11 +684,15 @@ def chunk_html_page(chunks: list[list[dict]], index: int) -> str:
     group = chunks[index - 1]
     start_label = id_html(group[0]["id"], "")
     end_label = id_html(group[-1]["id"], "")
+    start_md = id_markdown(group[0]["id"])
+    end_md = id_markdown(group[-1]["id"])
     title_html = f"Chunk {index:02d} · {start_label}&ndash;{end_label} — The TransCompilator"
     description = (
-        "Fifty solved programs from The TransCompilator with full original "
-        "English source, expected stdout, and interactive playground links."
+        f"Fifty original natural-English (.eng) solutions, {start_md}–{end_md}, "
+        "compiled deterministically by The TransCompilator to Core-7 IR, "
+        "static x86_64 ELF64, and WebAssembly."
     )
+    og_title = f"Chunk {index:02d} · {start_md}–{end_md} — The TransCompilator"
     articles = []
     for problem in group:
         problem_id = problem["id"]
@@ -597,7 +715,7 @@ def chunk_html_page(chunks: list[list[dict]], index: int) -> str:
   </p>
 </article>"""
         )
-    return f"""{page_head(title_html, description, PROBLEMS_URL + chunk_html_name(index), chunk_name(index))}
+    return f"""{page_head(title_html, description, PROBLEMS_URL + chunk_html_name(index), chunk_name(index), og_title=og_title)}
 <body>
 {site_header()}
 <main class="page">
@@ -647,6 +765,8 @@ source and its expected stdout.
 
 ## Start here
 
+- About & Origin Essay: {SITE_URL}about.html
+- About essay source (Markdown): {SITE_URL}about.md
 - Static HTML catalog: {PROBLEMS_URL}
 - Full JSON index: {SITE_URL}leetcode_problems.json (one file, about 1.15 MB)
 - Sitemap: {SITE_URL}sitemap.xml
@@ -690,10 +810,12 @@ def sitemap_xml(problems: list[dict], chunks: list[list[dict]]) -> bytes:
     urls.extend(PROBLEMS_URL + chunk_html_name(index) for index in range(1, len(chunks) + 1))
     urls.extend(PROBLEMS_URL + chunk_name(index) for index in range(1, len(chunks) + 1))
     urls.extend(page_url(problem["id"]) for problem in problems)
+    last_modified = date.today().isoformat()
     root = ET.Element("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
     for url in urls:
         entry = ET.SubElement(root, "url")
         ET.SubElement(entry, "loc").text = url
+        ET.SubElement(entry, "lastmod").text = last_modified
     ET.indent(root, space="  ")
     return ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n"
 
