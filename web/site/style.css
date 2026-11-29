@@ -87,6 +87,21 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.noscript-note {
+  margin: 0;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--warning-bg);
+  color: var(--c-black);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.noscript-note a {
+  color: var(--c-blue);
+  text-underline-offset: 2px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

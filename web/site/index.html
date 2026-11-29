@@ -14,9 +14,17 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="alternate" type="text/markdown" href="./llms.txt" title="LLM Index of All 1,000 Solved Programs">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <noscript>
+    <p class="noscript-note">
+      This playground runs in JavaScript. Browse the
+      <a href="./problems/">static catalog of all 1,000 solved programs</a>
+      or read the <a href="./llms.txt">LLM index (llms.txt)</a>.
+    </p>
+  </noscript>
   <header class="topbar">
     <div class="brand">
       <button id="problems" class="menu-button" type="button" aria-label="Open solved problems" aria-expanded="false" aria-controls="problem-drawer">
@@ -115,6 +123,10 @@
     </div>
     <div class="status-right">
       <a href="https://github.com/PonvasanthPon">© 2026 Ponvasanth · All Rights Reserved</a>
+      <span class="status-sep">·</span>
+      <a href="./problems/">Catalog</a>
+      <span class="status-sep">·</span>
+      <a href="./llms.txt">llms.txt</a>
       <span class="status-sep">·</span>
       <span>WebAssembly Core-7 Interpreter</span>
     </div>

@@ -895,6 +895,15 @@
     }
   }
 
+  function hashProblemId() {
+    var match = window.location.hash.match(/^#problem=(\d{1,4})$/);
+    if (!match) {
+      return null;
+    }
+    var problemId = Number(match[1]);
+    return Number.isInteger(problemId) && problemId > 0 ? problemId : null;
+  }
+
   function updateProblemCount() {
     problemCount.textContent = problemsLoaded ? "(" + problemData.length + ")" : "";
   }
@@ -1132,6 +1141,24 @@
     scheduleHighlight(true);
   }
 
+  function loadProblemByHash(problemId) {
+    var label = "#" + String(problemId).padStart(4, "0");
+    setCaption("Loading problem " + label + "…");
+    loadProblemData().then(function () {
+      var problem = problemData.filter(function (candidate) {
+        return candidate.id === problemId;
+      })[0];
+      if (!problem) {
+        setCaption("Problem " + label + " is unavailable");
+        clearResult("That problem is not in the solved index.");
+        setStatus("Problem not found", "error");
+        return;
+      }
+      loadProblem(problem);
+      run();
+    });
+  }
+
   function bindEvents() {
     runButton.addEventListener("click", run);
     shareButton.addEventListener("click", share);
@@ -1272,6 +1299,7 @@
   function initialize() {
     populateExamples();
     var shared = hashCode();
+    var problemId = hashProblemId();
     var defaultExample = findExample("fibonacci") || examples[0] || null;
     activeExampleId = defaultExample ? defaultExample.id : null;
 
@@ -1298,6 +1326,9 @@
     updateCopyState();
     spawnWorker();
     scheduleHighlight(true);
+    if (problemId !== null) {
+      loadProblemByHash(problemId);
+    }
     editorInput.scrollTop = 0;
     highlight.scrollTop = 0;
     gutter.scrollTop = 0;

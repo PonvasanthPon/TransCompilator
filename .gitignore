@@ -17,6 +17,10 @@ editors/zed/tc-eng-extension/extension.wasm
 web/tc-wasm/target/
 web/tc-wasm/Cargo.lock
 web/site/tc_wasm.wasm
+web/site/problems/
+web/site/llms.txt
+web/site/robots.txt
+web/site/sitemap.xml
 
 # LeetCode MBT expected-output files are checked-in fixtures.
 !benchmarks/leetcode/expected/*.out

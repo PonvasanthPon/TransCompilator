@@ -27,12 +27,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - name: Build solved-problem index
-        run: python3 scripts/build_leetcode_web_index.py
       - name: Build WebAssembly playground
         run: cargo build --manifest-path web/tc-wasm/Cargo.toml --target wasm32-unknown-unknown --release
       - name: Stage site
         run: cp web/tc-wasm/target/wasm32-unknown-unknown/release/tc_wasm.wasm web/site/tc_wasm.wasm
+      - name: Build solved-problem index and crawler surface
+        run: python3 scripts/build_leetcode_web_index.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
