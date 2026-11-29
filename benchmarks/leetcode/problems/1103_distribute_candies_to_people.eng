@@ -1,0 +1,15 @@
+The candies is 7.
+The people is 4.
+The shares is a list of 4 zeros.
+The given is 0.
+The turn is 1.
+Repeat while candies is more than 0.
+The person is given modulo people.
+The gift is turn.
+If gift is more than candies, set gift to candies.
+Set item person of shares to item person of shares plus gift.
+Subtract gift from candies.
+Add 1 to turn.
+Add 1 to given.
+
+For each share in shares, show share.

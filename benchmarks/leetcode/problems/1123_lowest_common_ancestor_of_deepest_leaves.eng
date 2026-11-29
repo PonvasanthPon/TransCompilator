@@ -1,0 +1,82 @@
+Keep a shared values as an empty list of whole numbers.
+Place 3 into values.
+Place 5 into values.
+Place 1 into values.
+Place 6 into values.
+Place 2 into values.
+Place 0 into values.
+Place 8 into values.
+Place -1 into values.
+Place -1 into values.
+Place 7 into values.
+Place 4 into values.
+Keep a shared lefts as an empty list of whole numbers.
+Place 1 into lefts.
+Place 3 into lefts.
+Place 5 into lefts.
+Place -1 into lefts.
+Place 9 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Place -1 into lefts.
+Keep a shared rights as an empty list of whole numbers.
+Place 2 into rights.
+Place 4 into rights.
+Place 6 into rights.
+Place -1 into rights.
+Place 10 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Place -1 into rights.
+Keep a shared depths as an empty list of whole numbers.
+For every node from 0 to 10.
+Place 0 into depths.
+
+Keep a shared ancestors as an empty list of whole numbers.
+For every node from 0 to 10.
+Place 0 into ancestors.
+
+To score from node (a whole number).
+If node is less than 0, return.
+The left is item node of lefts.
+The right is item node of rights.
+Score from left.
+Score from right.
+The leftdepth is -1.
+If left is at least 0, set leftdepth to item left of depths.
+The rightdepth is -1.
+If right is at least 0, set rightdepth to item right of depths.
+If leftdepth is more than rightdepth, Set item node of depths to leftdepth plus 1, Set item node of ancestors to item left of ancestors.
+If rightdepth is more than leftdepth, Set item node of depths to rightdepth plus 1, Set item node of ancestors to item right of ancestors.
+If leftdepth is rightdepth, Set item node of depths to leftdepth plus 1, Set item node of ancestors to node.
+
+Score from 0.
+The answer is item 0 of ancestors.
+The queue is a list of 32 zeros.
+Set item 0 of queue to answer.
+The head is 0.
+The count is 1.
+The order is an empty list of whole numbers.
+Repeat while head is less than count.
+The node is item head of queue.
+Add 1 to head.
+The value is item node of values.
+Place value into order.
+The left is item node of lefts.
+The right is item node of rights.
+If left is at least 0, Set item count of queue to left, Add 1 to count.
+If right is at least 0, Set item count of queue to right, Add 1 to count.
+
+The parts is an empty list of text.
+For each value in order.
+The piece is format whole number value as text.
+Place piece into parts.
+
+The line is join parts with ",".
+Show line.
