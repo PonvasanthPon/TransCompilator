@@ -1,0 +1,18 @@
+Keep a shared low as 0.
+Keep a shared high as 0.
+Keep a shared bestgap as 0.
+Set bestgap to 1000000.
+
+To consider from factor (a whole number) with value (a whole number).
+The other is value divided by factor.
+The gap is other minus factor.
+If factor is at most other and gap is less than bestgap, set bestgap to gap, set low to factor, set high to other.
+
+To inspect from value (a whole number).
+For every factor from 1 to value.
+If value modulo factor is 0, Consider from factor with value.
+
+Inspect from 9.
+Inspect from 10.
+Show low.
+Show high.

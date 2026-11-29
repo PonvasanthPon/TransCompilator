@@ -1,0 +1,31 @@
+Keep a shared cloned as an empty list of whole numbers.
+Place 7 into cloned.
+Place 4 into cloned.
+Place 3 into cloned.
+Place 6 into cloned.
+Place 19 into cloned.
+Keep a shared clonelefts as an empty list of whole numbers.
+Place 1 into clonelefts.
+Place -1 into clonelefts.
+Place 3 into clonelefts.
+Place -1 into clonelefts.
+Place -1 into clonelefts.
+Keep a shared clonerights as an empty list of whole numbers.
+Place 2 into clonerights.
+Place -1 into clonerights.
+Place 4 into clonerights.
+Place -1 into clonerights.
+Place -1 into clonerights.
+Keep a shared target as 0.
+Set target to 3.
+Keep a shared found as 0.
+
+To seek from node (a whole number).
+If node is less than 0, return.
+If item node of cloned is target, set found to node, return.
+Seek from item node of clonelefts.
+Seek from item node of clonerights.
+
+Seek from 0.
+The at is found.
+Show item at of cloned.
