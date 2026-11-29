@@ -1,0 +1,6 @@
+The source is "HOW ARE YOU".
+The words is split source by " ".
+For every level from 0 to 2.
+The line is empty text.
+For each word in words, Place character level of word into line.
+Show line.
