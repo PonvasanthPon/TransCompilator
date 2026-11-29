@@ -1,4 +1,4 @@
-# LeetCode Gold-Standard Writer Prose — 764 / 764
+# LeetCode Gold-Standard Writer Prose — 1,000 / 1,000
 
 **Project:** `tc_r1` `0.1.0-alpha-preview`  
 **Batch 1 (`1–50`):** 50 solved, 0 skipped  
@@ -7,7 +7,8 @@
 **Batch 3B (`151–200`):** 24 solved, 26 non-algorithmic skips  
 **Batch 4:** 198 solved, 102 non-algorithmic skips  
 **Batch 5:** 393 solved, 107 non-algorithmic skips  
-**Global:** 764 solved, 1,002 skipped, 2,358 pending of 4,124 catalog entries.
+**Batch 5.5:** 236 solved, 143 non-algorithmic skips  
+**Global:** 1,000 solved, 1,002 skipped, 2,122 pending of 4,124 catalog entries.
 
 Every solved solution passes the **Gold-Standard Writer Gate** with **zero**
 occurrences of `Let`, `Append`, `'s len`, `'s data`, `create text from`,
@@ -519,4 +520,193 @@ Output: `4`.
 - Desktop **1440×900** and mobile **375×812**: zero console errors.
 - `Page.getInstallabilityErrors` = **`[]`**.
 - Wasm runs: `#0509` → `3`, `#0704` → `4`, `#0994` → `4`.
+- Screenshots captured at exact `1440×900` and `375×812`.
+
+---
+
+# Batch 5.5 — `1001–1379` (236 / 236) → **1,000 Solved**
+
+Batch 5.5 walked the catalog sequentially from `1001`, skipped only the 143
+already-classified non-algorithmic entries, and solved every eligible
+algorithmic problem through `1379`. That brought the cumulative total from
+**764** to exactly **1,000** solved problems.
+
+| Checkpoint | Range | Solved | Status |
+|---|---|---:|---|
+| 5.5A | 1001–1053 | **50** | complete |
+| 5.5B | 1054–1170 | **50** | complete |
+| 5.5C | 1171–1268 | **50** | complete |
+| 5.5D | 1269–1333 | **50** | complete |
+| 5.5E | 1334–1379 | **36** | complete |
+| **Total** | **1001–1379** | **236** | **complete** |
+
+### Non-algorithmic skip breakdown (`1001–1379`)
+
+| Category | Count |
+|---|---:|
+| Paywalled / Premium | 104 |
+| SQL/database | 21 |
+| OOP/class design | 10 |
+| Concurrency | 6 |
+| Interactive judge | 2 |
+| Shell | 0 |
+
+### Compiler / stdlib changes
+
+No new semantics or stdlib changes were required. Net line delta in
+`crates/tc-semantics/` for Batch 5.5: **0**.
+
+Three source-level wasm fixes were made:
+`#1156` uses a capped position-window scan, `#1178` uses numeric 26-bit masks,
+and `#1255` uses recursive letter-count subset checking.
+
+---
+
+## Complete Batch 5.5 examples
+
+### #1002 — Find Common Characters
+
+```text
+Keep a shared words as an empty list of text.
+Keep a shared alphabet as empty text.
+Keep a shared tally as 0.
+Place "bella" into words.
+Place "label" into words.
+Place "roller" into words.
+Place "abcdefghijklmnopqrstuvwxyz" into alphabet.
+
+To measure from index (a whole number) with letter (a whole number).
+The word is item index of words.
+The symbol is the slice of alphabet from letter to letter plus 1.
+Set tally to 0.
+For every spot from 0 to the last position of word.
+The piece is the slice of word from spot to spot plus 1.
+If piece matches symbol, add 1 to tally.
+
+The least is a list of 26 zeros.
+For every letter from 0 to 25.
+The smallest is 100.
+For every index from 0 to 2.
+Measure from index with letter.
+If tally is less than smallest, set smallest to tally.
+If index is 2, set item letter of least to smallest.
+
+The found is an empty list of text.
+For every letter from 0 to 25.
+For every copy from 0 to item letter of least minus 1.
+The piece is the slice of alphabet from letter to letter plus 1.
+Place piece into found.
+
+The line is empty text.
+For each piece in found.
+If the length of line is more than 0, Place "," into line.
+Place piece into line.
+
+Show line.
+```
+
+Output: `e,l,l`.
+
+### #1376 — Time Needed to Inform All Employees
+
+```text
+Keep a shared manager as an empty list of whole numbers.
+Place 2 into manager.
+Place 2 into manager.
+Place -1 into manager.
+Place 2 into manager.
+Place 2 into manager.
+Place 2 into manager.
+Keep a shared informTime as an empty list of whole numbers.
+Place 0 into informTime.
+Place 0 into informTime.
+Place 1 into informTime.
+Place 0 into informTime.
+Place 0 into informTime.
+Place 0 into informTime.
+Keep a shared total as 0.
+Keep a shared best as 0.
+
+To measure from employee (a whole number).
+Set total to 0.
+The current is employee.
+Repeat while item current of manager is not -1.
+The boss is item current of manager.
+Set total to total plus item boss of informTime.
+Set current to boss.
+
+For every employee from 0 to 5.
+Measure from employee.
+If total is more than best, set best to total.
+
+Show best.
+```
+
+Output: `1`.
+
+### #1379 — The 1,000th Solved Problem
+
+```text
+Keep a shared cloned as an empty list of whole numbers.
+Place 7 into cloned.
+Place 4 into cloned.
+Place 3 into cloned.
+Place 6 into cloned.
+Place 19 into cloned.
+Keep a shared clonelefts as an empty list of whole numbers.
+Place 1 into clonelefts.
+Place -1 into clonelefts.
+Place 3 into clonelefts.
+Place -1 into clonelefts.
+Place -1 into clonelefts.
+Keep a shared clonerights as an empty list of whole numbers.
+Place 2 into clonerights.
+Place -1 into clonerights.
+Place 4 into clonerights.
+Place -1 into clonerights.
+Place -1 into clonerights.
+Keep a shared target as 0.
+Set target to 3.
+Keep a shared found as 0.
+
+To seek from node (a whole number).
+If node is less than 0, return.
+If item node of cloned is target, set found to node, return.
+Seek from item node of clonelefts.
+Seek from item node of clonerights.
+
+Seek from 0.
+The at is found.
+Show item at of cloned.
+```
+
+Output: `3`.
+
+---
+
+## Final 1,000 verification
+
+| Gate | Result |
+|---|---|
+| `make mbt` | **1,000 / 1,000 PASS** |
+| Batch 5.5 (`1001–1379`) | **236 / 236 PASS** |
+| Gold-Standard Writer Gate | **1,000 / 1,000 PASS, 0 violations** |
+| `tc interp` / static zero-libc ELF64 | 1,000 / 1,000 |
+| `tc_wasm.wasm` | 1,000 / 1,000 |
+| IR runtime-honesty | 1,000 / 1,000 |
+| `tc-lsp` diagnostics | 0 |
+| `make test` | **1,098 tests PASS** |
+| `make fmt-check` | PASS |
+| `make lint` | PASS, 0 warnings |
+| `make audit` | PASS: 9 local crates, 0 sources, 0 checksums |
+| `tc --audit` / `tc --selftest` | PASS |
+
+### Browser / PWA
+
+- Drawer: **`Solved Problems (1000)`**, meta **`1000 of 1000`**.
+- Desktop **1440×900** and mobile **375×812**: zero console errors.
+- `Page.getInstallabilityErrors` = **`[]`**.
+- Wasm runs: `#1002` → `e,l,l`, `#1376` → `1`, `#1379` → `3`.
+- Offline reload succeeded with `navigator.serviceWorker.controller === true`
+  and the full 1,000-problem drawer intact.
 - Screenshots captured at exact `1440×900` and `375×812`.
