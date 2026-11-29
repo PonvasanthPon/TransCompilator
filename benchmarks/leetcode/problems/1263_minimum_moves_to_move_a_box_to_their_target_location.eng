@@ -1,0 +1,74 @@
+Keep a shared grid as an empty list of whole numbers.
+Place 1 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 0 into grid.
+Place 0 into grid.
+Place 4 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 0 into grid.
+Place 0 into grid.
+Place 0 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 0 into grid.
+Place 2 into grid.
+Place 0 into grid.
+Place 1 into grid.
+Place 1 into grid.
+Place 0 into grid.
+Place 3 into grid.
+Place 0 into grid.
+Place 1 into grid.
+Keep a shared seen as an empty list of whole numbers.
+Keep a shared distance as an empty list of whole numbers.
+Keep a shared queue as an empty list of whole numbers.
+For every state from 0 to 624.
+Place 0 into seen.
+Place 0 into distance.
+Place 0 into queue.
+
+Keep a shared count as 0.
+
+To push from state (a whole number) with offset (a whole number).
+The box is state divided by 25.
+The player is state modulo 25.
+The next is player plus offset.
+If item next of grid is 1, return.
+If next is box and item (box plus offset) of grid is 1, return.
+The newbox is box.
+The newplayer is next.
+If next is box, set newbox to box plus offset, set newplayer to box.
+The fresh is newbox times 25 plus newplayer.
+If item fresh of seen is 1, return.
+Set item fresh of seen to 1.
+Set item fresh of distance to item state of distance plus 1.
+The at is count.
+Set item at of queue to fresh.
+Add 1 to count.
+
+The start is 447.
+Set item 447 of seen to 1.
+Set item 0 of queue to start.
+Set count to 1.
+The head is 0.
+The answer is -1.
+Repeat while head is less than count and answer is less than 0.
+The state is item head of queue.
+Add 1 to head.
+The box is state divided by 25.
+If box is 8, set answer to item state of distance.
+If box is not 8.
+The player is state modulo 25.
+The band is player divided by 5.
+The file is player modulo 5.
+If band is more than 0, Push from state with -5.
+If band is less than 4, Push from state with 5.
+If file is more than 0, Push from state with -1.
+If file is less than 4, Push from state with 1.
+
+Show answer.

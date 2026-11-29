@@ -1,0 +1,12 @@
+The source is 234.
+The value is source.
+The product is 1.
+The sum is 0.
+Repeat while value is more than 0.
+The digit is value modulo 10.
+Set product to product times digit.
+Add digit to sum.
+Set value to value divided by 10.
+
+The answer is product minus sum.
+Show answer.
