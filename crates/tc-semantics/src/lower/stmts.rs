@@ -2599,14 +2599,12 @@ impl Lowerer<'_> {
         let Some((amount_text, target_text, operator)) = parsed else {
             return Ok(None);
         };
-        let rest = if let Some(rest) = target_text
+        let Some(rest) = target_text
             .strip_prefix("item ")
             .or_else(|| target_text.strip_prefix("element "))
             .or_else(|| target_text.strip_prefix("the item "))
             .or_else(|| target_text.strip_prefix("the element "))
-        {
-            rest
-        } else {
+        else {
             return Ok(None);
         };
         let Some((of_start, of_end)) = find_top_level_word(rest, "of") else {

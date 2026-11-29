@@ -1432,7 +1432,7 @@ fn shared_initializer_lines(name: &str, initializer: &str, public: bool) -> Vec<
         return lines;
     }
     let list_like = initializer.contains(',') || initializer.to_ascii_lowercase().contains(" and ");
-    if list_like && !initializer.trim_start().starts_with('"') || list_like {
+    if list_like {
         let mut values = Vec::new();
         for piece in split_type_list(initializer, ",") {
             for part in split_type_list(&piece, "and") {
@@ -1451,11 +1451,7 @@ fn shared_initializer_lines(name: &str, initializer: &str, public: bool) -> Vec<
             };
             lines.push(format!("{visibility} global {name} as List of {element}"));
             for value in values {
-                lines.push(if text_list {
-                    format!("Place {value} into {name}.")
-                } else {
-                    format!("Place {value} into {name}.")
-                });
+                lines.push(format!("Place {value} into {name}."));
             }
             return lines;
         }
@@ -1506,8 +1502,7 @@ fn normalize_shared_initializers(text: &str) -> Option<Vec<String>> {
         }
         let name = lower_name(&name_token.text);
         let mut separator = None;
-        for index in shared_index + 2..tokens.len() {
-            let token = &tokens[index];
+        for (index, token) in tokens.iter().enumerate().skip(shared_index + 2) {
             if token.is("holding") || token.is("of") || token.is("as") {
                 separator = Some((index, token.lower.clone()));
                 break;
@@ -1793,8 +1788,14 @@ pub(super) fn split_inline_function_body(text: &str) -> Option<(String, String)>
                 "(" | "[" | "{" => depth += 1,
                 ")" | "]" | "}" => depth -= 1,
                 "," | "." | ";" | "!" | "?" if depth == 0 => {
+                    let rest = &text[token.end..];
+                    if token.text == "."
+                        && !(rest.is_empty() || rest.starts_with(char::is_whitespace))
+                    {
+                        continue;
+                    }
                     let header = text[..token.start].trim();
-                    let body = text[token.end..].trim();
+                    let body = rest.trim();
                     let header_lower = header.to_ascii_lowercase();
                     let pending_given = (header_lower.contains(" given ")
                         || header_lower.contains(" giving "))
@@ -1959,6 +1960,14 @@ pub(super) fn split_tracking_directive(text: &str) -> Option<(String, String)> {
 pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
     let expanded = crate::normalize::expand_contractions(text);
     let text = expanded.as_str();
+    if let Some((header, body)) = split_inline_control_body(text) {
+        if let Some(header) = paragraph_control_header(&header, true) {
+            let spaces = " ".repeat(indent);
+            let mut lines = vec![format!("{spaces}{header}:")];
+            lines.extend(normalize_prose_line(&body, indent + 4));
+            return lines;
+        }
+    }
     let pieces = tc_syntax::split_sentences(text);
     if pieces.len() > 1 {
         let mut lines = Vec::new();
@@ -2635,6 +2644,26 @@ impl NamePhrases {
             self.register_shared_global(trimmed);
             return;
         }
+        if lower.starts_with("the ") || lower.starts_with("a ") || lower.starts_with("an ") {
+            for marker in ["is", "holds", "has"] {
+                if let Some((before, _)) = find_top_level_word(trimmed, marker) {
+                    let name_text = trimmed[..before].trim();
+                    let name = name_text
+                        .strip_prefix("The ")
+                        .or_else(|| name_text.strip_prefix("the "))
+                        .or_else(|| name_text.strip_prefix("A "))
+                        .or_else(|| name_text.strip_prefix("a "))
+                        .or_else(|| name_text.strip_prefix("An "))
+                        .or_else(|| name_text.strip_prefix("an "))
+                        .unwrap_or(name_text);
+                    if is_simple_name(name) {
+                        self.register(&lower_name(name), false);
+                    }
+                    break;
+                }
+            }
+            return;
+        }
         if lower.starts_with("let ") {
             self.register_let(trimmed);
             return;
@@ -2682,6 +2711,8 @@ fn split_inline_control_body(text: &str) -> Option<(String, String)> {
         "repeat until ",
         "while ",
         "until ",
+        "if ",
+        "unless ",
     ]
     .iter()
     .any(|prefix| lower.starts_with(prefix))
@@ -2695,7 +2726,17 @@ fn split_inline_control_body(text: &str) -> Option<(String, String)> {
             match token.text.as_str() {
                 "(" | "[" | "{" => depth += 1,
                 ")" | "]" | "}" => depth -= 1,
-                "." | ";" | "!" | "?" if depth == 0 => {
+                "." if depth == 0 => {
+                    let rest = &text[token.end..];
+                    if rest.is_empty() || rest.starts_with(char::is_whitespace) {
+                        let header = text[..token.start].trim();
+                        let body = rest.trim();
+                        if !header.is_empty() && !body.is_empty() {
+                            return Some((header.to_string(), body.to_string()));
+                        }
+                    }
+                }
+                ";" | "!" | "?" if depth == 0 => {
                     let header = text[..token.start].trim();
                     let body = text[token.end..].trim();
                     if !header.is_empty() && !body.is_empty() {
@@ -2813,6 +2854,13 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
             names.clear_local();
         }
         names.register_declarations(trimmed);
+        if natural_function_header(trimmed)
+            && let Some((_, body)) = split_inline_function_body(trimmed)
+        {
+            for (_, piece) in tc_syntax::split_sentences(&body) {
+                names.register_declarations(&piece);
+            }
+        }
         let rewritten = names.rewrite(trimmed);
         let action_normalized = normalize_action_phrases(&rewritten);
         let trimmed = action_normalized.as_str();
