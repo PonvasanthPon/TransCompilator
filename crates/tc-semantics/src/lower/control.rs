@@ -741,6 +741,10 @@ impl Lowerer<'_> {
                                 }
                                 Err(error) => self.errors.push(error),
                             }
+                        } else if let Some(mut lowered) =
+                            self.try_item_arithmetic(&sentence.text, sentence.span)?
+                        {
+                            statements.append(&mut lowered);
                         } else if let Some(graph) = graph {
                             match self.lower_clause_graph(
                                 graph,

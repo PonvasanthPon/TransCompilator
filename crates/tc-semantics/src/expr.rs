@@ -650,7 +650,11 @@ impl<'a> Parser<'a> {
             } else if self.peek_lower(0).is_some() && self.peek_lower(1) == Some("of") {
                 let name = self.peek_lower(0).unwrap_or_default().to_string();
                 self.position += 1;
-                Some(AstExpr::Var(name))
+                Some(if self.env.is_global(&name) {
+                    AstExpr::Load(Box::new(AstExpr::GlobalAddr { module: None, name }))
+                } else {
+                    AstExpr::Var(name)
+                })
             } else {
                 self.parse_unary().ok()
             };

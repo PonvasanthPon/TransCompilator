@@ -379,6 +379,7 @@ fn augmented_sources(
         || source_text.contains("start with the items ")
         || (source_text.contains("for each ") && source_text.contains(" in "));
     let needs_string = source_text.contains("a list of \"")
+        || source_text.contains("holding \"")
         || source_text.contains("list of text")
         || source_text.contains("list of strings")
         || source_text.contains("number of characters in ")

@@ -705,6 +705,17 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
         };
     }
     let lower = trimmed.to_ascii_lowercase();
+    if (lower.starts_with("add ") && lower.contains(" to item "))
+        || (lower.starts_with("add ") && lower.contains(" to element "))
+        || (lower.starts_with("subtract ") && lower.contains(" from item "))
+        || (lower.starts_with("subtract ") && lower.contains(" from element "))
+        || (lower.starts_with("increase ") && lower.contains("item ") && lower.contains(" by "))
+        || (lower.starts_with("increase ") && lower.contains("element ") && lower.contains(" by "))
+        || (lower.starts_with("decrease ") && lower.contains("item ") && lower.contains(" by "))
+        || (lower.starts_with("decrease ") && lower.contains("element ") && lower.contains(" by "))
+    {
+        return IntentVerdict::Exec;
+    }
     if lower == "end" {
         return IntentVerdict::CommentOmitted {
             reason: "explicit block closer".to_string(),

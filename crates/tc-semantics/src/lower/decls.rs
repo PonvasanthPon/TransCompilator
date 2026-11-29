@@ -1410,6 +1410,150 @@ pub(super) fn quoted_values(line: &str) -> Vec<String> {
     values
 }
 
+fn shared_initializer_lines(name: &str, initializer: &str, public: bool) -> Vec<String> {
+    let lower = initializer.trim().to_ascii_lowercase();
+    let visibility = if public { "Public" } else { "Private" };
+    let mut lines = Vec::new();
+    let zeros = lower
+        .strip_prefix("a list of ")
+        .or_else(|| lower.strip_prefix("list of "))
+        .and_then(|rest| rest.strip_suffix(" zeros"))
+        .and_then(|count| count.trim().parse::<i64>().ok());
+    if let Some(count) = zeros {
+        lines.push(format!(
+            "{visibility} global {name} as List of whole number"
+        ));
+        if count > 0 {
+            lines.push(format!(
+                "For every spot from 0 to {} , Place 0 into {name}.",
+                count - 1
+            ));
+        }
+        return lines;
+    }
+    let list_like = initializer.contains(',') || initializer.to_ascii_lowercase().contains(" and ");
+    if list_like && !initializer.trim_start().starts_with('"') || list_like {
+        let mut values = Vec::new();
+        for piece in split_type_list(initializer, ",") {
+            for part in split_type_list(&piece, "and") {
+                let value = part.trim().trim_end_matches('.').trim();
+                if !value.is_empty() {
+                    values.push(value.to_string());
+                }
+            }
+        }
+        if values.len() >= 2 {
+            let text_list = values[0].starts_with('"');
+            let element = if text_list {
+                "TcString"
+            } else {
+                "whole number"
+            };
+            lines.push(format!("{visibility} global {name} as List of {element}"));
+            for value in values {
+                lines.push(if text_list {
+                    format!("Place {value} into {name}.")
+                } else {
+                    format!("Place {value} into {name}.")
+                });
+            }
+            return lines;
+        }
+    }
+    if initializer.trim_start().starts_with('"') {
+        lines.push(format!("{visibility} global {name} as TcString"));
+        lines.push(format!("Place {initializer} into {name}."));
+        return lines;
+    }
+    if matches!(
+        lower.as_str(),
+        "empty text" | "an empty text" | "empty string" | "an empty string"
+    ) {
+        lines.push(format!("{visibility} global {name} as TcString"));
+        return lines;
+    }
+    lines.push(format!("{visibility} global {name} as whole number"));
+    lines.push(format!("Set {name} to {initializer}."));
+    lines
+}
+
+fn normalize_shared_initializers(text: &str) -> Option<Vec<String>> {
+    let tokens = tokenize(text);
+    let mut depth = 0_i32;
+    let mut shared = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        if token.kind == TokenKind::Symbol {
+            match token.text.as_str() {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                _ => {}
+            }
+            continue;
+        }
+        if depth == 0 && token.is("shared") {
+            shared.push(index);
+        }
+    }
+    if shared.is_empty() {
+        return None;
+    }
+    let public = text.to_ascii_lowercase().contains(" public ");
+    let mut lines = Vec::new();
+    for (position, shared_index) in shared.iter().copied().enumerate() {
+        let name_token = tokens.get(shared_index + 1)?;
+        if !name_token.is_word() {
+            return None;
+        }
+        let name = lower_name(&name_token.text);
+        let mut separator = None;
+        for index in shared_index + 2..tokens.len() {
+            let token = &tokens[index];
+            if token.is("holding") || token.is("of") || token.is("as") {
+                separator = Some((index, token.lower.clone()));
+                break;
+            }
+        }
+        let (separator_index, separator_word) = separator?;
+        let start = tokens
+            .get(separator_index + 1)
+            .map_or(text.len(), |token| token.start);
+        let mut end = if let Some(next_shared) = shared.get(position + 1) {
+            tokens[*next_shared].start
+        } else {
+            text.len()
+        };
+        if position + 1 < shared.len() {
+            let mut trimmed = text[start..end].trim().trim_end_matches(',').trim();
+            for suffix in [" and a", " and an", " and the", " a", " an", " the"] {
+                if let Some(rest) = trimmed.strip_suffix(suffix) {
+                    trimmed = rest.trim();
+                    break;
+                }
+            }
+            end = start + trimmed.len();
+        }
+        let initializer = text[start..end].trim().trim_end_matches('.').trim();
+        if initializer.is_empty() {
+            return None;
+        }
+        if separator_word == "as" {
+            let lower = initializer.to_ascii_lowercase();
+            if lower
+                .strip_prefix("a list of ")
+                .or_else(|| lower.strip_prefix("list of "))
+                .and_then(|rest| rest.strip_suffix(" zeros"))
+                .is_some()
+            {
+                lines.extend(shared_initializer_lines(&name, initializer, public));
+                continue;
+            }
+            return None;
+        }
+        lines.extend(shared_initializer_lines(&name, initializer, public));
+    }
+    if lines.is_empty() { None } else { Some(lines) }
+}
+
 pub(super) fn normalize_natural_declaration(trimmed: &str) -> Option<String> {
     let tokens = tokenize(trimmed);
     let mut index = 0;
@@ -1472,6 +1616,9 @@ pub(super) fn normalize_natural_declaration(trimmed: &str) -> Option<String> {
         );
     }
     if tokens.get(index).is_some_and(|token| token.is("keep")) {
+        if let Some(lines) = normalize_shared_initializers(trimmed) {
+            return Some(lines.join("\n"));
+        }
         let mut cursor = index + 1;
         while tokens.get(cursor).is_some_and(|token| {
             matches!(
@@ -1645,14 +1792,17 @@ pub(super) fn split_inline_function_body(text: &str) -> Option<(String, String)>
             match token.text.as_str() {
                 "(" | "[" | "{" => depth += 1,
                 ")" | "]" | "}" => depth -= 1,
-                "," if depth == 0 => {
+                "," | "." | ";" | "!" | "?" if depth == 0 => {
                     let header = text[..token.start].trim();
                     let body = text[token.end..].trim();
                     let header_lower = header.to_ascii_lowercase();
                     let pending_given = (header_lower.contains(" given ")
                         || header_lower.contains(" giving "))
                         && !header_lower.contains("returning");
-                    if !header.is_empty() && !pending_given && v2_action_start(body) {
+                    let prose = token.text != ",";
+                    let action = token.text == "," && v2_action_start(body);
+                    if !header.is_empty() && !body.is_empty() && !pending_given && (prose || action)
+                    {
                         return Some((header.to_string(), body.to_string()));
                     }
                 }
@@ -1839,6 +1989,14 @@ pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
         || lower.starts_with("continue ")
     {
         return vec![format!("{spaces}{trimmed}.")];
+    }
+    if lower.starts_with("keep ") {
+        if let Some(normalized) = normalize_natural_line(trimmed) {
+            return normalized
+                .lines()
+                .map(|line| format!("{spaces}{line}"))
+                .collect();
+        }
     }
     if crate::clause_graph::decompose(trimmed).is_some() {
         return vec![format!("{spaces}{trimmed}.")];
@@ -2379,21 +2537,27 @@ impl NamePhrases {
 
     fn register_shared_global(&mut self, line: &str) {
         let tokens = tokenize(line);
-        let Some(shared) = tokens
-            .iter()
-            .position(|token| token.is("shared") || token.is("global"))
-        else {
-            return;
-        };
-        let start = tokens
-            .get(shared + 1)
-            .map_or(line.len(), |token| token.start);
-        let Some((as_start, _)) = find_top_level_word(&line[start..], "as") else {
-            return;
-        };
-        let name = line[start..start + as_start].trim();
-        if !name.is_empty() {
-            self.register(name, true);
+        for (index, token) in tokens.iter().enumerate() {
+            if !token.is("shared") && !token.is("global") {
+                continue;
+            }
+            let Some(name_start) = tokens.get(index + 1).map(|token| token.start) else {
+                continue;
+            };
+            let mut name_end = line.len();
+            for next in tokens.iter().skip(index + 2) {
+                if next.is("as") || next.is("holding") || next.is("of") {
+                    name_end = next.start;
+                    break;
+                }
+            }
+            let name = line[name_start..name_end]
+                .trim()
+                .trim_end_matches(',')
+                .trim();
+            if !name.is_empty() {
+                self.register(&lower_name(name), true);
+            }
         }
     }
 
@@ -2507,6 +2671,42 @@ fn trailing_control_header(text: &str, allow_colon: bool) -> Option<String> {
         return None;
     }
     paragraph_control_header(last, allow_colon)
+}
+
+fn split_inline_control_body(text: &str) -> Option<(String, String)> {
+    let lower = text.trim().to_ascii_lowercase();
+    if ![
+        "for every ",
+        "for each ",
+        "repeat while ",
+        "repeat until ",
+        "while ",
+        "until ",
+    ]
+    .iter()
+    .any(|prefix| lower.starts_with(prefix))
+    {
+        return None;
+    }
+    let tokens = tokenize(text);
+    let mut depth = 0_i32;
+    for token in &tokens {
+        if token.kind == TokenKind::Symbol {
+            match token.text.as_str() {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                "." | ";" | "!" | "?" if depth == 0 => {
+                    let header = text[..token.start].trim();
+                    let body = text[token.end..].trim();
+                    if !header.is_empty() && !body.is_empty() {
+                        return Some((header.to_string(), body.to_string()));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    None
 }
 
 pub(super) fn paragraph_control_header(text: &str, allow_colon: bool) -> Option<String> {
@@ -2702,8 +2902,33 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                     for line in normalize_prose_line(&body, indent + 4) {
                         push_normalized_line(&mut output, &mut line_map, &line, source_line);
                     }
+                    let continues = lines
+                        .iter()
+                        .skip(index + 1)
+                        .find(|line| !line.trim().is_empty())
+                        .map(|line| line.trim().to_ascii_lowercase())
+                        .is_some_and(|line| {
+                            ["for ", "if ", "unless ", "repeat ", "while ", "until "]
+                                .iter()
+                                .any(|prefix| line.starts_with(prefix))
+                        });
+                    natural_function = if continues { Some(indent) } else { None };
                 } else {
                     natural_function = Some(indent);
+                }
+                continue;
+            }
+        }
+        if let Some((header, body)) = split_inline_control_body(trimmed) {
+            if let Some(header) = paragraph_control_header(&header, true) {
+                push_normalized_line(
+                    &mut output,
+                    &mut line_map,
+                    &format!("{}{}:", " ".repeat(indent), header),
+                    source_line,
+                );
+                for line in normalize_prose_line(&body, indent + 4) {
+                    push_normalized_line(&mut output, &mut line_map, &line, source_line);
                 }
                 continue;
             }

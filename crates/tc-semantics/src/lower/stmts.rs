@@ -1321,6 +1321,9 @@ impl Lowerer<'_> {
                 "statement nesting exceeded the 32-level guard",
             ));
         }
+        if let Some(statements) = self.try_item_arithmetic(&sentence.text, sentence.span)? {
+            return Ok(statements);
+        }
         let writer_declaration = is_writer_declaration_text(&sentence.text);
         if !writer_declaration {
             if let Some(statement) = self.try_list_operation(&sentence.text, sentence.span)? {
@@ -1483,6 +1486,9 @@ impl Lowerer<'_> {
         }
         let original_lower = original.to_ascii_lowercase();
         if let Some(statements) = self.try_writer_declaration(original, span, depth)? {
+            return Ok(statements);
+        }
+        if let Some(statements) = self.try_item_arithmetic(original, span)? {
             return Ok(statements);
         }
         if original_lower == "end" {
@@ -2546,6 +2552,80 @@ impl Lowerer<'_> {
             self.span(span),
         ));
         Ok(statements)
+    }
+
+    pub(super) fn try_item_arithmetic(
+        &mut self,
+        text: &str,
+        span: Span,
+    ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
+        let trimmed = text.trim();
+        let lower = trimmed.to_ascii_lowercase();
+        let parsed = if lower.starts_with("add ") {
+            find_top_level_word(&trimmed[4..], "to").map(|(start, end)| {
+                (
+                    trimmed[4..4 + start].trim(),
+                    trimmed[4 + end..].trim(),
+                    tc_ir::BinOp::Add,
+                )
+            })
+        } else if lower.starts_with("subtract ") {
+            find_top_level_word(&trimmed["subtract ".len()..], "from").map(|(start, end)| {
+                (
+                    trimmed["subtract ".len().."subtract ".len() + start].trim(),
+                    trimmed["subtract ".len() + end..].trim(),
+                    tc_ir::BinOp::Sub,
+                )
+            })
+        } else if lower.starts_with("increase ") {
+            find_top_level_word(&trimmed["increase ".len()..], "by").map(|(start, end)| {
+                (
+                    trimmed["increase ".len() + end..].trim(),
+                    trimmed["increase ".len().."increase ".len() + start].trim(),
+                    tc_ir::BinOp::Add,
+                )
+            })
+        } else if lower.starts_with("decrease ") {
+            find_top_level_word(&trimmed["decrease ".len()..], "by").map(|(start, end)| {
+                (
+                    trimmed["decrease ".len() + end..].trim(),
+                    trimmed["decrease ".len().."decrease ".len() + start].trim(),
+                    tc_ir::BinOp::Sub,
+                )
+            })
+        } else {
+            None
+        };
+        let Some((amount_text, target_text, operator)) = parsed else {
+            return Ok(None);
+        };
+        let rest = if let Some(rest) = target_text
+            .strip_prefix("item ")
+            .or_else(|| target_text.strip_prefix("element "))
+            .or_else(|| target_text.strip_prefix("the item "))
+            .or_else(|| target_text.strip_prefix("the element "))
+        {
+            rest
+        } else {
+            return Ok(None);
+        };
+        let Some((of_start, of_end)) = find_top_level_word(rest, "of") else {
+            return Ok(None);
+        };
+        let index_text = rest[..of_start].trim();
+        let list_text = rest[of_end..].trim();
+        if index_text.is_empty() || !is_simple_name(list_text) {
+            return Ok(None);
+        }
+        let sign = if operator == tc_ir::BinOp::Add {
+            "plus"
+        } else {
+            "minus"
+        };
+        let rewritten = format!(
+            "Set item {index_text} of {list_text} to item {index_text} of {list_text} {sign} {amount_text}"
+        );
+        Ok(Some(self.lower_core(&rewritten, span, None, None, 1)?))
     }
 
     pub(super) fn try_assignment(
