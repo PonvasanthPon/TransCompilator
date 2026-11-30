@@ -53,6 +53,8 @@ pub(crate) struct ExprEnv {
     pub aggregates: HashMap<String, AggregateInfo>,
     /// Imported module names and aliases.
     pub modules: Vec<String>,
+    /// Known byte lengths for variables initialized from text literals.
+    pub bytes_lengths: HashMap<String, usize>,
 }
 
 impl ExprEnv {
@@ -559,7 +561,12 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn string_byte_expression(&self, text: AstExpr, index: AstExpr) -> Option<AstExpr> {
+    fn string_byte_expression(
+        &self,
+        text: AstExpr,
+        index: AstExpr,
+        checked: bool,
+    ) -> Option<AstExpr> {
         let ty = self.env.expr_type(&text)?.clone();
         let pointer = match ty {
             AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring") => {
@@ -572,12 +579,58 @@ impl<'a> Parser<'a> {
             },
             _ => return None,
         };
-        let data = match self.env.expr_type(&pointer) {
-            Some(AstType::Ptr(inner)) if matches!(inner.as_ref(), AstType::U8) => pointer,
-            _ => AstExpr::Load(Box::new(AstExpr::FieldAddr {
+        let raw_bytes = matches!(
+            self.env.expr_type(&pointer),
+            Some(AstType::Ptr(inner)) if matches!(inner.as_ref(), AstType::U8)
+        );
+        if checked {
+            let index = AstExpr::Cast {
+                val: Box::new(index),
+                to: AstType::I64,
+            };
+            if raw_bytes {
+                let length = match &pointer {
+                    AstExpr::BytesLit(bytes) => Some(AstExpr::BytesLen(bytes.clone())),
+                    AstExpr::Var(name) => self.env.bytes_lengths.get(name).map(|length| {
+                        AstExpr::ConstUint(
+                            u64::try_from(*length).unwrap_or(u64::MAX),
+                            Some(AstType::U64),
+                        )
+                    }),
+                    AstExpr::Load(inner) => match inner.as_ref() {
+                        AstExpr::GlobalAddr { name, .. } => {
+                            self.env.bytes_lengths.get(name).map(|length| {
+                                AstExpr::ConstUint(
+                                    u64::try_from(*length).unwrap_or(u64::MAX),
+                                    Some(AstType::U64),
+                                )
+                            })
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                }?;
+                return Some(AstExpr::Call {
+                    module: None,
+                    name: "str_char_at_bytes".to_string(),
+                    type_args: Vec::new(),
+                    args: vec![pointer, length, index],
+                });
+            }
+            return Some(AstExpr::Call {
+                module: None,
+                name: "str_char_at".to_string(),
+                type_args: Vec::new(),
+                args: vec![pointer, index],
+            });
+        }
+        let data = if raw_bytes {
+            pointer
+        } else {
+            AstExpr::Load(Box::new(AstExpr::FieldAddr {
                 base_ptr: Box::new(pointer),
                 field: "data".to_string(),
-            })),
+            }))
         };
         Some(AstExpr::Cast {
             val: Box::new(AstExpr::Load(Box::new(AstExpr::IndexAddr {
@@ -675,6 +728,7 @@ impl<'a> Parser<'a> {
             self.position = saved;
         }
         if matches!(self.peek_lower(0), Some("character" | "byte")) {
+            let checked = self.peek_lower(0) == Some("character");
             let saved = self.position;
             self.position += 1;
             let index = if self.peek_lower(1) == Some("of") {
@@ -698,7 +752,7 @@ impl<'a> Parser<'a> {
             };
             if self.eat_word("of") {
                 let text = self.parse_unary()?;
-                if let Some(value) = self.string_byte_expression(text, index) {
+                if let Some(value) = self.string_byte_expression(text, index, checked) {
                     return Ok(value);
                 }
             }

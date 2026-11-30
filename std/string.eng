@@ -53,6 +53,19 @@ Give back true.
 Publicly, to find the length of s (a pointer to TcString), named str_len, giving an unsigned number.
 Give back s's len.
 
+Publicly, to get a character given s as a pointer to TcString, index as a whole number, named str_char_at, giving a whole number.
+If index is less than 0, stop with error "text index out of bounds".
+Let offset be index as an unsigned number.
+If offset is more than s's len, stop with error "text index out of bounds".
+If offset is s's len, give back 0.
+Give back (item offset of s's data) as a whole number.
+
+Publicly, to get a character from bytes given s as a pointer to byte, len as an unsigned number, index as a whole number, named str_char_at_bytes, giving a whole number.
+If index is less than 0, stop with error "text index out of bounds".
+Let offset be index as an unsigned number.
+If offset is at least len, stop with error "text index out of bounds".
+Give back (item offset of s) as a whole number.
+
 Publicly, to copy text s (a pointer to TcString), named str_clone, giving TcString.
 Call this as "copy text <s>".
 Let copied be create text from s's data of length s's len.

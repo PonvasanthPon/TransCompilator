@@ -117,7 +117,10 @@ pub fn offset_at(text: &str, position: Position) -> usize {
 /// Converts a byte offset into a zero-based UTF-16 position.
 #[must_use]
 pub fn position_at(text: &str, offset: usize) -> Position {
-    let offset = offset.min(text.len());
+    let mut offset = offset.min(text.len());
+    while offset > 0 && !text.is_char_boundary(offset) {
+        offset -= 1;
+    }
     let mut line = 0_u32;
     let mut start = 0_usize;
     for (index, character) in text.char_indices() {

@@ -217,6 +217,62 @@ impl Drop for LinkageGuard {
 
 /// A reusable Link Grammar parser with a private dictionary and parse options.
 ///
+/// Rejects pathological sentences that can abort inside Link Grammar's
+/// tokenizer.  Unbalanced double quotes are never valid prose here, and the
+/// closed-class fallback can still classify the sentence deterministically.
+#[cfg(not(target_arch = "wasm32"))]
+fn link_grammar_safe(sentence: &str) -> bool {
+    let mut quotes = 0_usize;
+    let mut escaped = false;
+    let mut delimiters = Vec::new();
+    let mut word_characters = 0_usize;
+    let mut visible_characters = 0_usize;
+    for character in sentence.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if character == '"' {
+            quotes += 1;
+            continue;
+        }
+        if quotes % 2 == 1 {
+            continue;
+        }
+        if !character.is_whitespace() {
+            visible_characters += 1;
+            if character.is_alphanumeric() || character == '_' {
+                word_characters += 1;
+            }
+        }
+        match character {
+            '(' | '[' | '{' => delimiters.push(character),
+            ')' | ']' | '}' => {
+                let expected = match character {
+                    ')' => '(',
+                    ']' => '[',
+                    _ => '{',
+                };
+                if delimiters.pop() != Some(expected) {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    if quotes % 2 != 0 || !delimiters.is_empty() {
+        return false;
+    }
+    if visible_characters >= 12 && (word_characters as f64) / (visible_characters as f64) < 0.35 {
+        return false;
+    }
+    true
+}
+
 /// On `wasm32-unknown-unknown` the native C library is unavailable, so the
 /// parser is a zero-sized value whose `parse` always yields an unused parse.
 /// [`crate::clause`] then takes its deterministic closed-class fallback path.
@@ -288,6 +344,9 @@ impl LinkGrammarParser {
     /// closed-class fallback in [`crate::clause`] to take over.
     #[must_use]
     pub fn parse(&self, sentence: &str) -> LgParse {
+        if !link_grammar_safe(sentence) {
+            return LgParse::default();
+        }
         let Ok(input) = CString::new(sentence) else {
             return LgParse::default();
         };
