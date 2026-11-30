@@ -50,13 +50,44 @@ stride metadata, with no new Core-7 opcode.
 The same compiler crates power `tc`, `tc-lsp`, and `r1-editor`; neither the
 LSP nor the editor shells out to the compiler.
 
-## What English looks like
+## What's New in 0.2.0-alpha-preview
 
-These are complete programs, not pseudo-code. They use ordinary prose: no
-braces, no semicolons, no `printf()` calls, and no indentation-based control
-flow. The compiler recovers the algorithm from the English.
+`0.2.0-alpha-preview` is the release where the compiler becomes a usable
+writer's language and the project becomes a complete public artifact.
 
-### A running Fibonacci total
+- **WebAssembly PWA playground:** [ponvasanthpon.github.io/TransCompilator](https://ponvasanthpon.github.io/TransCompilator/).
+  It runs the verified Core-7 interpreter in `tc_wasm.wasm`, renders
+  novel-style semantic typography with `tc_highlight`, remains offline-capable
+  through a Service Worker, and uses the strict seven-color editorial palette.
+- **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
+  chunk bundles, a JavaScript-free catalog, 1,000 standalone problem pages,
+  canonical/Open Graph/Twitter metadata, and Schema.org JSON-LD.
+- **Broader writer prose:** unindented prose loops, `Otherwise, if`
+  multi-action branches, inline `stop` and `skip`, unindented recursion with
+  shared state, natural `List`/`String`/`Map`/`Bitwise` prose, inline shared
+  initializers, flowing multi-sentence paragraph blocks, list-item
+  `Increase`/`Decrease`, and native 2D grids.
+- **Native 2D grids:** declarations such as
+  `The grid is a rows by cols grid of zeros.` and reads/writes such as
+  `cell row, col of grid` lower to a flat `List<whole number>` plus stride
+  metadata in `tc-semantics` — no new Core-7 opcode.
+- **Scale proof:** **1,000 / 1,000** solved LeetCode programs (`#0001–#1379`)
+  in novel-page prose, zero silhouette violations, and three-way
+  `tc interp` == static zero-libc ELF64 == `tc_wasm.wasm` parity.
+- **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
+  WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
+  Link Grammar crash guards; **1,113** native tests; zero external crates.
+
+## Eight Novel-Prose Programs
+
+These are complete programs, not pseudo-code. Each sample below was run through
+`tc interp`, a static zero-libc ELF64 binary, and `tc_wasm.wasm`; all three
+print the exact output shown. The Novel-Page Silhouette Gate reports zero
+violations for every sample.
+
+### 1. Fibonacci Sequence with Bounded Overflow
+
+A flowing multi-sentence program that grows a bounded sequence, accumulates a running total, and reports overflow counts.
 
 ```text
 Start with 1 and 2. Keep generating the next number by adding the previous two numbers together, as long as the new number doesn't exceed 200. For each number in this entire sequence, including the starting two, add it to a running total. Whenever that total goes over 100, subtract 100 from it and count an overflow. At the end, print the final running total and how many overflows happened.
@@ -69,10 +100,9 @@ Output:
 3
 ```
 
-The first line is the final running total; the second is the number of
-overflows.
+### 2. Two Boxes with Guarded Transfers & Early Stop
 
-### Two boxes with guarded moves
+A state simulation with guarded moves, an early stop condition, and final balances.
 
 ```text
 Imagine a red box starting with 5 and a blue box starting with 16. Walk through every number from 1 up to 40. If the number is a multiple of 3, move 4 from the blue box into the red box; otherwise, move 1 from the red box into the blue box. However, if a move would ever cause either box to drop below 5, skip it. Stop immediately as soon as the red box holds more than twice as much as the blue box. Finally, print the number where you stopped, followed by the amounts in the red box and the blue box.
@@ -86,9 +116,9 @@ Output:
 6
 ```
 
-The simulation stops at step 12, with 15 in the red box and 6 in the blue box.
+### 3. Single Pass Over a List with Swaps & Compaction
 
-### A single pass over a list
+One left-to-right pass with adjacent swaps, a swap counter, and in-place removal of divisible values.
 
 ```text
 Start with the list of numbers 14, 7, 22, 9, 15, 4, and 18. Go through the list from left to right, comparing each number with the one immediately after it. Whenever the left number is larger than the right one, swap their positions and count a swap. After finishing that pass, remove any number from the list that is divisible by 3. Finally, print the remaining numbers in order, followed by the total number of swaps made.
@@ -104,14 +134,154 @@ Output:
 5
 ```
 
-The four remaining numbers are printed first, followed by the total swap count.
+### 4. Prime Finder 2..50 with Implicit Counting
+
+Nested prose loops with a per-candidate flag and a running count; prints each prime and the final total.
+
+```text
+The found is 0.
+For every candidate from 2 to 50.
+The prime is 1.
+For every divisor from 2 to candidate minus 1, if candidate modulo divisor is 0, set prime to 0.
+If prime is 1, add 1 to found, display candidate.
+
+Show found.
+```
+
+Output:
+
+```text
+2
+3
+5
+7
+11
+13
+17
+19
+23
+29
+31
+37
+41
+43
+47
+15
+```
+
+### 5. Natural 2D Grid Dynamic Programming
+
+Native grid declarations, `cell row, col` access, and `Increase cell` mutation compute the number of monotone paths.
+
+```text
+The rows is 3.
+The cols is 3.
+The grid is a rows by cols grid of zeros.
+Set cell 0, 0 of grid to 1.
+For every row from 0 to rows minus 1.
+For every col from 0 to cols minus 1.
+If row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.
+If col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.
+
+Show cell 2, 2 of grid.
+```
+
+Output:
+
+```text
+6
+```
+
+### 6. N-Queens II (4×4) via Prose Recursion & Backtracking
+
+Unindented recursive search with shared state; counts every safe four-queen placement.
+
+```text
+Keep a shared queens as an empty list of whole numbers. Keep a shared safe of 0. Keep a shared total of 0.
+To check square at column (a whole number) for row (a whole number). Set safe to 1.
+For every prior from 0 to row minus 1.
+The other is item prior of queens. If other is column, set safe to 0. The difference is column minus other. If difference is less than 0, set difference to 0 minus difference. The distance is row minus prior. If difference is distance, set safe to 0.
+
+To place from level (a whole number). If level is 4, add 1 to total, then return.
+For every candidate from 0 to 3.
+Check square at candidate for level. If safe is 1, Place candidate into queens, place from level plus 1, remove the last item from queens.
+
+Place from 0. Display total.
+```
+
+Output:
+
+```text
+2
+```
+
+### 7. Group Anagrams via String Sorting & `comes before`
+
+Sorts character signatures with pure-English string operations, then groups equal signatures in sorted order.
+
+```text
+The text is "eat,tea,tan,ate,nat,bat". The wordslist is split text by ",". The last is the last position of wordslist. The signatures is an empty list of text.
+For each word in wordslist.
+The signature is sort characters of word. Place signature into signatures.
+
+For every left from 0 to last.
+For every right from left to last.
+If item right of signatures comes before item left of signatures, swap item left of signatures and item right of signatures, swap item left of wordslist and item right of wordslist.
+
+The group is empty text. The groupcount is 0. The current is empty text. The answers is an empty list of text.
+For every position from 0 to last.
+The signature is item position of signatures. The word is item position of wordslist. If position is 0, set current to signature, Place word into group, add 1 to groupcount. The same is 1. If signature comes before current, set same to 0. If current comes before signature, set same to 0. If position is more than 0 and same is 1 and groupcount is more than 0, Place "," into group, Place word into group, add 1 to groupcount. If position is more than 0 and same is 0, Place group into answers, set group to empty text, set groupcount to 0, set current to signature, Place word into group, add 1 to groupcount.
+
+Place group into answers. For each answer in answers, display answer.
+```
+
+Output:
+
+```text
+bat
+tea,ate,eat
+nat,tan
+```
+
+### 8. Rotting Oranges BFS on a Flattened Grid
+
+A multi-paragraph breadth-first traversal over a flattened grid with queue, distance, and freshness state.
+
+```text
+Keep a shared grid holding 2, 1, 1, 1, 1, 0, 0, 1, and 1. Keep a shared distances as an empty list of whole numbers. Keep a shared queue as an empty list of whole numbers. For every cell from 0 to 8, Place 0 into distances. For every cell from 0 to 8, Place 0 into queue. Keep a shared fresh of 0. Keep a shared count of 0.
+For every cell from 0 to 8.
+If item cell of grid is 1, add 1 to fresh. If item cell of grid is 2, set item count of queue to cell, add 1 to count.
+
+To spread from node (a whole number). The offsets is a list of -3, 3, -1, and 1. The row is node divided by 3, while the column is node modulo 3.
+For every which from 0 to 3.
+The offset is item which of offsets. The target is node plus offset. The level is item node of distances plus 1. The open is 1. If which is 0 and row is 0, set open to 0. If which is 1 and row is 2, set open to 0. If which is 2 and column is 0, set open to 0. If which is 3 and column is 2, set open to 0.
+If open is 1 and item target of grid is 1.
+Set item target of grid to 2. Set item target of distances to level. Set item count of queue to target. Add 1 to count. Decrease fresh by 1.
+
+The head is 0.
+Repeat while head is less than count.
+The node is item head of queue. Add 1 to head. Spread from node.
+
+The best is 0.
+For every cell from 0 to 8.
+If item cell of distances is more than best, set best to item cell of distances.
+
+If fresh is more than 0, show -1, otherwise show best.
+```
+
+Output:
+
+```text
+4
+```
 
 Save any example as `program.eng`, then run it directly or compile it to a
 standalone binary:
 
 ```bash
-./target/debug/tc run program.eng
-./target/debug/tc build program.eng -o program.elf
+./target/release/tc interp program.eng
+./target/release/tc run program.eng
+./target/release/tc build program.eng -o program.elf
 ./program.elf
 ```
 
