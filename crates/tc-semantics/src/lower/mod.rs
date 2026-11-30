@@ -51,6 +51,7 @@ use crate::{
 
 mod control;
 mod decls;
+mod grid;
 mod helpers;
 mod sequences;
 mod stmts;
@@ -842,6 +843,7 @@ impl<'a> Lowerer<'a> {
             globals: self.globals.clone(),
             aggregates: self.aggregates.clone(),
             modules: self.module_names.clone(),
+            bytes_lengths: self.bytes_lengths.clone(),
         }
     }
 

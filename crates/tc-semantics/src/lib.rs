@@ -377,6 +377,9 @@ fn augmented_sources(
         || source_text.contains("begin with the numbers ")
         || source_text.contains("start with the values ")
         || source_text.contains("start with the items ")
+        || source_text.contains(" grid of zeros")
+        || source_text.contains(" grid of zeroes")
+        || source_text.contains("cell ") && source_text.contains(" of ")
         || (source_text.contains("for each ") && source_text.contains(" in "));
     let needs_string = source_text.contains("a list of \"")
         || source_text.contains("holding \"")
@@ -502,6 +505,23 @@ pub fn lower_project_analysis_with_parser(
 /// the same parser, intent gate, and lowering rules as a full project, but it
 /// deliberately skips module augmentation so live token generation does not
 /// re-analyze `std/*.eng` on every keystroke.
+/// Lowers caller-supplied sources without std augmentation using a reused parser.
+///
+/// This is the high-throughput adversarial path for syntax, semantics, and
+/// type-check fuzzing. It intentionally skips stdlib injection.
+///
+/// # Errors
+///
+/// Returns declaration, lowering, or syntax diagnostics.
+pub fn lower_project_with_parser_bare(
+    sources: &[SourceFile],
+    entry_module: &str,
+    parser: &LinkGrammarParser,
+) -> Result<LoweredProject, Vec<SemanticError>> {
+    let outcome = lower_project_analysis_with_mode(sources, entry_module, parser, false);
+    outcome.project.ok_or(outcome.errors)
+}
+
 #[must_use]
 pub fn lower_project_outcome_bare(
     sources: &[SourceFile],

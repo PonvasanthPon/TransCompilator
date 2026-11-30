@@ -7,10 +7,10 @@ use super::{
     classify_verb, clause_graph, contains_nary_operator, find_top_level_phrase,
     find_top_level_symbol, find_top_level_word, first_word, hint_for, is_direct_call_statement,
     is_lvalue_text, is_simple_name, join_tokens, lower_name, match_all, parse_address,
-    parse_condition, parse_expression, parse_global_quantifier, parse_place, parse_store_address,
-    parse_type_text, prep_role, render_expr, split_header_condition, split_top_level,
-    split_type_list, split_where, starts_with_word, strip_leading_word, tokenize,
-    transform_operator, zero_like,
+    parse_condition, parse_expression, parse_global_quantifier, parse_named_grid_declaration,
+    parse_place, parse_store_address, parse_type_text, prep_role, render_expr,
+    split_header_condition, split_top_level, split_type_list, split_where, starts_with_word,
+    strip_leading_word, tokenize, transform_operator, zero_like,
 };
 
 use crate::value::ValueContext;
@@ -247,6 +247,7 @@ impl Lowerer<'_> {
 
     pub(super) fn parse_expr(&mut self, text: &str, span: Span) -> Result<AstExpr, SemanticError> {
         let resolved = self.resolve_anaphors(text, span)?;
+        let resolved = self.rewrite_grid_cells(&resolved);
         let resolved = crate::number_words::normalize_hyphens(&resolved);
         if let Some(value) = crate::number_words::parse(&resolved) {
             let canonical = resolved
@@ -312,8 +313,32 @@ impl Lowerer<'_> {
         span: Span,
     ) -> Result<AstExpr, SemanticError> {
         let mut args = Vec::with_capacity(phrase.args.len());
-        for argument in &phrase.args {
-            args.push(self.parse_value(argument, span)?);
+        for (index, argument) in phrase.args.iter().enumerate() {
+            let mut value = self.parse_value(argument, span)?;
+            if let Some(AstType::Ptr(inner)) = phrase.params.get(index) {
+                match inner.as_ref() {
+                    AstType::Named { name, .. } if name.eq_ignore_ascii_case("list") => {
+                        if matches!(
+                            self.shallow_type_opt(&value),
+                            Some(AstType::Named { ref name, .. })
+                                if name.eq_ignore_ascii_case("list")
+                        ) {
+                            value = self.list_pointer(value, span)?;
+                        }
+                    }
+                    AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring") => {
+                        if matches!(
+                            self.shallow_type_opt(&value),
+                            Some(AstType::Named { ref name, .. })
+                                if name.eq_ignore_ascii_case("tcstring")
+                        ) {
+                            value = self.text_pointer(value, span)?;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            args.push(value);
         }
         let module = (phrase.module != self.module).then(|| phrase.module.clone());
         Ok(AstExpr::Call {
@@ -370,7 +395,8 @@ impl Lowerer<'_> {
 
     pub(crate) fn parse_value(&mut self, text: &str, span: Span) -> Result<AstExpr, SemanticError> {
         let normalized = crate::number_words::normalize_hyphens(text);
-        let trimmed = normalized.trim();
+        let rewritten = self.rewrite_grid_cells(&normalized);
+        let trimmed = rewritten.trim();
         let lower = trimmed.to_ascii_lowercase();
         if let Some(rest) = lower
             .strip_prefix("the slice of ")
@@ -1281,6 +1307,22 @@ impl Lowerer<'_> {
                 return Ok(Some(statements));
             }
         }
+        if let Some(rest) = lower
+            .strip_prefix("start with ")
+            .or_else(|| lower.strip_prefix("begin with "))
+        {
+            let original = &trimmed[trimmed.len() - rest.len()..];
+            if let Some((name, shape)) = parse_named_grid_declaration(original) {
+                let declaration = format!("Let {name} be a {shape} grid of zeros");
+                return Ok(Some(self.lower_core(
+                    &declaration,
+                    span,
+                    None,
+                    None,
+                    depth + 1,
+                )?));
+            }
+        }
         let mut clauses = Vec::new();
         if let Some(rest) = lower
             .strip_prefix("start with ")
@@ -1321,15 +1363,17 @@ impl Lowerer<'_> {
                 "statement nesting exceeded the 32-level guard",
             ));
         }
-        if let Some(statements) = self.try_item_arithmetic(&sentence.text, sentence.span)? {
+        let rewritten_text = self.rewrite_grid_cells(&sentence.text);
+        let sentence_text = rewritten_text.as_str();
+        if let Some(statements) = self.try_item_arithmetic(sentence_text, sentence.span)? {
             return Ok(statements);
         }
-        let writer_declaration = is_writer_declaration_text(&sentence.text);
+        let writer_declaration = is_writer_declaration_text(sentence_text);
         if !writer_declaration {
-            if let Some(statement) = self.try_list_operation(&sentence.text, sentence.span)? {
+            if let Some(statement) = self.try_list_operation(sentence_text, sentence.span)? {
                 return Ok(vec![statement]);
             }
-            if let Some(graph) = clause_graph::decompose(&sentence.text) {
+            if let Some(graph) = clause_graph::decompose(sentence_text) {
                 return self.lower_clause_graph(
                     graph,
                     sentence.span,
@@ -1339,7 +1383,7 @@ impl Lowerer<'_> {
                 );
             }
         }
-        let (core, where_clause) = split_where(&sentence.text);
+        let (core, where_clause) = split_where(sentence_text);
         if let Some(bindings) = where_clause {
             self.push_scope(ScopeKind::WhereClause);
             let mut block = self.lower_where_bindings(&bindings, sentence.span)?;
@@ -1480,7 +1524,8 @@ impl Lowerer<'_> {
         depth: usize,
     ) -> Result<Vec<AstStmt>, SemanticError> {
         let normalized = crate::normalize::sentence(text);
-        let original = normalized.trim().trim_end_matches(['.', ',']).trim();
+        let rewritten = self.rewrite_grid_cells(&normalized);
+        let original = rewritten.trim().trim_end_matches(['.', ',']).trim();
         if original.is_empty() {
             return Ok(Vec::new());
         }
@@ -2559,7 +2604,8 @@ impl Lowerer<'_> {
         text: &str,
         span: Span,
     ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
-        let trimmed = text.trim();
+        let rewritten = self.rewrite_grid_cells(text);
+        let trimmed = rewritten.trim();
         let lower = trimmed.to_ascii_lowercase();
         let parsed = if lower.starts_with("add ") {
             find_top_level_word(&trimmed[4..], "to").map(|(start, end)| {

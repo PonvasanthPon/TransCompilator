@@ -4,9 +4,10 @@ use super::{
     ActiveTracker, AdjacentContext, AstExpr, AstStmt, AstType, GlobalQuantifier, LargestTracker,
     LoweredCond, Lowerer, QuantDomainSpec, RawItem, RawSentence, ScopeKind, SemanticError,
     SemanticErrorKind, SequenceGeneration, SequenceIteration, SequenceRecurrence, SequenceSeed,
-    Span, canonical_assignment_target, find_top_level_phrase, find_top_level_word, is_simple_name,
-    list_type, lower_name, named_counter_noun, named_counter_query_noun, render_expr,
-    split_list_elements, starts_with_word, strip_leading_word, strip_outer_parentheses, tokenize,
+    Span, canonical_assignment_target, find_top_level_phrase, find_top_level_word,
+    grid_stride_name, is_simple_name, list_type, lower_name, named_counter_noun,
+    named_counter_query_noun, parse_grid_shape, render_expr, split_list_elements, starts_with_word,
+    strip_leading_word, strip_outer_parentheses, tokenize,
 };
 
 impl Lowerer<'_> {
@@ -742,6 +743,91 @@ impl Lowerer<'_> {
     ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
         let trimmed = text.trim();
         let lower = trimmed.to_ascii_lowercase();
+        if let Some((rows_text, cols_text)) = parse_grid_shape(trimmed) {
+            if !is_simple_name(target) {
+                return Ok(None);
+            }
+            let name = lower_name(target);
+            let rows = self.parse_value(&rows_text, span)?;
+            let cols = self.parse_value(&cols_text, span)?;
+            let row_count = AstExpr::Cast {
+                val: Box::new(rows),
+                to: AstType::I64,
+            };
+            let col_count = AstExpr::Cast {
+                val: Box::new(cols),
+                to: AstType::I64,
+            };
+            let count = AstExpr::Binary {
+                op: tc_ir::BinOp::Mul,
+                lhs: Box::new(row_count),
+                rhs: Box::new(col_count.clone()),
+            };
+            let ty = list_type(AstType::I64);
+            let mut statements = self.assign_text(&name, AstExpr::Zero(ty), span, true)?;
+            let stride_name = grid_stride_name(&name);
+            statements.extend(self.assign_text(
+                &stride_name,
+                AstExpr::Cast {
+                    val: Box::new(col_count),
+                    to: AstType::I64,
+                },
+                span,
+                true,
+            )?);
+            let pointer = if self.globals.contains_key(&name) && !self.current_scope_contains(&name)
+            {
+                AstExpr::GlobalAddr {
+                    module: None,
+                    name: name.clone(),
+                }
+            } else {
+                AstExpr::AddrOfVar(name.clone())
+            };
+            let index = self.next_temp("repeat_index");
+            self.declare_temp(&index, AstType::I64);
+            statements.push(AstStmt::Let {
+                name: index.clone(),
+                ty: Some(AstType::I64),
+                init: AstExpr::ConstInt(0, None),
+                span: self.span(span),
+            });
+            let push = AstStmt::Expr(
+                AstExpr::Call {
+                    module: None,
+                    name: "list_push".to_string(),
+                    type_args: Vec::new(),
+                    args: vec![AstExpr::ConstInt(0, None), pointer],
+                },
+                self.span(span),
+            );
+            statements.push(AstStmt::Loop {
+                body: vec![
+                    AstStmt::If {
+                        cond: AstExpr::Binary {
+                            op: tc_ir::BinOp::Ge,
+                            lhs: Box::new(AstExpr::Var(index.clone())),
+                            rhs: Box::new(count),
+                        },
+                        then_body: vec![AstStmt::Break(self.span(span))],
+                        else_body: Vec::new(),
+                        span: self.span(span),
+                    },
+                    push,
+                    AstStmt::Assign {
+                        name: index.clone(),
+                        val: AstExpr::Binary {
+                            op: tc_ir::BinOp::Add,
+                            lhs: Box::new(AstExpr::Var(index)),
+                            rhs: Box::new(AstExpr::ConstInt(1, None)),
+                        },
+                        span: self.span(span),
+                    },
+                ],
+                span: self.span(span),
+            });
+            return Ok(Some(statements));
+        }
         let Some(rest) = trimmed
             .strip_prefix("a list of ")
             .or_else(|| trimmed.strip_prefix("A list of "))

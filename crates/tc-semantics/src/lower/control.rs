@@ -618,7 +618,7 @@ impl Lowerer<'_> {
                         continue;
                     }
                     let effective_sentence = RawSentence {
-                        text: crate::normalize::sentence(&sentence.text),
+                        text: self.rewrite_grid_cells(&crate::normalize::sentence(&sentence.text)),
                         raw: sentence.raw.clone(),
                         span: sentence.span,
                         fillers: sentence.fillers.clone(),
@@ -745,6 +745,10 @@ impl Lowerer<'_> {
                             self.try_item_arithmetic(&sentence.text, sentence.span)?
                         {
                             statements.append(&mut lowered);
+                        } else if let Some(statement) =
+                            self.try_list_operation(&sentence.text, sentence.span)?
+                        {
+                            statements.push(statement);
                         } else if let Some(graph) = graph {
                             match self.lower_clause_graph(
                                 graph,
@@ -777,7 +781,7 @@ impl Lowerer<'_> {
                         continue;
                     }
                     let effective_header = RawSentence {
-                        text: crate::normalize::sentence(&header.text),
+                        text: self.rewrite_grid_cells(&crate::normalize::sentence(&header.text)),
                         raw: header.raw.clone(),
                         span: header.span,
                         fillers: header.fillers.clone(),

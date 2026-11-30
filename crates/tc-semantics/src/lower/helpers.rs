@@ -2,8 +2,9 @@
 
 use super::{
     AstExpr, AstType, LargestTracker, RawBlock, RawItem, RawSentence, SemanticConcept, Token,
-    TokenKind, VerbPredicate, classify_verb, first_word, parse_largest_tracker, parse_loop_filter,
-    parse_move_guard, parse_stop_condition, split_top_level, starts_with_word, tokenize,
+    TokenKind, VerbPredicate, classify_verb, find_top_level_word, first_word, lower_name,
+    parse_largest_tracker, parse_loop_filter, parse_move_guard, parse_stop_condition,
+    split_top_level, starts_with_word, tokenize,
 };
 
 pub(crate) fn type_contains_params(ty: &AstType, params: &[String]) -> bool {
@@ -36,6 +37,56 @@ pub(super) fn list_type(element: AstType) -> AstType {
         name: "list".to_string(),
         type_args: vec![element],
     }
+}
+
+pub(super) fn grid_stride_name(name: &str) -> String {
+    format!("__grid_cols_{name}")
+}
+
+/// Parses `a <rows> by <cols> grid of zeros` without assuming numeric bounds.
+pub(super) fn parse_grid_shape(text: &str) -> Option<(String, String)> {
+    let trimmed = text.trim().trim_end_matches('.').trim();
+    let lower = trimmed.to_ascii_lowercase();
+    let body_start = if lower.starts_with("a ") {
+        2
+    } else if lower.starts_with("an ") {
+        3
+    } else if lower.starts_with("the ") {
+        4
+    } else {
+        0
+    };
+    let suffix_len = if lower.ends_with(" grid of zeros") {
+        " grid of zeros".len()
+    } else if lower.ends_with(" grid of zeroes") {
+        " grid of zeroes".len()
+    } else {
+        return None;
+    };
+    if trimmed.len() <= body_start + suffix_len {
+        return None;
+    }
+    let body = &trimmed[body_start..trimmed.len() - suffix_len];
+    let body_lower = body.to_ascii_lowercase();
+    let by = body_lower.find(" by ")?;
+    let rows = body[..by].trim();
+    let cols = body[by + 4..].trim();
+    if rows.is_empty() || cols.is_empty() {
+        return None;
+    }
+    Some((rows.to_string(), cols.to_string()))
+}
+
+/// Parses `a <rows> by <cols> grid of zeros called <name>`.
+pub(super) fn parse_named_grid_declaration(text: &str) -> Option<(String, String)> {
+    let (start, end) =
+        find_top_level_word(text, "called").or_else(|| find_top_level_word(text, "named"))?;
+    let shape = parse_grid_shape(text[..start].trim())?;
+    let name = text[end..].trim().trim_end_matches('.').trim();
+    if !is_simple_name(name) {
+        return None;
+    }
+    Some((lower_name(name), format!("{} by {}", shape.0, shape.1)))
 }
 
 pub(super) fn split_list_elements(text: &str) -> Vec<String> {

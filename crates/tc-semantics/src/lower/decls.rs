@@ -5,8 +5,9 @@ use super::{
     FunctionJob, HashMap, HashSet, Import, ModuleJob, PhraseBinding, PhrasePart, PhrasePattern,
     RawItem, SemanticError, SemanticErrorKind, SourceFile, Span, Token, TokenKind, Visibility,
     classify_verb, decode_string_token, find_top_level_symbol, find_top_level_word, first_word,
-    is_simple_name, parse_type_text, segment_source, semantic_error, split_actions,
-    split_header_condition, split_type_list, starts_control, tokenize, type_span,
+    grid_stride_name, is_simple_name, parse_grid_shape, parse_type_text, segment_source,
+    semantic_error, split_actions, split_header_condition, split_type_list, starts_control,
+    tokenize, type_span,
 };
 
 pub(super) fn rewrite_bound_names(text: &str, renames: &[(String, String)]) -> String {
@@ -1414,6 +1415,35 @@ fn shared_initializer_lines(name: &str, initializer: &str, public: bool) -> Vec<
     let lower = initializer.trim().to_ascii_lowercase();
     let visibility = if public { "Public" } else { "Private" };
     let mut lines = Vec::new();
+    if let Some((rows, cols)) = parse_grid_shape(initializer) {
+        lines.push(format!(
+            "{visibility} global {name} as List of whole number"
+        ));
+        lines.push(format!(
+            "{visibility} global {} as whole number",
+            grid_stride_name(name)
+        ));
+        lines.push(format!("Set {} to {cols}.", grid_stride_name(name)));
+        let total = rows
+            .trim()
+            .parse::<i64>()
+            .ok()
+            .zip(cols.trim().parse::<i64>().ok())
+            .map(|(rows, cols)| rows.saturating_mul(cols));
+        if let Some(count) = total {
+            if count > 0 {
+                lines.push(format!(
+                    "For every spot from 0 to {} , Place 0 into {name}.",
+                    count - 1
+                ));
+            }
+        } else {
+            lines.push(format!(
+                "For every spot from 0 to ({rows}) times ({cols}) minus 1 , Place 0 into {name}."
+            ));
+        }
+        return lines;
+    }
     let zeros = lower
         .strip_prefix("a list of ")
         .or_else(|| lower.strip_prefix("list of "))
@@ -1533,12 +1563,12 @@ fn normalize_shared_initializers(text: &str) -> Option<Vec<String>> {
         }
         if separator_word == "as" {
             let lower = initializer.to_ascii_lowercase();
-            if lower
+            let list_of_zeros = lower
                 .strip_prefix("a list of ")
                 .or_else(|| lower.strip_prefix("list of "))
                 .and_then(|rest| rest.strip_suffix(" zeros"))
-                .is_some()
-            {
+                .is_some();
+            if list_of_zeros || parse_grid_shape(initializer).is_some() {
                 lines.extend(shared_initializer_lines(&name, initializer, public));
                 continue;
             }
