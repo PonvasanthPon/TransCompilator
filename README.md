@@ -1,5 +1,7 @@
 # The TransCompilator Project
 
+![The TransCompilator Project](https://raw.githubusercontent.com/PonvasanthPon/TransCompilator/refs/heads/main/web/site/og-card.png)
+
 ## What is TransCompilator?
 
 TransCompilator is a compiler family whose source language is structured human
