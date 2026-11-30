@@ -7,6 +7,74 @@ human-readable version history; release tags are SemVer-compatible.
 
 No unreleased changes.
 
+## [0.2.0-alpha-preview] — 2026-11-30
+
+Second preview: a browser playground, a fully crawlable 1,000-program corpus,
+and a substantially broader writer-prose grammar.
+
+### Added
+
+- **WebAssembly Playground PWA** in `web/tc-wasm`: zero external crates,
+  `tc_eval` + `tc_highlight`, live novel-page typography, offline Service
+  Worker cache, installable manifest, and static zero-libc wasm execution.
+- **Crawlable public corpus**: `llms.txt`, `robots.txt`, `sitemap.xml`, a
+  JavaScript-free `/problems/` catalog, 1,000 standalone problem pages, and
+  HTML/Markdown chunk bundles.
+- **SEO/AEO surface**: canonical URLs, Open Graph/Twitter cards, a 1200×630
+  social card, and validated JSON-LD graphs for the homepage, About essay,
+  catalog, and every problem page.
+- **User-authored About essay** with book-serif editorial typography and a
+  strict seven-color visual system.
+- **Native 2D grid prose**: `The <name> is a <rows> by <cols> grid of zeros.`,
+  `Start with ... called <name>.`, `Keep a shared <name> as ...`,
+  `cell <row>, <col> of <grid>`, long-form `the cell at row ..., column ...`,
+  and `Set`/`Increase`/`Decrease` cell mutation. Grids lower to a flat
+  `List<whole number>` plus a hidden stride binding in `tc-semantics` — no new
+  Core-7 opcode.
+- **Writer-prose upgrades**: unindented prose loops, multi-action
+  `Otherwise, if` branches, natural list/string/map/bitwise prose, unindented
+  recursive functions with shared state, inline shared initializers, flowing
+  multi-sentence paragraph blocks, list-item `Increase`/`Decrease`, and inline
+  `stop` loop-break handling.
+- **Hardening regressions** for empty lists/text, negative loop bounds,
+  out-of-range list and character access, division by zero, map growth beyond
+  initial capacity, and adversarial parser/tokenizer fuzzing.
+
+### Changed
+
+- Set the release version to `0.2.0-alpha-preview` across Cargo, CLI, LSP,
+  editor, Zed manifests, WebAssembly bridge, playground, and documentation.
+- Replaced the About page's blank canvas with Ponvasanth's origin essay and
+  added a full-bleed editorial reading layout.
+- Added CSS cache-busting (`style.css?v=7`) and Service Worker cache
+  `tc-playground-v9`.
+- Expanded the LeetCode MBT corpus to **1,000 solved programs** (`#0001–#1379`)
+  in novel-page prose with the Novel-Page Silhouette Gate at zero violations.
+- Preserved deterministic three-way parity (`tc interp` == static ELF64 ==
+  WebAssembly) and IR runtime honesty across the corpus.
+
+### Fixed
+
+- `character <pos> of <text>` now performs a checked text access instead of
+  reading past a string buffer; the final NUL exactly at length remains a
+  valid, deterministic sentinel read.
+- Tokenization no longer splits a two-byte operator pair across a multi-byte
+  UTF-8 character boundary.
+- Empty text/list behavior, negative range loops, missing map keys, and
+  out-of-range list access now resolve deterministically without crashes.
+- About-page metadata, sitemap/llms indexing, and Google Search Console
+  verification remain intact.
+
+### Security
+
+- Root `Cargo.lock` remains exactly nine local `tc-*` packages with zero
+  sources and zero checksums; `web/tc-wasm` uses local path crates only.
+- FFI remains isolated to Link Grammar and terminal ioctl boundaries with
+  `// SAFETY:` documentation.
+- No external crates, models, network runtime, or whole-program evaluators.
+
+---
+
 ## [0.1.0-alpha-preview] — 2026-11-24
 
 First public preview of the `tc_r1` compiler and toolchain.

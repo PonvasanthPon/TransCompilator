@@ -1,10 +1,10 @@
 # MANIFEST.md — `tc` Architecture & Long-Term Roadmap
 
-**Status:** `0.1.0-alpha-preview`  
-**Owner:** Ponvasanth  
+**Status:** `0.2.0-alpha-preview`
+**Owner:** Ponvasanth
 **Scope:** This document describes the intended long-term architecture of
 `tc_r1` and the future multilingual `tc` compiler. Items marked **planned** are
-not implemented in `0.1.0-alpha-preview`.
+not implemented in `0.2.0-alpha-preview`.
 
 ---
 
@@ -38,7 +38,7 @@ backend must not learn English-specific concepts.
 | Tooling | `tc` CLI, `r1-editor` TUI, `tc-lsp`, Zed extension |
 | Standard library | Eight pure Version 2 English `std/*.eng` modules |
 | Lexical evidence | OEWN-2025 WordNet, VerbNet-3.4, closed-class and morphology tables |
-| Verification | 1,054 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
+| Verification | 1,113 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
 
 The shared middle-end is already natural-language-agnostic: it consumes a
 typed AST, not English words. That is why a new language frontend can reuse
@@ -184,7 +184,7 @@ These must be implemented in `std/*.eng` over the existing Core-7 primitives
 
 ## 6. Version Milestones
 
-### `0.1.0-alpha-preview` — current
+### `0.2.0-alpha-preview` — current
 
 - Nine-crate `std`-only Rust compiler.
 - Core-7 IR + verifier + reference interpreter.
@@ -193,7 +193,7 @@ These must be implemented in `std/*.eng` over the existing Core-7 primitives
 - English intent/discourse/clause frontend.
 - Eight human-English `std/*.eng` modules.
 - `r1-editor` TUI, `tc-lsp`, Zed novel typography.
-- 1,054 tests, all offline.
+- 1,113 tests, all offline.
 - Proprietary All Rights Reserved license.
 
 **Exit criteria:** clean full gate run, zero external crates, zero panics in

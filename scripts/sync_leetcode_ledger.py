@@ -203,7 +203,7 @@ def main() -> None:
 
     payload = {
         "project": "tc_r1",
-        "version": "0.1.0-alpha-preview",
+        "version": "0.2.0-alpha-preview",
         "catalog_source": catalog.get("source"),
         "strategy": "Checkpointed 50-problem batches; metadata only, original English solutions.",
         "summary": summary,

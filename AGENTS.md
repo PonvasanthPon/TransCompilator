@@ -1,8 +1,8 @@
 # AGENTS.md — Engineering Contract for `tc_r1`
 
-**Project:** `tc_r1`  
-**Version:** `0.1.0-alpha-preview`  
-**Audience:** coding agents, maintainers, and contributors changing this repository  
+**Project:** `tc_r1`
+**Version:** `0.2.0-alpha-preview`
+**Audience:** coding agents, maintainers, and contributors changing this repository
 **Rule:** if a request conflicts with this contract, stop and ask before editing.
 
 `tc_r1` is a deterministic, general-purpose English compiler written in a

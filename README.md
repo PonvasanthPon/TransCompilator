@@ -25,7 +25,7 @@ portable targets out; see [MANIFEST.md](MANIFEST.md).
 ## What is tc_r1?
 
 `tc_r1` is the clean-slate Rust implementation of TransCompilator, currently
-**`tc_r1` 0.1.0-alpha-preview**. It is a nine-crate `std`-only workspace with
+**`tc_r1` 0.2.0-alpha-preview**. It is a nine-crate `std`-only workspace with
 zero external crates, zero ML, and zero network access.
 
 English source flows through vendored CMU Link Grammar 5.13.2, paragraph and
@@ -42,6 +42,10 @@ The eight `std/*.eng` modules are written in readable English and provide
 `Option`/`Result`, a reusable-block allocator, console formatting and input,
 growable text, generic lists, file I/O, integer/text maps, and math helpers.
 They compile to the same static zero-libc target.
+
+Two-dimensional tables use ordinary prose — `The dp is a rows by cols grid of
+zeros.` and `cell row, col of dp` — and lower to a flat whole-number list plus
+stride metadata, with no new Core-7 opcode.
 
 The same compiler crates power `tc`, `tc-lsp`, and `r1-editor`; neither the
 LSP nor the editor shells out to the compiler.
@@ -138,7 +142,7 @@ For a release build and the offline Zed setup, see
 
 ## Release status
 
-`0.1.0-alpha-preview` is an Alpha Preview. The core compiler, Core-7 IR and
+`0.2.0-alpha-preview` is an Alpha Preview. The core compiler, Core-7 IR and
 verifier, reference interpreter, static ELF64 backend, eight `std/*.eng`
 modules, CLI, language server, terminal editor, and Zed integration work end
 to end. The English grammar surface is actively evolving; unsupported
@@ -290,7 +294,7 @@ The graph is strictly acyclic. The TUI and LSP call the compiler in-process;
 neither shells out to a compiler binary. Every workspace crate remains Rust
 `std`-only. `crates/tc-cli` produces the `tc` binary:
 
-- `tc --version` prints `tc_r1 0.1.0-alpha-preview`.
+- `tc --version` prints `tc_r1 0.2.0-alpha-preview`.
 - `tc --audit` checks the workspace crate identities and reports the exact
   WordNet, VerbNet, morphology, and closed-class counts.
 - `tc --selftest` verifies, interprets, compiles, executes, and

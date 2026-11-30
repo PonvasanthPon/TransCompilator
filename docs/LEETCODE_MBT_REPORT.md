@@ -1,13 +1,13 @@
 # LeetCode Gold-Standard Writer Prose — 1,000 / 1,000
 
-**Project:** `tc_r1` `0.1.0-alpha-preview`  
-**Batch 1 (`1–50`):** 50 solved, 0 skipped  
-**Batch 2 (`51–100`):** 50 solved, 0 skipped  
-**Batch 3A (`101–150`):** 49 solved, 1 non-algorithmic skip  
-**Batch 3B (`151–200`):** 24 solved, 26 non-algorithmic skips  
-**Batch 4:** 198 solved, 102 non-algorithmic skips  
-**Batch 5:** 393 solved, 107 non-algorithmic skips  
-**Batch 5.5:** 236 solved, 143 non-algorithmic skips  
+**Project:** `tc_r1` `0.2.0-alpha-preview`
+**Batch 1 (`1–50`):** 50 solved, 0 skipped
+**Batch 2 (`51–100`):** 50 solved, 0 skipped
+**Batch 3A (`101–150`):** 49 solved, 1 non-algorithmic skip
+**Batch 3B (`151–200`):** 24 solved, 26 non-algorithmic skips
+**Batch 4:** 198 solved, 102 non-algorithmic skips
+**Batch 5:** 393 solved, 107 non-algorithmic skips
+**Batch 5.5:** 236 solved, 143 non-algorithmic skips
 **Global:** 1,000 solved, 1,002 skipped, 2,122 pending of 4,124 catalog entries.
 
 Every solved solution passes the **Gold-Standard Writer Gate** with **zero**
@@ -786,4 +786,4 @@ Seek from 0. The at is found. Show item at of cloned.
 | Novel-Page Silhouette Gate | **0 violations** |
 | `tc interp` / static ELF64 / wasm | 1,000 / 1,000 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,101 tests PASS** |
+| `make test` | **1,113 tests PASS** |

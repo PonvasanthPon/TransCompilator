@@ -109,7 +109,7 @@ And lest the architecture survive only on flattering demonstrations, I set it be
 
 ## Epilogue: An Unfinished Sentence
 
-Six months ago, this began as frustration with a crowded shelf of languages. Along the way it cost two failed unified languages and a lost folder of cinema-quoting C++ macros, written to make my bestie smile. It cost two bare-metal prototypes and four compiler rewrites, all to arrive at `v0.1.0-alpha-preview`.
+Six months ago, this began as frustration with a crowded shelf of languages. Along the way it cost two failed unified languages and a lost folder of cinema-quoting C++ macros, written to make my bestie smile. It cost two bare-metal prototypes and four compiler rewrites, all to arrive at `v0.2.0-alpha-preview`.
 
 TransCompilator is young still, and far from its final chapter. Multilingual human-language front ends and deeper systems capabilities wait upon the horizon. But the thesis is no longer a question mark. Human language need not hide behind semicolons, nor be guessed at by black-box models, to command a machine.
 
