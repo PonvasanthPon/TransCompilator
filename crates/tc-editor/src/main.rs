@@ -1,4 +1,5 @@
 //! `r1-editor` CLI entry point and terminal event loop.
+#![deny(unsafe_op_in_unsafe_fn)]
 
 use std::env;
 use std::fs;

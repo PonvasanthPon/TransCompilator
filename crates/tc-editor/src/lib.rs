@@ -3,11 +3,14 @@
 //!
 //! Pipeline position: in-process editor front end over the same compiler and
 //! interpreter/ELF64 parity runner.
-
+#![deny(unsafe_op_in_unsafe_fn)]
 pub mod app;
 pub mod buffer;
+pub mod elf_inspect;
 pub mod highlight;
 pub mod keys;
+pub mod presets;
+mod process;
 pub mod runner;
 pub mod terminal;
 pub mod theme;
@@ -17,9 +20,10 @@ pub use app::{EditorApp, Mode, PromptKind};
 pub use buffer::TextBuffer;
 pub use highlight::{LineState, StyledSpan, TokenStyle, highlight_line};
 pub use keys::{KeyEvent, decode_keys};
+pub use presets::{PRESETS, Preset, preset, presets};
 pub use runner::{
-    OutputTab, PRESETS, Preset, RunResult, build_elf_artifact, preset, presets,
-    run_elf_with_parity, run_ir, run_paraphrase, run_trace,
+    OutputTab, RunResult, build_elf_artifact, run_elf_with_parity, run_ir, run_paraphrase,
+    run_trace,
 };
 pub use terminal::{RawTerminal, terminal_size};
 pub use theme::{Rgb, Style, Theme, ThemeId};

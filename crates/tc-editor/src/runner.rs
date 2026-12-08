@@ -1,15 +1,18 @@
-//! In-process bridge to the `tc_r1` compiler crates and built-in presets.
+//! In-process bridge to the `tc_r1` compiler crates.
+//!
+//! `tc interp` executes verified Core-7 in-process with a path-jailed working
+//! directory (relative paths only) and a 50,000,000-step budget. Native ELF64
+//! output is a real Linux process executing machine code with a cleared
+//! environment inside a private `0700` temporary directory; that is process
+//! hygiene, not a kernel or seccomp container. Parity here compares exit code,
+//! stdout, and stderr; the CLI parity suites additionally compare created-file
+//! bytes.
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write as _;
 use std::fs;
-use std::io::Read as _;
-use std::io::Write as _;
-use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tc_ir::{format_module, interpret_in_dir, verify_module};
 use tc_semantics::{
@@ -17,7 +20,10 @@ use tc_semantics::{
     format_paraphrase, lower_project,
 };
 
-static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+use crate::elf_inspect;
+use crate::process::{TempRunDir, execute_elf};
+
+pub use crate::presets::PRESETS;
 
 /// Output pane tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,164 +118,6 @@ fn error_lines_from_message(message: &str) -> Vec<usize> {
             number.parse::<usize>().ok()
         })
         .collect()
-}
-
-/// One built-in `.eng` starter program.
-#[derive(Debug, Clone, Copy)]
-pub struct Preset {
-    /// File-style preset name.
-    pub name: &'static str,
-    /// Human description.
-    pub description: &'static str,
-    /// English source.
-    pub source: &'static str,
-}
-
-/// Five starter programs that all pass exact ELF64/interpreter parity.
-pub const PRESETS: [Preset; 8] = [
-    Preset {
-        name: "01_discourse_cash.eng",
-        description: "ACE discourse, expletive prose, comma precedence, For every",
-        source: concat!(
-            "Yesterday Ravi called me twice.\n",
-            "It was raining outside.\n\n",
-            "Put 500 in cash.\n",
-            "Add 100 to it.\n",
-            "If it is more than 400 or cash == 0, and cash is less than 1000, remove 50 from it.\n\n",
-            "Put 0 in sum.\n",
-            "For every i from 1 to 5, add it to sum.\n",
-            "Return (cash + sum) % 256.\n",
-        ),
-    },
-    Preset {
-        name: "02_struct_anaphora.eng",
-        description: "Struct fields with its, the point's y, and appositive names",
-        source: concat!(
-            "Define struct Point with x as i64 and y as i64.\n",
-            "Create a Point called origin.\n",
-            "Set its x to 15.\n",
-            "Set the point's y to 27.\n",
-            "Return origin.x + origin.y.\n",
-        ),
-    },
-    Preset {
-        name: "03_quantifiers_prime.eng",
-        description: "Pure-English primality with a local range quantifier",
-        source: concat!(
-            "Define function is_prime taking n as i64 returning i64:\n",
-            "    If n is less than 2, return 0.\n",
-            "    If no d from 2 to n - 1 satisfies n % d == 0, return 1.\n",
-            "    Return 0.\n\n",
-            "Put 0 in count.\n",
-            "For every k from 2 to 30:\n",
-            "    If is_prime(k) == 1, add 1 to count.\n",
-            "Return count.\n",
-        ),
-    },
-    Preset {
-        name: "04_phrase_syscall_hello.eng",
-        description: "Declarative Phrase wrapping a raw Linux write syscall",
-        source: concat!(
-            "To emit_text given buf as a pointer to byte, len as an unsigned number, named write_stdout, returning a whole number.\n",
-            "Call this as \"emit <buf> with length <len>\".\n",
-            "Give back ask Linux kernel 1 with 1, buf, and len.\n\n",
-            "Emit bytes_ptr(\"Hello from R1 Editor (.eng -> zero-libc ELF64)!\\n\") with length bytes_len(\"Hello from R1 Editor (.eng -> zero-libc ELF64)!\\n\").\n",
-            "Give back 0.\n",
-        ),
-    },
-    Preset {
-        name: "05_passive_and_transfers.eng",
-        description: "Narrative omission, Transfer, passive voice, Unless",
-        source: concat!(
-            "Today shop was very busy because of rain.\n",
-            "Put 1000 in bank.\n",
-            "Put 200 in wallet.\n",
-            "Transfer 300 from bank to wallet.\n",
-            "50 is removed from wallet.\n",
-            "Unless wallet is less than 400, add 10 to wallet.\n",
-            "Return wallet % 256.\n",
-        ),
-    },
-    Preset {
-        name: "06_std_io_and_math.eng",
-        description: "Natural-English std/io formatting and std/math roots",
-        source: concat!(
-            "Use io and math.\n\n",
-            "Say 42.\n",
-            "Say 3.5.\n",
-            "Say true.\n",
-            "Let root two be square root of 2.0.\n",
-            "Say root two.\n",
-            "Let root nine be square root of 9.0.\n",
-            "Say root nine.\n",
-            "Give back 0.\n",
-        ),
-    },
-    Preset {
-        name: "07_std_generic_list.eng",
-        description: "A generic list of whole numbers, sorted naturally",
-        source: concat!(
-            "A list of whole numbers, sorted with a plain English comparator.\n\n",
-            "Use io and list.\n\n",
-            "To compare left (a pointer to whole number) with right (a pointer to whole number), named compare, giving a whole number.\n",
-            "Let left value be value at left.\n",
-            "Let right value be value at right.\n",
-            "Give back -1 if left value is less than right value.\n",
-            "Give back 1 if left value is more than right value.\n",
-            "Give back 0.\n\n",
-            "Let nums be List of whole number.\n",
-            "Push 9 to address of nums.\n",
-            "Push 1 to address of nums.\n",
-            "Push 5 to address of nums.\n",
-            "Sort address of nums using function compare.\n",
-            "Let i be 0 as an unsigned number.\n",
-            "While i is less than 3.\n",
-            "Say item i of nums's data.\n",
-            "Add 1 to i.\n",
-            "End the loop.\n",
-            "Free list address of nums.\n",
-            "Give back 0.\n",
-        ),
-    },
-    Preset {
-        name: "08_std_file_and_map.eng",
-        description: "Natural-English file round-trip and integer map",
-        source: concat!(
-            "A file round-trip and a small integer map.\n\n",
-            "Use alloc, core, fs, io, map, and string.\n\n",
-            "Let name be create text from \"preset.txt\" of length 10.\n",
-            "Save 321 to file address of name.\n",
-            "Display file address of name.\n",
-            "Delete file address of name.\n",
-            "Let table be IntMap of whole number.\n",
-            "Let k be 0 as a whole number.\n",
-            "While k is less than 20.\n",
-            "Put k times 2 into int map address of table for key k.\n",
-            "Add 1 to k.\n",
-            "End the loop.\n",
-            "Let found be look up 7 in int map address of table.\n",
-            "Say found.value.\n",
-            "Let map size be count of int map address of table.\n",
-            "Say map size.\n",
-            "Free int map address of table.\n",
-            "Release text address of name.\n",
-            "Let used be bytes in use.\n",
-            "Say used.\n",
-            "Give back 0.\n",
-        ),
-    },
-];
-
-/// Returns the built-in presets.
-#[must_use]
-pub fn presets() -> &'static [Preset] {
-    &PRESETS
-}
-
-/// Returns one preset by zero-based index.
-#[must_use]
-pub fn preset(index: usize) -> Option<&'static Preset> {
-    PRESETS.get(index)
 }
 
 fn display_name(path: &Path) -> String {
@@ -411,80 +259,6 @@ fn lines_of(text: &str) -> Vec<String> {
     }
 }
 
-#[derive(Debug)]
-struct ProcessOutput {
-    exit_code: i32,
-    stdout: Vec<u8>,
-    stderr: Vec<u8>,
-    timed_out: bool,
-}
-
-fn execute_elf(
-    path: &Path,
-    directory: Option<&Path>,
-    stdin_text: &str,
-    timeout: Duration,
-) -> std::io::Result<ProcessOutput> {
-    let mut command = Command::new(path);
-    command
-        .arg0("program")
-        .env_clear()
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    if let Some(directory) = directory {
-        command.current_dir(directory);
-    }
-    let mut child = command.spawn()?;
-    let Some(mut stdout) = child.stdout.take() else {
-        let _ = child.kill();
-        return Err(std::io::Error::other("child stdout pipe was not created"));
-    };
-    let Some(mut stderr) = child.stderr.take() else {
-        let _ = child.kill();
-        return Err(std::io::Error::other("child stderr pipe was not created"));
-    };
-    let out_reader = std::thread::spawn(move || {
-        let mut buffer = Vec::new();
-        let _ = stdout.read_to_end(&mut buffer);
-        buffer
-    });
-    let err_reader = std::thread::spawn(move || {
-        let mut buffer = Vec::new();
-        let _ = stderr.read_to_end(&mut buffer);
-        buffer
-    });
-    if let Some(mut input) = child.stdin.take() {
-        let _ = input.write_all(stdin_text.as_bytes());
-    }
-    let start = Instant::now();
-    let mut timed_out = false;
-    let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        if start.elapsed() > timeout {
-            let _ = child.kill();
-            timed_out = true;
-            break child.wait()?;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    };
-    let stdout = out_reader.join().unwrap_or_default();
-    let stderr = err_reader.join().unwrap_or_default();
-    Ok(ProcessOutput {
-        exit_code: status.code().unwrap_or(-1),
-        stdout,
-        stderr,
-        timed_out,
-    })
-}
-
-fn temp_elf_path() -> PathBuf {
-    let sequence = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("r1_editor_{}_{}.elf", std::process::id(), sequence))
-}
-
 /// Compiles, interprets, emits ELF64, executes it, and checks exact parity.
 #[must_use]
 pub fn run_elf_with_parity(source: &str, file_path: Option<&Path>, stdin_text: &str) -> RunResult {
@@ -508,15 +282,33 @@ pub fn run_elf_with_parity(source: &str, file_path: Option<&Path>, stdin_text: &
         );
     }
     let arguments = vec!["program".to_string()];
-    let work = std::env::temp_dir().join(format!(
-        "r1_editor_run_{}_{}",
-        std::process::id(),
-        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
-    ));
-    let interp_dir = work.join("interp");
-    let elf_dir = work.join("elf");
-    let _ = fs::create_dir_all(&interp_dir);
-    let _ = fs::create_dir_all(&elf_dir);
+    let work = match TempRunDir::create("run") {
+        Ok(value) => value,
+        Err(error) => {
+            return RunResult::failure(
+                "TEMP WORKDIR FAILED",
+                vec![format!("cannot create private run directory: {error}")],
+            );
+        }
+    };
+    let interp_dir = match work.create_subdir("interp") {
+        Ok(value) => value,
+        Err(error) => {
+            return RunResult::failure(
+                "TEMP WORKDIR FAILED",
+                vec![format!("cannot create interpreter sandbox: {error}")],
+            );
+        }
+    };
+    let elf_dir = match work.create_subdir("elf") {
+        Ok(value) => value,
+        Err(error) => {
+            return RunResult::failure(
+                "TEMP WORKDIR FAILED",
+                vec![format!("cannot create ELF execution directory: {error}")],
+            );
+        }
+    };
     let interpreted = match interpret_in_dir(
         &compiled.module,
         &arguments,
@@ -526,11 +318,10 @@ pub fn run_elf_with_parity(source: &str, file_path: Option<&Path>, stdin_text: &
     ) {
         Ok(value) => value,
         Err(error) => {
-            let _ = fs::remove_dir_all(&work);
             return RunResult::failure("INTERPRETER FAILED", vec![format!("{error:?}")]);
         }
     };
-    let path = temp_elf_path();
+    let path = work.unique_file("program", "elf");
     if let Err(error) = tc_codegen_x86::compile_to_elf(&compiled.module, &path) {
         return RunResult::failure("ELF64 BUILD FAILED", vec![error.to_string()]);
     }
@@ -538,16 +329,12 @@ pub fn run_elf_with_parity(source: &str, file_path: Option<&Path>, stdin_text: &
     let native = match execute_elf(&path, Some(&elf_dir), stdin_text, Duration::from_secs(5)) {
         Ok(value) => value,
         Err(error) => {
-            let _ = fs::remove_file(&path);
-            let _ = fs::remove_dir_all(&work);
             return RunResult::failure(
                 "ELF64 EXECUTION FAILED",
                 vec![format!("cannot execute `{}`: {error}", path.display())],
             );
         }
     };
-    let _ = fs::remove_file(&path);
-    let _ = fs::remove_dir_all(&work);
     if native.timed_out {
         return RunResult::failure(
             "ELF64 TIMEOUT",
@@ -735,13 +522,9 @@ pub fn run_ir(source: &str, file_path: Option<&Path>) -> RunResult {
 }
 
 fn static_check(path: &Path) -> (bool, String) {
-    match Command::new("readelf").arg("-d").arg(path).output() {
-        Ok(output) => {
-            let text = String::from_utf8_lossy(&output.stdout);
-            let ok = text.contains("There is no dynamic section");
-            (ok, text.trim().to_string())
-        }
-        Err(error) => (false, format!("readelf unavailable: {error}")),
+    match elf_inspect::inspect_path(path) {
+        Ok(inspection) => (inspection.is_static_executable(), inspection.summary()),
+        Err(error) => (false, format!("ELF inspection failed: {error}")),
     }
 }
 
@@ -770,7 +553,7 @@ pub fn build_elf_artifact(source: &str, file_path: Option<&Path>) -> RunResult {
     let mut lines = vec![
         format!("artifact : {}", target.display()),
         format!("size     : {byte_size} bytes"),
-        format!("readelf  : {evidence}"),
+        format!("elf      : {evidence}"),
     ];
     if !static_ok {
         lines.push("warning  : could not prove a static zero-libc ELF64".to_string());
@@ -790,7 +573,8 @@ pub fn build_elf_artifact(source: &str, file_path: Option<&Path>) -> RunResult {
 
 #[cfg(test)]
 mod tests {
-    use super::{PRESETS, run_elf_with_parity};
+    use super::run_elf_with_parity;
+    use crate::presets::PRESETS;
 
     #[test]
     fn all_presets_have_unique_names() {

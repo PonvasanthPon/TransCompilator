@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use crate::buffer::TextBuffer;
 use crate::highlight::LineState;
 use crate::keys::KeyEvent;
+use crate::presets::PRESETS;
 use crate::runner::{
-    OutputTab, PRESETS, RunResult, build_elf_artifact, run_elf_with_parity, run_ir, run_paraphrase,
+    OutputTab, RunResult, build_elf_artifact, run_elf_with_parity, run_ir, run_paraphrase,
     run_trace,
 };
 use crate::theme::{Theme, ThemeId};

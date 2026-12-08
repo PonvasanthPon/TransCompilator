@@ -341,12 +341,11 @@ fn runner_build_elf_writes_static_zero_libc_binary() {
     assert!(result.ok, "{} {}", result.summary, result.lines.join("\n"));
     let elf = dir.join("program.elf");
     assert!(elf.is_file());
-    let readelf = Command::new("readelf")
-        .arg("-d")
-        .arg(&elf)
-        .output()
-        .expect("readelf");
-    assert!(String::from_utf8_lossy(&readelf.stdout).contains("There is no dynamic section"));
+    let inspection = tc_editor::elf_inspect::inspect_path(&elf).expect("ELF64 inspection");
+    assert_eq!(inspection.interp_segments, 0);
+    assert_eq!(inspection.dynamic_segments, 0);
+    assert!(inspection.is_static_executable());
+    assert!(result.lines.join("\n").contains("0 PT_INTERP"));
     let _ = fs::remove_dir_all(dir);
 }
 

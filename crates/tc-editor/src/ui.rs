@@ -3,7 +3,8 @@
 
 use crate::app::{EditorApp, Mode, PromptKind};
 use crate::highlight::{LineState, StyledSpan, TokenStyle, highlight_line};
-use crate::runner::{OutputTab, PRESETS};
+use crate::presets::PRESETS;
+use crate::runner::OutputTab;
 use crate::terminal::{SYNC_BEGIN, SYNC_END};
 use crate::theme::{Style, Theme};
 
@@ -798,7 +799,7 @@ fn build_content(app: &EditorApp) -> Vec<Vec<StyledSpan>> {
         )]);
     }
     for line in &app.output.lines {
-        if line.contains("STATIC ELF64: yes") || line.contains("no dynamic section") {
+        if line.contains("STATIC ELF64: yes") || line.contains("0 PT_INTERP") {
             lines.push(vec![span(
                 line,
                 TokenStyle::ActionVerb,
