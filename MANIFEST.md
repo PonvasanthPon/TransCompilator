@@ -38,7 +38,15 @@ backend must not learn English-specific concepts.
 | Tooling | `tc` CLI, `r1-editor` TUI, `tc-lsp`, Zed extension |
 | Standard library | Eight pure Version 2 English `std/*.eng` modules |
 | Lexical evidence | OEWN-2025 WordNet, VerbNet-3.4, closed-class and morphology tables |
-| Verification | 1,113 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
+| Verification | 1,116 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
+| Differential oracle | 50 algorithms, 700 cases against an independent Python reference |
+
+### Current lexical evidence
+
+- **777** WordNet rows from 43 exact OEWN-2025 anchor synsets.
+- **10,845** VerbNet 3.4 frames from all 329 class files.
+- **103** irregular morphology rows plus 8,749 WordNet verb lemmas.
+- **279** audited closed-class function words.
 
 The shared middle-end is already natural-language-agnostic: it consumes a
 typed AST, not English words. That is why a new language frontend can reuse
@@ -193,7 +201,7 @@ These must be implemented in `std/*.eng` over the existing Core-7 primitives
 - English intent/discourse/clause frontend.
 - Eight human-English `std/*.eng` modules.
 - `r1-editor` TUI, `tc-lsp`, Zed novel typography.
-- 1,113 tests, all offline.
+- 1,116 tests, all offline.
 - Proprietary All Rights Reserved license.
 
 **Exit criteria:** clean full gate run, zero external crates, zero panics in

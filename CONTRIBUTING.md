@@ -8,10 +8,12 @@
 Copyright (c) 2026 Ponvasanth. All Rights Reserved.
 ```
 
-The repository is public for viewing and evaluation. No permission is granted
-to copy, modify, merge, publish, distribute, sublicense, or sell copies of the
-software or its documentation without prior written permission from the
-copyright holder.
+Permission is granted to view this repository, clone it, build it locally,
+and run its test suites strictly for personal, non-commercial evaluation and
+educational inspection. No permission is granted to copy, modify, merge,
+publish, distribute, fork for redistribution, sublicense, or use this software
+or its documentation commercially, in whole or in part, without prior written
+permission from the copyright holder.
 
 - Do not open an external fork or redistribute the repository until the
   copyright holder has chosen an open-source license.
@@ -122,6 +124,8 @@ make fmt-check
 make lint
 make audit
 make test
+make release
+make diff-test
 ./target/debug/tc --audit
 ./target/debug/tc --selftest
 ```

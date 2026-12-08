@@ -1,9 +1,11 @@
 Copyright (c) 2026 Ponvasanth. All Rights Reserved.
 
-This repository is made available for public viewing only. No permission is
-granted to copy, modify, merge, publish, distribute, sublicense, or sell
-copies of this software or its documentation, in whole or in part, without
-prior written permission from the copyright holder.
+Permission is granted to view this repository, clone it, build it locally,
+and run its test suites strictly for personal, non-commercial evaluation
+and educational inspection. No permission is granted to copy, modify,
+merge, publish, distribute, fork for redistribution, sublicense, or use
+this software or its documentation commercially, in whole or in part,
+without prior written permission from the copyright holder.
 
 Third-party components and linguistic datasets bundled or referenced by this
 project remain governed by their own respective licenses; see

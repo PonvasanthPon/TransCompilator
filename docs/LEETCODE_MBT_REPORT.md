@@ -1,6 +1,12 @@
 # LeetCode Gold-Standard Writer Prose — 1,000 / 1,000
 
 **Project:** `tc_r1` `0.2.0-alpha-preview`
+**Current native suite:** **1,116 tests PASS**
+
+> **Archive note:** the intermediate batch tables below preserve the test
+> counts measured when those batches were written (`1,097` and `1,098`). They
+> are historical measurements, not current release claims. The current count
+> is `1,116` and appears in the final verification section.
 **Batch 1 (`1–50`):** 50 solved, 0 skipped
 **Batch 2 (`51–100`):** 50 solved, 0 skipped
 **Batch 3A (`101–150`):** 49 solved, 1 non-algorithmic skip
@@ -156,7 +162,7 @@ Output: `1`.
 | `tc_wasm.wasm` | 173/173 |
 | IR runtime-honesty | 173/173 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,097 tests PASS** |
+| `make test` (historical batch) | **1,097 tests PASS** |
 | `make fmt-check` | PASS |
 | `make lint` | PASS, 0 warnings |
 | `make audit` | PASS: 9 local crates, 0 sources, 0 checksums |
@@ -334,7 +340,7 @@ Output: `true`.
 | `tc_wasm.wasm` | 371 / 371 |
 | IR runtime-honesty | 371 / 371 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,097 tests PASS** |
+| `make test` (historical batch) | **1,097 tests PASS** |
 | `make fmt-check` | PASS |
 | `make lint` | PASS, 0 warnings |
 | `make audit` | PASS: 9 local crates, 0 sources, 0 checksums |
@@ -508,7 +514,7 @@ Output: `4`.
 | `tc_wasm.wasm` | 764 / 764 |
 | IR runtime-honesty | 764 / 764 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,098 tests PASS** |
+| `make test` (historical batch) | **1,098 tests PASS** |
 | `make fmt-check` | PASS |
 | `make lint` | PASS, 0 warnings |
 | `make audit` | PASS: 9 local crates, 0 sources, 0 checksums |
@@ -695,7 +701,7 @@ Output: `3`.
 | `tc_wasm.wasm` | 1,000 / 1,000 |
 | IR runtime-honesty | 1,000 / 1,000 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,098 tests PASS** |
+| `make test` (historical batch) | **1,098 tests PASS** |
 | `make fmt-check` | PASS |
 | `make lint` | PASS, 0 warnings |
 | `make audit` | PASS: 9 local crates, 0 sources, 0 checksums |
@@ -786,4 +792,24 @@ Seek from 0. The at is found. Show item at of cloned.
 | Novel-Page Silhouette Gate | **0 violations** |
 | `tc interp` / static ELF64 / wasm | 1,000 / 1,000 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,113 tests PASS** |
+| `make test` | **1,116 tests PASS** |
+
+## Independent differential oracle
+
+The `1,000` programs above are single-fixture LeetCode programs. They prove
+three-way runtime parity (`tc interp` == static zero-libc ELF64 ==
+`tc_wasm.wasm`) and IR runtime honesty for one recorded input each. They are
+not, by themselves, evidence of correctness on arbitrary inputs.
+
+`scripts/run_differential_oracle.py` adds **50 independently implemented
+algorithms** with **700 distinct fixtures** (`7` deterministic edge cases plus
+`7` seeded-random cases per algorithm; seed `20261208`). Each rendered
+pure-English program is executed through both `tc interp` and native static
+ELF64, and the exact stdout must match a pure-Python reference oracle that does
+not import or call `tc`. All 700 rendered programs also pass the same
+pure-English and novel-page silhouette gate used by the MBT corpus. Run it
+with:
+
+```bash
+make diff-test
+```

@@ -203,6 +203,10 @@ cargo test -p tc-semantics --test phase4_7_pure_english_polish std_files_are_pur
 
 # Static ELF64 parity and std behavior
 cargo test -p tc-semantics --test phase4_stdlib_parity
+
+# Independent 50-algorithm, 700-case differential oracle
+make release
+make diff-test
 ```
 
 After a full debug/test run, reclaim disk space and relink the live editor

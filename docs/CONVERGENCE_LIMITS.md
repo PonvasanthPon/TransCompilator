@@ -1,4 +1,4 @@
-# tc_r1 v1.0 Convergence Limits Catalog
+# tc_r1 0.2.0-alpha-preview Convergence Limits Catalog
 
 These are verified architectural boundaries from the five-round convergence
 campaign. Each fails loudly with a structured diagnostic rather than panicking,

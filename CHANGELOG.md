@@ -5,7 +5,30 @@ human-readable version history; release tags are SemVer-compatible.
 
 ## [Unreleased]
 
-No unreleased changes.
+### Added
+
+- Independent 50-algorithm, 700-case differential oracle in
+  `scripts/run_differential_oracle.py`, with a pure-Python reference and
+  exact `tc interp` + static ELF64 parity (`make diff-test`).
+- GitHub Actions MBT workflow: the differential oracle and a deterministic
+  50/1,000 stratified sample on push/pull request, plus the complete
+  1,000/1,000 suite on push, nightly, and manual dispatch.
+- Rust 1.85.0 MSRV job and cross-document version/lexicon/test-count
+  consistency tests.
+
+### Changed
+
+- Generalized the `make audit` home-path check to scan all tracked text files
+  and removed personal-path witness strings.
+- Clarified the evaluation-only permission clause in `LICENSE`, `README.md`,
+  and `CONTRIBUTING.md`.
+- Tightened `README.md` to ~500 lines while preserving the eight verified
+  novel-prose samples and the unrestricted-English target.
+
+### Fixed
+
+- Restored Rust 1.85 compatibility by rewriting post-1.85 let-chain
+  expressions as nested conditions.
 
 ## [0.2.0-alpha-preview] — 2026-11-30
 

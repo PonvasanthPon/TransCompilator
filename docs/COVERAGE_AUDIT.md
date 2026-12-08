@@ -1,4 +1,4 @@
-# tc_r1 v1.0 Coverage & Grammar-Orthogonality Audit
+# tc_r1 0.2.0-alpha-preview Coverage & Grammar-Orthogonality Audit
 
 ## Executive verdict
 
