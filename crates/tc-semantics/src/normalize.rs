@@ -79,12 +79,13 @@ pub(crate) fn expand_contractions(text: &str) -> String {
         let mut consumed = 0;
         if let Some(next) = tokens.get(index + 1) {
             if next.text == "'" {
-                if let Some(word) = tokens.get(index + 2)
-                    && text[token.end..next.start].is_empty()
-                    && text[next.end..word.start].is_empty()
-                {
-                    suffix = Some(word.lower.clone());
-                    consumed = 3;
+                if let Some(word) = tokens.get(index + 2) {
+                    if text[token.end..next.start].is_empty()
+                        && text[next.end..word.start].is_empty()
+                    {
+                        suffix = Some(word.lower.clone());
+                        consumed = 3;
+                    }
                 }
             } else if next.kind == TokenKind::Symbol
                 && next.text.starts_with('\'')

@@ -50,3 +50,17 @@ jobs:
           ./target/debug/tc build /tmp/repro.eng -o /tmp/repro-a.elf
           ./target/debug/tc build /tmp/repro.eng -o /tmp/repro-b.elf
           test "$(sha256sum /tmp/repro-a.elf | cut -d' ' -f1)" = "$(sha256sum /tmp/repro-b.elf | cut -d' ' -f1)"
+
+  msrv:
+    name: Rust 1.85 MSRV
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - name: Toolchain
+        run: |
+          rustc --version
+          cargo --version
+      - name: Check workspace with MSRV
+        run: CARGO_NET_OFFLINE=true cargo check --workspace --all-targets

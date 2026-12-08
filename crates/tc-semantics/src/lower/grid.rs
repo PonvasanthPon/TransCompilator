@@ -118,12 +118,12 @@ impl Lowerer<'_> {
             {
                 grid_index += 1;
             }
-            if let Some(candidate) = tokens.get(grid_index)
-                && candidate.is_word()
-            {
-                let name = lower_name(&candidate.text);
-                if is_simple_name(&name) && self.is_grid_name(&name) {
-                    return Some((index, grid_index));
+            if let Some(candidate) = tokens.get(grid_index) {
+                if candidate.is_word() {
+                    let name = lower_name(&candidate.text);
+                    if is_simple_name(&name) && self.is_grid_name(&name) {
+                        return Some((index, grid_index));
+                    }
                 }
             }
         }

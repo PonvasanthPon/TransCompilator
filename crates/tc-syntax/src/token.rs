@@ -181,16 +181,17 @@ pub fn tokenize(text: &str) -> Vec<Token> {
             continue;
         }
         let mut symbol = character.to_string();
-        if character.is_ascii()
-            && index + 1 < bytes.len()
-            && let Some(pair) = text.get(index..index + 2)
-            && pair.is_ascii()
-            && matches!(
-                pair,
-                "==" | "!=" | "<=" | ">=" | "+=" | "-=" | "*=" | "/=" | "&&" | "||" | "->"
-            )
-        {
-            symbol = pair.to_string();
+        if character.is_ascii() && index + 1 < bytes.len() {
+            if let Some(pair) = text.get(index..index + 2) {
+                if pair.is_ascii()
+                    && matches!(
+                        pair,
+                        "==" | "!=" | "<=" | ">=" | "+=" | "-=" | "*=" | "/=" | "&&" | "||" | "->"
+                    )
+                {
+                    symbol = pair.to_string();
+                }
+            }
         }
         if character.is_ascii() && symbol.len() == 2 {
             index += 2;

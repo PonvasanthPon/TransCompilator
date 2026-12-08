@@ -369,18 +369,21 @@ impl Lowerer<'_> {
                             args: vec![value, length],
                         });
                     }
-                    if let AstExpr::Var(name) = &value
-                        && let Some(length) = self.bytes_lengths.get(name).copied()
-                    {
-                        return Ok(AstExpr::Call {
-                            module: None,
-                            name: "str_from_bytes".to_string(),
-                            type_args: Vec::new(),
-                            args: vec![
-                                value,
-                                AstExpr::ConstInt(i64::try_from(length).unwrap_or(i64::MAX), None),
-                            ],
-                        });
+                    if let AstExpr::Var(name) = &value {
+                        if let Some(length) = self.bytes_lengths.get(name).copied() {
+                            return Ok(AstExpr::Call {
+                                module: None,
+                                name: "str_from_bytes".to_string(),
+                                type_args: Vec::new(),
+                                args: vec![
+                                    value,
+                                    AstExpr::ConstInt(
+                                        i64::try_from(length).unwrap_or(i64::MAX),
+                                        None,
+                                    ),
+                                ],
+                            });
+                        }
                     }
                     Err(self.error(span, SemanticErrorKind::Lowering, "text value required"))
                 }
@@ -882,13 +885,13 @@ impl Lowerer<'_> {
         if let AstExpr::BytesLit(bytes) = value {
             return Some((value.clone(), AstExpr::BytesLen(bytes.clone())));
         }
-        if let AstExpr::Var(name) = value
-            && let Some(length) = self.bytes_lengths.get(name)
-        {
-            return Some((
-                value.clone(),
-                AstExpr::ConstUint(u64::try_from(*length).unwrap_or(u64::MAX), None),
-            ));
+        if let AstExpr::Var(name) = value {
+            if let Some(length) = self.bytes_lengths.get(name) {
+                return Some((
+                    value.clone(),
+                    AstExpr::ConstUint(u64::try_from(*length).unwrap_or(u64::MAX), None),
+                ));
+            }
         }
         None
     }
@@ -1109,17 +1112,21 @@ impl Lowerer<'_> {
 
     pub(crate) fn shallow_type_opt(&self, expr: &AstExpr) -> Option<AstType> {
         if let AstExpr::Call { name, args, .. } = expr {
-            if matches!(name.as_str(), "list_get" | "list_first" | "list_last")
-                && let Some(AstType::Ptr(inner)) =
+            if matches!(name.as_str(), "list_get" | "list_first" | "list_last") {
+                if let Some(AstType::Ptr(inner)) =
                     args.first().and_then(|arg| self.shallow_type_opt(arg))
-                && let AstType::Named {
-                    name: type_name,
-                    type_args,
-                    ..
-                } = inner.as_ref()
-                && type_name.eq_ignore_ascii_case("list")
-            {
-                return type_args.first().cloned();
+                {
+                    if let AstType::Named {
+                        name: type_name,
+                        type_args,
+                        ..
+                    } = inner.as_ref()
+                    {
+                        if type_name.eq_ignore_ascii_case("list") {
+                            return type_args.first().cloned();
+                        }
+                    }
+                }
             }
             if let Some(return_type) = self.function_returns.get(name) {
                 return return_type.clone();
@@ -1602,10 +1609,10 @@ impl Lowerer<'_> {
                 }
             }
         }
-        if starts_with_word(&lower, "count")
-            && let Some(statements) = self.try_implicit_count(trimmed, span)?
-        {
-            return Ok(statements);
+        if starts_with_word(&lower, "count") {
+            if let Some(statements) = self.try_implicit_count(trimmed, span)? {
+                return Ok(statements);
+            }
         }
         self.set_canonical(crate::paraphrase::canonicalize_statement(trimmed));
         if lower == "end" {
@@ -2511,16 +2518,16 @@ impl Lowerer<'_> {
         if text.is_empty() {
             return None;
         }
-        if let Ok(value) = self.parse_value(text, span)
-            && !matches!(
+        if let Ok(value) = self.parse_value(text, span) {
+            if !matches!(
                 value,
                 AstExpr::Binary {
                     op: tc_ir::BinOp::LogAnd | tc_ir::BinOp::LogOr,
                     ..
                 }
-            )
-        {
-            return Some(vec![text.to_string()]);
+            ) {
+                return Some(vec![text.to_string()]);
+            }
         }
         let tokens = tokenize(text);
         let mut separators = Vec::new();

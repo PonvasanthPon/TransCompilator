@@ -240,16 +240,16 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
             });
         }
     }
-    if let Some(project) = &lowered
-        && let Err(errors) = tc_typeck::check_and_lower(&project.program)
-    {
-        diagnostics.extend(errors.iter().map(|error| Diagnostic {
-            line: error.span.line.saturating_sub(1),
-            character: error.span.col.saturating_sub(1),
-            severity: 1,
-            message: error.message.clone(),
-            source: "tc-lsp".to_string(),
-        }));
+    if let Some(project) = &lowered {
+        if let Err(errors) = tc_typeck::check_and_lower(&project.program) {
+            diagnostics.extend(errors.iter().map(|error| Diagnostic {
+                line: error.span.line.saturating_sub(1),
+                character: error.span.col.saturating_sub(1),
+                severity: 1,
+                message: error.message.clone(),
+                source: "tc-lsp".to_string(),
+            }));
+        }
     }
     let has_sentences = trace.iter().any(|entry| !entry.text.trim().is_empty());
     let has_exec = trace.iter().any(|entry| entry.intent.is_exec());
@@ -435,8 +435,10 @@ impl SymbolIndex {
                         && tokens[1..end]
                             .iter()
                             .any(|token| token.text == "'s" || token.text == "'");
-                    if !possessive && let Some((name, col)) = capture_text_name(&tokens, 1, end) {
-                        index.push_text_variable(name, "value".to_string(), line_number, col);
+                    if !possessive {
+                        if let Some((name, col)) = capture_text_name(&tokens, 1, end) {
+                            index.push_text_variable(name, "value".to_string(), line_number, col);
+                        }
                     }
                 }
                 "put" => {

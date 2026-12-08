@@ -162,36 +162,37 @@ impl Lowerer<'_> {
             }
         };
         statements.push(AstStmt::Expr(statement, self.span(span)));
-        if let Some((tracker, maximum)) = self.active_print_tracker()
-            && !matches!(value, AstExpr::BytesLit(_))
-            && matches!(
-                ty,
-                None | Some(
-                    tc_typeck::AstType::I8
-                        | tc_typeck::AstType::I16
-                        | tc_typeck::AstType::I32
-                        | tc_typeck::AstType::I64
+        if let Some((tracker, maximum)) = self.active_print_tracker() {
+            if !matches!(value, AstExpr::BytesLit(_))
+                && matches!(
+                    ty,
+                    None | Some(
+                        tc_typeck::AstType::I8
+                            | tc_typeck::AstType::I16
+                            | tc_typeck::AstType::I32
+                            | tc_typeck::AstType::I64
+                    )
                 )
-            )
-        {
-            statements.push(AstStmt::If {
-                cond: AstExpr::Binary {
-                    op: if maximum {
-                        tc_ir::BinOp::Gt
-                    } else {
-                        tc_ir::BinOp::Lt
+            {
+                statements.push(AstStmt::If {
+                    cond: AstExpr::Binary {
+                        op: if maximum {
+                            tc_ir::BinOp::Gt
+                        } else {
+                            tc_ir::BinOp::Lt
+                        },
+                        lhs: Box::new(value.clone()),
+                        rhs: Box::new(AstExpr::Var(tracker.clone())),
                     },
-                    lhs: Box::new(value.clone()),
-                    rhs: Box::new(AstExpr::Var(tracker.clone())),
-                },
-                then_body: vec![AstStmt::Assign {
-                    name: tracker,
-                    val: value,
+                    then_body: vec![AstStmt::Assign {
+                        name: tracker,
+                        val: value,
+                        span: self.span(span),
+                    }],
+                    else_body: Vec::new(),
                     span: self.span(span),
-                }],
-                else_body: Vec::new(),
-                span: self.span(span),
-            });
+                });
+            }
         }
         Ok(statements)
     }

@@ -802,24 +802,25 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
             };
         }
     }
-    if let Some(hit) = first_word_hit(core)
-        && hit.index == 0
-        && (hit.resolution.predicate == Some(VerbPredicate::Emit)
-            || hit.resolution.concept == Some(SemanticConcept::Output)
-            || matches!(
-                hit.resolution.concept,
-                Some(
-                    SemanticConcept::Increment
-                        | SemanticConcept::Decrement
-                        | SemanticConcept::Reset
-                        | SemanticConcept::Copy
-                        | SemanticConcept::Convert
-                        | SemanticConcept::Adjust
-                        | SemanticConcept::Swap
-                )
-            ))
-    {
-        return IntentVerdict::Exec;
+    if let Some(hit) = first_word_hit(core) {
+        if hit.index == 0
+            && (hit.resolution.predicate == Some(VerbPredicate::Emit)
+                || hit.resolution.concept == Some(SemanticConcept::Output)
+                || matches!(
+                    hit.resolution.concept,
+                    Some(
+                        SemanticConcept::Increment
+                            | SemanticConcept::Decrement
+                            | SemanticConcept::Reset
+                            | SemanticConcept::Copy
+                            | SemanticConcept::Convert
+                            | SemanticConcept::Adjust
+                            | SemanticConcept::Swap
+                    )
+                ))
+        {
+            return IntentVerdict::Exec;
+        }
     }
     if assignment_shape(core) {
         return IntentVerdict::Exec;
@@ -830,15 +831,16 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
         };
     }
 
-    if let Some(hit) = main_verb_hit(core, clause)
-        && clause.voice == Voice::Active
-        && narrative(clause)
-        && (hit.resolution.predicate == Some(VerbPredicate::Emit)
-            || hit.resolution.concept == Some(SemanticConcept::Output))
-    {
-        return IntentVerdict::CommentOmitted {
-            reason: "past-tense or third-person narrative prose".to_string(),
-        };
+    if let Some(hit) = main_verb_hit(core, clause) {
+        if clause.voice == Voice::Active
+            && narrative(clause)
+            && (hit.resolution.predicate == Some(VerbPredicate::Emit)
+                || hit.resolution.concept == Some(SemanticConcept::Output))
+        {
+            return IntentVerdict::CommentOmitted {
+                reason: "past-tense or third-person narrative prose".to_string(),
+            };
+        }
     }
     if supported_computational_operation(core, clause).is_some() {
         return IntentVerdict::Exec;
@@ -885,10 +887,12 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
         let has_literal = tokenize(trimmed)
             .iter()
             .any(|token| matches!(token.kind, TokenKind::String | TokenKind::Number));
-        if has_literal && let Some(hint) = imperative_typo_hint(&first) {
-            return IntentVerdict::Unsupported {
-                reason: format!("unrecognized imperative `{first}` — did you mean '{hint}'?"),
-            };
+        if has_literal {
+            if let Some(hint) = imperative_typo_hint(&first) {
+                return IntentVerdict::Unsupported {
+                    reason: format!("unrecognized imperative `{first}` — did you mean '{hint}'?"),
+                };
+            }
         }
     }
     IntentVerdict::CommentOmitted {

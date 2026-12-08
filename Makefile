@@ -1,12 +1,6 @@
 CARGO ?= cargo
 
-SANDBOX_SUFFIX := box
-FORBIDDEN_REPO := rbmt-sand$(SANDBOX_SUFFIX)
-HOME_STEM := /home/ponvasan
-FORBIDDEN_HOME := $(HOME_STEM)th
-FORBIDDEN_REFS := $(FORBIDDEN_REPO)|$(FORBIDDEN_HOME)
-
-.PHONY: build release test lint fmt-check audit selftest editor lsp web mbt clean
+.PHONY: build release test lint fmt-check audit selftest editor lsp web mbt diff-test clean
 
 build:
 	$(CARGO) build --workspace
@@ -58,9 +52,9 @@ audit:
 	@web="$$(grep -R -n -E 'TcpListener|frontend\.html|xdg-open|text/html|<html|http://|https://' --exclude-dir=generated crates/*/src 2>/dev/null || true)"; \
 	if [ -n "$$web" ]; then echo "  FAIL: HTTP/HTML/browser code in workspace crates:"; echo "$$web"; exit 1; fi; \
 	echo "  network/HTML/browser references     : none"
-	@refs="$$(grep -R -n -E '$(FORBIDDEN_REFS)' crates std Makefile Cargo.toml 2>/dev/null || true)"; \
-	if [ -n "$$refs" ]; then echo "  FAIL: forbidden path references:"; echo "$$refs"; exit 1; fi; \
-	echo "  forbidden path references           : none"
+	@leaks="$$(git grep -n -I -E '(/home/|/Users/)[A-Za-z0-9._-]+/|C:\\Users\\[A-Za-z0-9._-]+\\' -- . ':(exclude)Makefile' 2>/dev/null || true)"; \
+	if [ -n "$$leaks" ]; then echo "  FAIL: leaked local home paths:"; echo "$$leaks"; exit 1; fi; \
+	echo "  leaked local home paths             : none"
 	@echo "tc_r1 audit: PASS"
 
 web:
@@ -72,6 +66,9 @@ web:
 
 mbt:
 	python3 scripts/run_leetcode_mbt.py
+
+diff-test:
+	python3 scripts/run_differential_oracle.py
 
 clean:
 	$(CARGO) clean

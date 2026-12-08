@@ -711,19 +711,19 @@ impl<'a> Parser<'a> {
             } else {
                 self.parse_unary().ok()
             };
-            if let Some(index) = index
-                && self.eat_word("of")
-            {
-                let pointer = self.parse_unary()?;
-                if let Some(value) = self.list_item_expression(pointer.clone(), index.clone()) {
-                    return Ok(value);
+            if let Some(index) = index {
+                if self.eat_word("of") {
+                    let pointer = self.parse_unary()?;
+                    if let Some(value) = self.list_item_expression(pointer.clone(), index.clone()) {
+                        return Ok(value);
+                    }
+                    let base = deref_address(&pointer, self.env)
+                        .ok_or_else(|| "item access requires a pointer".to_string())?;
+                    return Ok(AstExpr::Load(Box::new(AstExpr::IndexAddr {
+                        base_ptr: Box::new(base),
+                        index: Box::new(index),
+                    })));
                 }
-                let base = deref_address(&pointer, self.env)
-                    .ok_or_else(|| "item access requires a pointer".to_string())?;
-                return Ok(AstExpr::Load(Box::new(AstExpr::IndexAddr {
-                    base_ptr: Box::new(base),
-                    index: Box::new(index),
-                })));
             }
             self.position = saved;
         }

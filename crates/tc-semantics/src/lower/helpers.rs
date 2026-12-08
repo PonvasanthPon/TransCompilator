@@ -406,11 +406,11 @@ pub(super) fn extract_largest_trackers(
     let mut remaining = Vec::new();
     let mut spec = None;
     for item in items {
-        if let RawItem::Sentence(sentence) = &item
-            && let Some(parsed) = parse_largest_tracker(&sentence.text)
-        {
-            spec = Some(parsed);
-            continue;
+        if let RawItem::Sentence(sentence) = &item {
+            if let Some(parsed) = parse_largest_tracker(&sentence.text) {
+                spec = Some(parsed);
+                continue;
+            }
         }
         remaining.push(item);
     }
@@ -432,17 +432,17 @@ pub(super) fn prepare_loop_rules(items: Vec<RawItem>) -> (Vec<RawItem>, Option<S
     let mut stop = None;
     for item in items {
         if let RawItem::Sentence(sentence) = &item {
-            if move_floor.is_none()
-                && let Some(floor) = parse_move_guard(&sentence.text)
-            {
-                move_floor = Some(floor);
-                continue;
+            if move_floor.is_none() {
+                if let Some(floor) = parse_move_guard(&sentence.text) {
+                    move_floor = Some(floor);
+                    continue;
+                }
             }
-            if stop.is_none()
-                && let Some(condition) = parse_stop_condition(&sentence.text)
-            {
-                stop = Some((condition, sentence.span));
-                continue;
+            if stop.is_none() {
+                if let Some(condition) = parse_stop_condition(&sentence.text) {
+                    stop = Some((condition, sentence.span));
+                    continue;
+                }
             }
         }
         remaining.push(item);
@@ -462,22 +462,22 @@ pub(super) fn apply_loop_filters(items: Vec<RawItem>, var: &str) -> Vec<RawItem>
     let mut result = Vec::new();
     let mut index = 0;
     while index < items.len() {
-        if let RawItem::Sentence(sentence) = &items[index]
-            && let Some(guard) = parse_loop_filter(&sentence.text, var)
-        {
-            let header = RawSentence {
-                text: format!("If {guard}"),
-                raw: sentence.raw.clone(),
-                span: sentence.span,
-                fillers: Vec::new(),
-            };
-            let block = RawBlock {
-                header: Some(header),
-                items: apply_loop_filters(items[index + 1..].to_vec(), var),
-                span: sentence.span,
-            };
-            result.push(RawItem::Block(block));
-            return result;
+        if let RawItem::Sentence(sentence) = &items[index] {
+            if let Some(guard) = parse_loop_filter(&sentence.text, var) {
+                let header = RawSentence {
+                    text: format!("If {guard}"),
+                    raw: sentence.raw.clone(),
+                    span: sentence.span,
+                    fillers: Vec::new(),
+                };
+                let block = RawBlock {
+                    header: Some(header),
+                    items: apply_loop_filters(items[index + 1..].to_vec(), var),
+                    span: sentence.span,
+                };
+                result.push(RawItem::Block(block));
+                return result;
+            }
         }
         result.push(items[index].clone());
         index += 1;

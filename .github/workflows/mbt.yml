@@ -1,0 +1,80 @@
+name: mbt
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mbt-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_NET_OFFLINE: "true"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mbt-pr:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Toolchain
+        run: |
+          rustc --version
+          cargo --version
+          node --version
+      - name: Build release compiler
+        run: make release
+      - name: Build wasm playground bridge
+        run: |
+          CARGO_NET_OFFLINE=true cargo build \
+            --manifest-path web/tc-wasm/Cargo.toml \
+            --target wasm32-unknown-unknown \
+            --release
+          mkdir -p web/site
+          cp web/tc-wasm/target/wasm32-unknown-unknown/release/tc_wasm.wasm \
+            web/site/tc_wasm.wasm
+      - name: Differential oracle (50 algorithms, 700 cases)
+        run: make diff-test
+      - name: Stratified MBT sample (50 / 1,000)
+        run: python3 scripts/run_leetcode_mbt.py --sample 50
+
+  mbt-full:
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Toolchain
+        run: |
+          rustc --version
+          cargo --version
+          node --version
+      - name: Build release compiler
+        run: make release
+      - name: Build wasm playground bridge
+        run: |
+          CARGO_NET_OFFLINE=true cargo build \
+            --manifest-path web/tc-wasm/Cargo.toml \
+            --target wasm32-unknown-unknown \
+            --release
+          mkdir -p web/site
+          cp web/tc-wasm/target/wasm32-unknown-unknown/release/tc_wasm.wasm \
+            web/site/tc_wasm.wasm
+      - name: Full LeetCode MBT (1,000 / 1,000)
+        run: make mbt

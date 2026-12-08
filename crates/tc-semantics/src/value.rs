@@ -170,10 +170,10 @@ pub(crate) fn parse_value<C: ValueContext>(
                     return Ok(binary(operator, length, right));
                 }
             }
-            if let Ok(value) = parse_value(context, rest, span)
-                && let Some(length) = context.length_expression(value, span)?
-            {
-                return Ok(length);
+            if let Ok(value) = parse_value(context, rest, span) {
+                if let Some(length) = context.length_expression(value, span)? {
+                    return Ok(length);
+                }
             }
         }
     }
@@ -256,12 +256,12 @@ pub(crate) fn parse_value<C: ValueContext>(
             return context.value_phrase_expression(&phrase, span);
         }
     }
-    if is_np_expression(&specification.text)
-        && let Some((left, operator, right)) = split_symbolic_expression(&specification.text)
-    {
-        let lhs = parse_value(context, left.trim(), span)?;
-        let rhs = parse_value(context, right.trim(), span)?;
-        return Ok(binary(operator, lhs, rhs));
+    if is_np_expression(&specification.text) {
+        if let Some((left, operator, right)) = split_symbolic_expression(&specification.text) {
+            let lhs = parse_value(context, left.trim(), span)?;
+            let rhs = parse_value(context, right.trim(), span)?;
+            return Ok(binary(operator, lhs, rhs));
+        }
     }
     if is_np_expression(&specification.text) {
         let mut parser = NpParser {
@@ -426,15 +426,14 @@ fn split_length_arithmetic(text: &str) -> Option<(&str, BinOp, &str)> {
                 text[token.end..].trim(),
             ));
         }
-        if token.is("divided")
-            && tokens.get(index + 1).is_some_and(|next| next.is("by"))
-            && let Some(by) = tokens.get(index + 1)
-        {
-            return Some((
-                text[..token.start].trim(),
-                BinOp::Div,
-                text[by.end..].trim(),
-            ));
+        if token.is("divided") && tokens.get(index + 1).is_some_and(|next| next.is("by")) {
+            if let Some(by) = tokens.get(index + 1) {
+                return Some((
+                    text[..token.start].trim(),
+                    BinOp::Div,
+                    text[by.end..].trim(),
+                ));
+            }
         }
     }
     None

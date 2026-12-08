@@ -360,12 +360,13 @@ fn lexical_candidates(line: &str, line_number: u32, index: &LanguageIndex) -> Ve
         }
         index_position += 1;
     }
-    if declaration_line(&tokens)
-        && let Some(candidate) = candidates
+    if declaration_line(&tokens) {
+        if let Some(candidate) = candidates
             .iter_mut()
             .find(|candidate| candidate.token_type == VARIABLE)
-    {
-        candidate.modifiers |= DECLARATION;
+        {
+            candidate.modifiers |= DECLARATION;
+        }
     }
     candidates
 }
@@ -381,28 +382,30 @@ fn word_candidates(
 ) {
     let token = &tokens[position];
     let lower = token.lower.as_str();
-    if lower == "the"
-        && let Some(next) = tokens.get(position + 1)
-        && next.is("result")
-    {
-        push(
-            candidates,
-            line_number,
-            token.start,
-            next.end,
-            VARIABLE,
-            READONLY,
-            88,
-        );
-        return;
+    if lower == "the" {
+        if let Some(next) = tokens.get(position + 1) {
+            if next.is("result") {
+                push(
+                    candidates,
+                    line_number,
+                    token.start,
+                    next.end,
+                    VARIABLE,
+                    READONLY,
+                    88,
+                );
+                return;
+            }
+        }
     }
     if matches!(lower, "it" | "its" | "them" | "their") {
         let mut end = token.end;
-        if lower == "its"
-            && let Some(next) = tokens.get(position + 1)
-            && index.field_words.contains(&next.lower)
-        {
-            end = next.end;
+        if lower == "its" {
+            if let Some(next) = tokens.get(position + 1) {
+                if index.field_words.contains(&next.lower) {
+                    end = next.end;
+                }
+            }
         }
         push(
             candidates,
@@ -558,13 +561,13 @@ fn number_candidates(
                 end += 1;
                 continue;
             }
-            if next.text == "-"
-                && let Some(after) = tokens.get(end + 2)
-                && after.is_word()
-                && is_english_number_word(&after.lower)
-            {
-                end += 2;
-                continue;
+            if next.text == "-" {
+                if let Some(after) = tokens.get(end + 2) {
+                    if after.is_word() && is_english_number_word(&after.lower) {
+                        end += 2;
+                        continue;
+                    }
+                }
             }
             break;
         }

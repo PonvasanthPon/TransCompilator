@@ -95,53 +95,53 @@ impl Lowerer<'_> {
                     continue;
                 }
             }
-            if let RawItem::Block(block) = &items[index]
-                && let Some(header) = &block.header
-            {
-                let header_source = if header.fillers.is_empty() {
-                    header.text.clone()
-                } else {
-                    format!("{}, {}", header.fillers.join(" "), header.text)
-                };
-                let lower_header = header_source.to_ascii_lowercase();
-                if starts_with_word(&lower_header, "otherwise") {
-                    let after = strip_leading_word(&header_source, "otherwise")
-                        .trim()
-                        .trim_start_matches(',')
-                        .trim();
-                    let after_lower = after.to_ascii_lowercase();
-                    let Some(tail) = statements.last_mut().and_then(deepest_else_tail) else {
-                        return Err(self.error(
-                            header.span,
-                            SemanticErrorKind::Lowering,
-                            "`Otherwise` must follow an `If`",
-                        ));
-                    };
-                    if starts_with_word(&after_lower, "if") {
-                        let (condition_text, _) =
-                            split_header_condition(strip_leading_word(after, "if"));
-                        self.push_scope(ScopeKind::IfCondition);
-                        let condition = self.lower_condition(&condition_text, header.span);
-                        self.pop_scope();
-                        let condition = condition?;
-                        self.push_scope(ScopeKind::IfThen);
-                        let then_body = self.lower_items(&block.items, depth + 1);
-                        self.pop_scope();
-                        let then_body = then_body?;
-                        tail.push(AstStmt::If {
-                            cond: condition.expr,
-                            then_body,
-                            else_body: Vec::new(),
-                            span: self.span(header.span),
-                        });
+            if let RawItem::Block(block) = &items[index] {
+                if let Some(header) = &block.header {
+                    let header_source = if header.fillers.is_empty() {
+                        header.text.clone()
                     } else {
-                        self.push_scope(ScopeKind::IfElse);
-                        let else_body = self.lower_items(&block.items, depth + 1);
-                        self.pop_scope();
-                        *tail = else_body?;
+                        format!("{}, {}", header.fillers.join(" "), header.text)
+                    };
+                    let lower_header = header_source.to_ascii_lowercase();
+                    if starts_with_word(&lower_header, "otherwise") {
+                        let after = strip_leading_word(&header_source, "otherwise")
+                            .trim()
+                            .trim_start_matches(',')
+                            .trim();
+                        let after_lower = after.to_ascii_lowercase();
+                        let Some(tail) = statements.last_mut().and_then(deepest_else_tail) else {
+                            return Err(self.error(
+                                header.span,
+                                SemanticErrorKind::Lowering,
+                                "`Otherwise` must follow an `If`",
+                            ));
+                        };
+                        if starts_with_word(&after_lower, "if") {
+                            let (condition_text, _) =
+                                split_header_condition(strip_leading_word(after, "if"));
+                            self.push_scope(ScopeKind::IfCondition);
+                            let condition = self.lower_condition(&condition_text, header.span);
+                            self.pop_scope();
+                            let condition = condition?;
+                            self.push_scope(ScopeKind::IfThen);
+                            let then_body = self.lower_items(&block.items, depth + 1);
+                            self.pop_scope();
+                            let then_body = then_body?;
+                            tail.push(AstStmt::If {
+                                cond: condition.expr,
+                                then_body,
+                                else_body: Vec::new(),
+                                span: self.span(header.span),
+                            });
+                        } else {
+                            self.push_scope(ScopeKind::IfElse);
+                            let else_body = self.lower_items(&block.items, depth + 1);
+                            self.pop_scope();
+                            *tail = else_body?;
+                        }
+                        index += 1;
+                        continue;
                     }
-                    index += 1;
-                    continue;
                 }
             }
             if let RawItem::Block(block) = &items[index] {
@@ -296,153 +296,165 @@ impl Lowerer<'_> {
                     }
                 }
             }
-            if let RawItem::Sentence(sentence) = &items[index]
-                && !(sentence
-                    .text
-                    .to_ascii_lowercase()
-                    .starts_with("start with the numbers ")
-                    && sentence.text.to_ascii_lowercase().contains(" in "))
-                && !(sentence
-                    .text
-                    .to_ascii_lowercase()
-                    .starts_with("begin with the numbers ")
-                    && sentence.text.to_ascii_lowercase().contains(" in "))
-                && let Some(start) = parse_named_list_start(&sentence.text)
-            {
-                let declaration = format!("Let {} be a list of {}.", start.name, start.elements);
-                let mut lowered =
-                    self.lower_core(&declaration, sentence.span, None, None, depth + 1)?;
-                self.last_list = Some(start.name.clone());
-                let mut cursor = index + 1;
-                let has_pass = items.get(cursor).is_some_and(|item| {
-                    matches!(
-                        item,
-                        RawItem::Sentence(pass)
-                            if parse_adjacent_pass(&pass.text).is_some()
-                    )
-                });
-                if has_pass {
-                    let pass_item = &items[cursor];
-                    let pass_span = match pass_item {
-                        RawItem::Sentence(pass) => pass.span,
-                        RawItem::Block(block) => block.span,
-                    };
-                    cursor += 1;
-                    let mut body = Vec::new();
-                    let mut cleanup = None;
-                    let mut closer = None;
-                    let mut last_line = raw_item_end_line(pass_item);
-                    while cursor < items.len() {
-                        let start_line = raw_item_start_line(&items[cursor]);
-                        if start_line > last_line.saturating_add(1) {
-                            break;
-                        }
-                        if let RawItem::Sentence(next) = &items[cursor] {
-                            if cleanup.is_none()
-                                && let Some(predicate) = parse_pass_cleanup(&next.text)
-                            {
-                                cleanup = Some(predicate);
+            if let RawItem::Sentence(sentence) = &items[index] {
+                let lower_text = sentence.text.to_ascii_lowercase();
+                if (!lower_text.starts_with("start with the numbers ")
+                    || !lower_text.contains(" in "))
+                    && (!lower_text.starts_with("begin with the numbers ")
+                        || !lower_text.contains(" in "))
+                {
+                    if let Some(start) = parse_named_list_start(&sentence.text) {
+                        let declaration =
+                            format!("Let {} be a list of {}.", start.name, start.elements);
+                        let mut lowered =
+                            self.lower_core(&declaration, sentence.span, None, None, depth + 1)?;
+                        self.last_list = Some(start.name.clone());
+                        let mut cursor = index + 1;
+                        let has_pass = items.get(cursor).is_some_and(|item| {
+                            matches!(
+                                item,
+                                RawItem::Sentence(pass)
+                                    if parse_adjacent_pass(&pass.text).is_some()
+                            )
+                        });
+                        if has_pass {
+                            let pass_item = &items[cursor];
+                            let pass_span = match pass_item {
+                                RawItem::Sentence(pass) => pass.span,
+                                RawItem::Block(block) => block.span,
+                            };
+                            cursor += 1;
+                            let mut body = Vec::new();
+                            let mut cleanup = None;
+                            let mut closer = None;
+                            let mut last_line = raw_item_end_line(pass_item);
+                            while cursor < items.len() {
+                                let start_line = raw_item_start_line(&items[cursor]);
+                                if start_line > last_line.saturating_add(1) {
+                                    break;
+                                }
+                                if let RawItem::Sentence(next) = &items[cursor] {
+                                    if cleanup.is_none() {
+                                        if let Some(predicate) = parse_pass_cleanup(&next.text) {
+                                            cleanup = Some(predicate);
+                                            last_line = raw_item_end_line(&items[cursor]);
+                                            cursor += 1;
+                                            continue;
+                                        }
+                                    }
+                                    let closer_text = if next.fillers.is_empty() {
+                                        next.text.clone()
+                                    } else {
+                                        format!("{}, {}", next.fillers.join(" "), next.text)
+                                    };
+                                    if let Some(rest) = post_loop_rest(&closer_text) {
+                                        closer = Some((rest, next.span));
+                                        cursor += 1;
+                                        break;
+                                    }
+                                }
+                                body.push(items[cursor].clone());
                                 last_line = raw_item_end_line(&items[cursor]);
                                 cursor += 1;
-                                continue;
                             }
-                            let closer_text = if next.fillers.is_empty() {
-                                next.text.clone()
-                            } else {
-                                format!("{}, {}", next.fillers.join(" "), next.text)
-                            };
-                            if let Some(rest) = post_loop_rest(&closer_text) {
-                                closer = Some((rest, next.span));
-                                cursor += 1;
-                                break;
-                            }
+                            lowered.extend(self.lower_adjacent_pass(
+                                &start.name,
+                                body,
+                                cleanup,
+                                closer,
+                                pass_span,
+                                depth + 1,
+                            )?);
+                            statements.extend(lowered);
+                            index = cursor;
+                            continue;
                         }
-                        body.push(items[cursor].clone());
-                        last_line = raw_item_end_line(&items[cursor]);
-                        cursor += 1;
+                        statements.extend(lowered);
+                        index += 1;
+                        continue;
                     }
-                    lowered.extend(self.lower_adjacent_pass(
-                        &start.name,
-                        body,
-                        cleanup,
-                        closer,
-                        pass_span,
-                        depth + 1,
-                    )?);
-                    statements.extend(lowered);
-                    index = cursor;
+                }
+            }
+            if let RawItem::Sentence(sentence) = &items[index] {
+                if let Some(declarations) = parse_state_declaration(&sentence.text) {
+                    for (name, value_text) in declarations {
+                        let value = self.parse_value(&value_text, sentence.span)?;
+                        let ty = self.shallow_type(&value);
+                        if self.lookup(&name).is_some() || self.globals.contains_key(&name) {
+                            statements.extend(self.assign_text(
+                                &name,
+                                value,
+                                sentence.span,
+                                false,
+                            )?);
+                        } else {
+                            self.declare(&name, ty.clone());
+                            self.introduce_name(&name, &ty, sentence.span);
+                            statements.push(AstStmt::Let {
+                                name,
+                                ty: Some(ty),
+                                init: value,
+                                span: self.span(sentence.span),
+                            });
+                        }
+                    }
+                    index += 1;
                     continue;
                 }
-                statements.extend(lowered);
-                index += 1;
-                continue;
             }
-            if let RawItem::Sentence(sentence) = &items[index]
-                && let Some(declarations) = parse_state_declaration(&sentence.text)
-            {
-                for (name, value_text) in declarations {
-                    let value = self.parse_value(&value_text, sentence.span)?;
-                    let ty = self.shallow_type(&value);
-                    if self.lookup(&name).is_some() || self.globals.contains_key(&name) {
-                        statements.extend(self.assign_text(&name, value, sentence.span, false)?);
-                    } else {
-                        self.declare(&name, ty.clone());
-                        self.introduce_name(&name, &ty, sentence.span);
-                        statements.push(AstStmt::Let {
-                            name,
-                            ty: Some(ty),
-                            init: value,
-                            span: self.span(sentence.span),
-                        });
-                    }
-                }
-                index += 1;
-                continue;
-            }
-            if let RawItem::Sentence(sentence) = &items[index]
-                && let Some(seed) = parse_sequence_seed(&sentence.text)
-                && let Some(RawItem::Sentence(generation_sentence)) = items.get(index + 1)
-                && let Some(generation) = parse_sequence_generation(&generation_sentence.text)
-                && let Some(RawItem::Sentence(iteration_sentence)) = items.get(index + 2)
-                && let Some(iteration) = parse_sequence_iteration(&iteration_sentence.text)
-            {
-                let mut body = Vec::new();
-                let mut cursor = index + 3;
-                let mut last_line = raw_item_end_line(&items[index + 2]);
-                let mut closer = None;
-                while cursor < items.len() {
-                    let start_line = raw_item_start_line(&items[cursor]);
-                    if start_line > last_line.saturating_add(1) {
-                        break;
-                    }
-                    if let RawItem::Sentence(next) = &items[cursor] {
-                        let closer_text = if next.fillers.is_empty() {
-                            next.text.clone()
-                        } else {
-                            format!("{}, {}", next.fillers.join(" "), next.text)
-                        };
-                        if let Some(rest) = post_loop_rest(&closer_text) {
-                            closer = Some((rest, next.span));
+            if let RawItem::Sentence(sentence) = &items[index] {
+                if let (
+                    Some(seed),
+                    Some(RawItem::Sentence(generation_sentence)),
+                    Some(RawItem::Sentence(iteration_sentence)),
+                ) = (
+                    parse_sequence_seed(&sentence.text),
+                    items.get(index + 1),
+                    items.get(index + 2),
+                ) {
+                    if let (Some(generation), Some(iteration)) = (
+                        parse_sequence_generation(&generation_sentence.text),
+                        parse_sequence_iteration(&iteration_sentence.text),
+                    ) {
+                        let mut body = Vec::new();
+                        let mut cursor = index + 3;
+                        let mut last_line = raw_item_end_line(&items[index + 2]);
+                        let mut closer = None;
+                        while cursor < items.len() {
+                            let start_line = raw_item_start_line(&items[cursor]);
+                            if start_line > last_line.saturating_add(1) {
+                                break;
+                            }
+                            if let RawItem::Sentence(next) = &items[cursor] {
+                                let closer_text = if next.fillers.is_empty() {
+                                    next.text.clone()
+                                } else {
+                                    format!("{}, {}", next.fillers.join(" "), next.text)
+                                };
+                                if let Some(rest) = post_loop_rest(&closer_text) {
+                                    closer = Some((rest, next.span));
+                                    cursor += 1;
+                                    break;
+                                }
+                            }
+                            body.push(items[cursor].clone());
+                            last_line = raw_item_end_line(&items[cursor]);
                             cursor += 1;
-                            break;
                         }
+                        let lowered = self.lower_sequence(
+                            seed,
+                            generation,
+                            iteration,
+                            body,
+                            closer,
+                            sentence.span,
+                            depth + 1,
+                        )?;
+                        statements.extend(lowered);
+                        index = cursor;
+                        continue;
                     }
-                    body.push(items[cursor].clone());
-                    last_line = raw_item_end_line(&items[cursor]);
-                    cursor += 1;
                 }
-                let lowered = self.lower_sequence(
-                    seed,
-                    generation,
-                    iteration,
-                    body,
-                    closer,
-                    sentence.span,
-                    depth + 1,
-                )?;
-                statements.extend(lowered);
-                index = cursor;
-                continue;
             }
             if let RawItem::Sentence(sentence) = &items[index] {
                 let header = sentence.text.trim().trim_end_matches('.').trim();
@@ -518,98 +530,105 @@ impl Lowerer<'_> {
                     continue;
                 }
             }
-            if let RawItem::Sentence(sentence) = &items[index]
-                && let Some(intro) = parse_loop_introduction(&sentence.text)
-            {
-                let mut body = Vec::new();
-                let mut cursor = index + 1;
-                let mut last_line = raw_item_end_line(&items[index]);
-                let mut closer = None;
-                while cursor < items.len() {
-                    let start_line = raw_item_start_line(&items[cursor]);
-                    if start_line > last_line.saturating_add(1) {
-                        break;
-                    }
-                    if let RawItem::Sentence(next) = &items[cursor] {
-                        let closer_text = if next.fillers.is_empty() {
-                            next.text.clone()
-                        } else {
-                            format!("{}, {}", next.fillers.join(" "), next.text)
-                        };
-                        if let Some(rest) = post_loop_rest(&closer_text) {
-                            closer = Some((rest, next.span));
-                            cursor += 1;
+            if let RawItem::Sentence(sentence) = &items[index] {
+                if let Some(intro) = parse_loop_introduction(&sentence.text) {
+                    let mut body = Vec::new();
+                    let mut cursor = index + 1;
+                    let mut last_line = raw_item_end_line(&items[index]);
+                    let mut closer = None;
+                    while cursor < items.len() {
+                        let start_line = raw_item_start_line(&items[cursor]);
+                        if start_line > last_line.saturating_add(1) {
                             break;
                         }
-                        if let Some(rest) = continuation_rest(&next.text, &intro.quantifier.var) {
-                            body.push(RawItem::Sentence(RawSentence {
-                                text: rest.clone(),
-                                raw: rest,
-                                span: next.span,
-                                fillers: Vec::new(),
-                            }));
-                            last_line = raw_item_end_line(&items[cursor]);
-                            cursor += 1;
-                            continue;
+                        if let RawItem::Sentence(next) = &items[cursor] {
+                            let closer_text = if next.fillers.is_empty() {
+                                next.text.clone()
+                            } else {
+                                format!("{}, {}", next.fillers.join(" "), next.text)
+                            };
+                            if let Some(rest) = post_loop_rest(&closer_text) {
+                                closer = Some((rest, next.span));
+                                cursor += 1;
+                                break;
+                            }
+                            if let Some(rest) = continuation_rest(&next.text, &intro.quantifier.var)
+                            {
+                                body.push(RawItem::Sentence(RawSentence {
+                                    text: rest.clone(),
+                                    raw: rest,
+                                    span: next.span,
+                                    fillers: Vec::new(),
+                                }));
+                                last_line = raw_item_end_line(&items[cursor]);
+                                cursor += 1;
+                                continue;
+                            }
                         }
+                        body.push(items[cursor].clone());
+                        last_line = raw_item_end_line(&items[cursor]);
+                        cursor += 1;
                     }
-                    body.push(items[cursor].clone());
-                    last_line = raw_item_end_line(&items[cursor]);
-                    cursor += 1;
-                }
-                let mut lowered = self.ensure_implicit_counter(sentence.span)?;
-                let (body, move_floor) = prepare_loop_rules(body);
-                let (body, tracker_spec) = extract_largest_trackers(body);
-                if let Some(spec) = tracker_spec {
-                    lowered.extend(self.ensure_largest_tracker(spec, sentence.span));
-                }
-                let previous_print_tracker = self.print_tracker.clone();
-                if let Some(tracker) = self.largest_tracker.clone() {
-                    self.print_tracker = Some(tracker);
-                }
-                let previous_move_floor = self.move_floor.clone();
-                if let Some(floor) = move_floor {
-                    self.move_floor = Some(floor);
-                }
-                let var = intro.quantifier.var.clone();
-                let mut body = body;
-                let stopping_number = if closer
-                    .as_ref()
-                    .is_some_and(|(rest, _)| closer_needs_last_number(rest))
-                {
-                    let ty = self.loop_element_type(&intro.quantifier, sentence.span)?;
-                    let name = self.next_temp("last_number");
-                    lowered.push(self.declare_local(&name, ty, sentence.span));
-                    body.insert(
-                        0,
-                        RawItem::Sentence(RawSentence {
-                            text: format!("Set {name} to {var}"),
-                            raw: String::new(),
-                            span: sentence.span,
-                            fillers: Vec::new(),
-                        }),
+                    let mut lowered = self.ensure_implicit_counter(sentence.span)?;
+                    let (body, move_floor) = prepare_loop_rules(body);
+                    let (body, tracker_spec) = extract_largest_trackers(body);
+                    if let Some(spec) = tracker_spec {
+                        lowered.extend(self.ensure_largest_tracker(spec, sentence.span));
+                    }
+                    let previous_print_tracker = self.print_tracker.clone();
+                    if let Some(tracker) = self.largest_tracker.clone() {
+                        self.print_tracker = Some(tracker);
+                    }
+                    let previous_move_floor = self.move_floor.clone();
+                    if let Some(floor) = move_floor {
+                        self.move_floor = Some(floor);
+                    }
+                    let var = intro.quantifier.var.clone();
+                    let mut body = body;
+                    let stopping_number = if closer
+                        .as_ref()
+                        .is_some_and(|(rest, _)| closer_needs_last_number(rest))
+                    {
+                        let ty = self.loop_element_type(&intro.quantifier, sentence.span)?;
+                        let name = self.next_temp("last_number");
+                        lowered.push(self.declare_local(&name, ty, sentence.span));
+                        body.insert(
+                            0,
+                            RawItem::Sentence(RawSentence {
+                                text: format!("Set {name} to {var}"),
+                                raw: String::new(),
+                                span: sentence.span,
+                                fillers: Vec::new(),
+                            }),
+                        );
+                        Some(name)
+                    } else {
+                        None
+                    };
+                    let body = apply_loop_filters(body, &var);
+                    let loop_result = self.lower_global_quantifier(
+                        intro.quantifier,
+                        Some(&body),
+                        sentence.span,
+                        depth + 1,
                     );
-                    Some(name)
-                } else {
-                    None
-                };
-                let body = apply_loop_filters(body, &var);
-                let loop_result = self.lower_global_quantifier(
-                    intro.quantifier,
-                    Some(&body),
-                    sentence.span,
-                    depth + 1,
-                );
-                self.print_tracker = previous_print_tracker;
-                self.move_floor = previous_move_floor;
-                self.last_iteration_var = stopping_number;
-                lowered.append(&mut loop_result?);
-                if let Some((rest, closer_span)) = closer {
-                    lowered.extend(self.lower_core(&rest, closer_span, None, None, depth + 1)?);
+                    self.print_tracker = previous_print_tracker;
+                    self.move_floor = previous_move_floor;
+                    self.last_iteration_var = stopping_number;
+                    lowered.append(&mut loop_result?);
+                    if let Some((rest, closer_span)) = closer {
+                        lowered.extend(self.lower_core(
+                            &rest,
+                            closer_span,
+                            None,
+                            None,
+                            depth + 1,
+                        )?);
+                    }
+                    statements.extend(lowered);
+                    index = cursor;
+                    continue;
                 }
-                statements.extend(lowered);
-                index = cursor;
-                continue;
             }
             match &items[index] {
                 RawItem::Sentence(sentence) => {
@@ -1376,10 +1395,10 @@ impl Lowerer<'_> {
         span: Span,
     ) -> Result<LoweredCond, SemanticError> {
         let resolved = self.replace_value_referent_phrases(text, span)?;
-        if let Some(total) = self.running_total.clone()
-            && resolved.contains(&total)
-        {
-            self.touch_name(&total, span);
+        if let Some(total) = self.running_total.clone() {
+            if resolved.contains(&total) {
+                self.touch_name(&total, span);
+            }
         }
         let (condition, where_clause) = split_where(&resolved);
         if where_clause.is_some() {
@@ -1437,28 +1456,33 @@ impl Lowerer<'_> {
                 if let (Ok(left_value), Ok(right_value)) = (
                     self.parse_value(left_text, span),
                     self.parse_value(right_text, span),
-                ) && let AstExpr::BytesLit(bytes) = &right_value
-                    && bytes.len() == 1
-                    && self
-                        .shallow_type_opt(&left_value)
-                        .as_ref()
-                        .is_some_and(Self::is_integer_expr_type)
-                {
-                    let expr = AstExpr::Binary {
-                        op: if negated {
-                            tc_ir::BinOp::Ne
-                        } else {
-                            tc_ir::BinOp::Eq
-                        },
-                        lhs: Box::new(left_value),
-                        rhs: Box::new(AstExpr::ConstInt(i64::from(bytes[0]), None)),
-                    };
-                    let paraphrase = strip_outer_parentheses(&render_expr(&expr));
-                    return Ok(LoweredCond {
-                        prelude: Vec::new(),
-                        expr,
-                        paraphrase,
-                    });
+                ) {
+                    match &right_value {
+                        AstExpr::BytesLit(bytes)
+                            if bytes.len() == 1
+                                && self
+                                    .shallow_type_opt(&left_value)
+                                    .as_ref()
+                                    .is_some_and(Self::is_integer_expr_type) =>
+                        {
+                            let expr = AstExpr::Binary {
+                                op: if negated {
+                                    tc_ir::BinOp::Ne
+                                } else {
+                                    tc_ir::BinOp::Eq
+                                },
+                                lhs: Box::new(left_value),
+                                rhs: Box::new(AstExpr::ConstInt(i64::from(bytes[0]), None)),
+                            };
+                            let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                            return Ok(LoweredCond {
+                                prelude: Vec::new(),
+                                expr,
+                                paraphrase,
+                            });
+                        }
+                        _ => {}
+                    }
                 }
             }
         }
@@ -1893,50 +1917,56 @@ impl Lowerer<'_> {
                         if let (Ok(left_value), Ok(right_value)) = (
                             self.parse_value(left_text, span),
                             self.parse_value(right_text, span),
-                        ) && let AstExpr::BytesLit(bytes) = &right_value
-                            && bytes.len() == 1
-                            && self
-                                .shallow_type_opt(&left_value)
-                                .as_ref()
-                                .is_some_and(Self::is_integer_expr_type)
-                        {
-                            let expr = AstExpr::Binary {
-                                op: if negated {
-                                    tc_ir::BinOp::Ne
-                                } else {
-                                    tc_ir::BinOp::Eq
-                                },
-                                lhs: Box::new(left_value),
-                                rhs: Box::new(AstExpr::ConstInt(i64::from(bytes[0]), None)),
-                            };
-                            let paraphrase = strip_outer_parentheses(&render_expr(&expr));
-                            return Ok(LoweredCond {
-                                prelude: Vec::new(),
-                                expr,
-                                paraphrase,
-                            });
+                        ) {
+                            match &right_value {
+                                AstExpr::BytesLit(bytes)
+                                    if bytes.len() == 1
+                                        && self
+                                            .shallow_type_opt(&left_value)
+                                            .as_ref()
+                                            .is_some_and(Self::is_integer_expr_type) =>
+                                {
+                                    let expr = AstExpr::Binary {
+                                        op: if negated {
+                                            tc_ir::BinOp::Ne
+                                        } else {
+                                            tc_ir::BinOp::Eq
+                                        },
+                                        lhs: Box::new(left_value),
+                                        rhs: Box::new(AstExpr::ConstInt(i64::from(bytes[0]), None)),
+                                    };
+                                    let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                                    return Ok(LoweredCond {
+                                        prelude: Vec::new(),
+                                        expr,
+                                        paraphrase,
+                                    });
+                                }
+                                _ => {}
+                            }
                         }
                     }
                 }
-                if let Some((left, operator, right)) = split_condition_comparison(text)
-                    && (left.to_ascii_lowercase().starts_with("entry ")
+                if let Some((left, operator, right)) = split_condition_comparison(text) {
+                    if left.to_ascii_lowercase().starts_with("entry ")
                         || left.to_ascii_lowercase().starts_with("the entry ")
                         || right.to_ascii_lowercase().starts_with("entry ")
-                        || right.to_ascii_lowercase().starts_with("the entry "))
-                {
-                    let lhs = self.parse_value(&left, span)?;
-                    let rhs = self.parse_value(&right, span)?;
-                    let expr = AstExpr::Binary {
-                        op: operator,
-                        lhs: Box::new(lhs),
-                        rhs: Box::new(rhs),
-                    };
-                    let paraphrase = strip_outer_parentheses(&render_expr(&expr));
-                    return Ok(LoweredCond {
-                        prelude: Vec::new(),
-                        expr,
-                        paraphrase,
-                    });
+                        || right.to_ascii_lowercase().starts_with("the entry ")
+                    {
+                        let lhs = self.parse_value(&left, span)?;
+                        let rhs = self.parse_value(&right, span)?;
+                        let expr = AstExpr::Binary {
+                            op: operator,
+                            lhs: Box::new(lhs),
+                            rhs: Box::new(rhs),
+                        };
+                        let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                        return Ok(LoweredCond {
+                            prelude: Vec::new(),
+                            expr,
+                            paraphrase,
+                        });
+                    }
                 }
                 if let Some(condition) = self.parse_natural_membership(text, span)? {
                     return Ok(condition);
@@ -1949,22 +1979,22 @@ impl Lowerer<'_> {
                         paraphrase,
                     });
                 }
-                if crate::value::is_np_expression(text)
-                    && let Some((left, operator, right)) = split_condition_comparison(text)
-                {
-                    let lhs = self.parse_value(&left, span)?;
-                    let rhs = self.parse_value(&right, span)?;
-                    let expr = AstExpr::Binary {
-                        op: operator,
-                        lhs: Box::new(lhs),
-                        rhs: Box::new(rhs),
-                    };
-                    let paraphrase = strip_outer_parentheses(&render_expr(&expr));
-                    return Ok(LoweredCond {
-                        prelude: Vec::new(),
-                        expr,
-                        paraphrase,
-                    });
+                if crate::value::is_np_expression(text) {
+                    if let Some((left, operator, right)) = split_condition_comparison(text) {
+                        let lhs = self.parse_value(&left, span)?;
+                        let rhs = self.parse_value(&right, span)?;
+                        let expr = AstExpr::Binary {
+                            op: operator,
+                            lhs: Box::new(lhs),
+                            rhs: Box::new(rhs),
+                        };
+                        let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                        return Ok(LoweredCond {
+                            prelude: Vec::new(),
+                            expr,
+                            paraphrase,
+                        });
+                    }
                 }
                 let resolved = self.resolve_anaphors(text, span)?;
                 let expr = self.parse_expr_raw(&resolved, span)?;
@@ -2566,20 +2596,20 @@ impl Lowerer<'_> {
             if clause.trim().is_empty() {
                 continue;
             }
-            if let Some(bindings) = clause_graph::split_binding_sequence(clause)
-                && bindings.len() > 1
-            {
-                let mut binding_names = Vec::new();
-                for binding in bindings {
-                    if let Some((name, expression)) = clause_graph::binding_parts(&binding) {
-                        binding_names.push(name.clone());
-                        statements.extend(self.lower_binding(&name, &expression, span)?);
+            if let Some(bindings) = clause_graph::split_binding_sequence(clause) {
+                if bindings.len() > 1 {
+                    let mut binding_names = Vec::new();
+                    for binding in bindings {
+                        if let Some((name, expression)) = clause_graph::binding_parts(&binding) {
+                            binding_names.push(name.clone());
+                            statements.extend(self.lower_binding(&name, &expression, span)?);
+                        }
                     }
+                    if binding_names.len() >= 2 {
+                        self.discourse.set_plural(binding_names);
+                    }
+                    continue;
                 }
-                if binding_names.len() >= 2 {
-                    self.discourse.set_plural(binding_names);
-                }
-                continue;
             }
             if let Some((parts, compound_names)) = clause_graph::split_compound_declaration(clause)
             {
@@ -3266,24 +3296,25 @@ impl Lowerer<'_> {
                                 lhs: Box::new(length),
                                 rhs: Box::new(zero),
                             }
-                        } else if let Some(ty) = self.shallow_type_opt(&value)
-                            && matches!(ty, AstType::Ptr(_))
-                        {
-                            AstExpr::Binary {
-                                op: if negated {
-                                    tc_ir::BinOp::Ne
-                                } else {
-                                    tc_ir::BinOp::Eq
-                                },
-                                lhs: Box::new(value),
-                                rhs: Box::new(AstExpr::ConstNull(ty)),
-                            }
                         } else {
-                            return Err(self.error(
-                                span,
-                                SemanticErrorKind::Lowering,
-                                "`is empty` requires a list, text, or pointer value",
-                            ));
+                            match self.shallow_type_opt(&value) {
+                                Some(ty) if matches!(ty, AstType::Ptr(_)) => AstExpr::Binary {
+                                    op: if negated {
+                                        tc_ir::BinOp::Ne
+                                    } else {
+                                        tc_ir::BinOp::Eq
+                                    },
+                                    lhs: Box::new(value),
+                                    rhs: Box::new(AstExpr::ConstNull(ty)),
+                                },
+                                _ => {
+                                    return Err(self.error(
+                                        span,
+                                        SemanticErrorKind::Lowering,
+                                        "`is empty` requires a list, text, or pointer value",
+                                    ));
+                                }
+                            }
                         }
                     }
                 };

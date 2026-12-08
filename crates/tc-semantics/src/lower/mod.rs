@@ -747,11 +747,12 @@ impl<'a> Lowerer<'a> {
                 if type_word == "result"
                     && self.lookup("result").is_none()
                     && !self.globals.contains_key("result")
-                    && let Some(last) = self.discourse.last_result()
                 {
-                    replacements.push((token.start, next.end, last));
-                    index += 2;
-                    continue;
+                    if let Some(last) = self.discourse.last_result() {
+                        replacements.push((token.start, next.end, last));
+                        index += 2;
+                        continue;
+                    }
                 }
                 if self.is_declared_type(&type_word) {
                     let after = Self::token_at(&tokens, index + 2);

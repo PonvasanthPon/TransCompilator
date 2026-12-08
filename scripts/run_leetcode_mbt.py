@@ -346,10 +346,32 @@ def lsp_check(paths: list[Path]) -> dict[str, list[str]]:
     return found
 
 
+def stratified_sample(entries: list[dict], count: int) -> list[dict]:
+    """Select a deterministic, evenly spaced sample across the whole corpus."""
+    if count <= 0 or count >= len(entries):
+        return entries
+    total = len(entries)
+    indices: list[int] = []
+    seen: set[int] = set()
+    for step in range(count):
+        index = (step * total) // count
+        while index in seen:
+            index = (index + 1) % total
+        seen.add(index)
+        indices.append(index)
+    return [entries[index] for index in indices]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ids", help="comma-separated problem numbers")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument(
+        "--sample",
+        type=int,
+        default=0,
+        help="deterministic stratified sample of N solved problems",
+    )
     parser.add_argument("--no-wasm", action="store_true")
     parser.add_argument("--no-lsp", action="store_true")
     parser.add_argument("--summary", action="store_true")
@@ -362,6 +384,12 @@ def main() -> int:
         solved = [entry for entry in solved if entry["id"] in wanted]
     if args.limit:
         solved = solved[: args.limit]
+    if args.sample:
+        available = len(solved)
+        solved = stratified_sample(solved, args.sample)
+        print(
+            f"mbt: stratified sample of {len(solved)}/{available} solved problems"
+        )
     if not solved:
         print("mbt: no solved problems to verify")
         return 0
@@ -481,7 +509,13 @@ def main() -> int:
             and wasm_results[number]["payload"].get("stdout", "").encode() == expected
         )
 
-    if not args.no_lsp and not args.no_wasm:
+    if (
+        not args.no_lsp
+        and not args.no_wasm
+        and not args.ids
+        and not args.limit
+        and not args.sample
+    ):
         ledger["summary"]["solved"] = sum(
             entry["status"] == "solved" for entry in ledger["problems"]
         )

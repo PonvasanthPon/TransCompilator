@@ -104,10 +104,10 @@ impl Lowerer<'_> {
                     }
                 }
                 RawItem::Block(block) => {
-                    if let Some(header) = &block.header
-                        && let Some(noun) = named_counter_noun(&header.text)
-                    {
-                        prelude.extend(self.ensure_named_counter(&noun, header.span));
+                    if let Some(header) = &block.header {
+                        if let Some(noun) = named_counter_noun(&header.text) {
+                            prelude.extend(self.ensure_named_counter(&noun, header.span));
+                        }
                     }
                     self.scan_accumulators(&block.items, prelude);
                 }
@@ -367,55 +367,55 @@ impl Lowerer<'_> {
                         span,
                     )));
                 }
-                if let Some(item_text) = list_text.strip_prefix("item ")
-                    && let Some((of_start, of_end)) = find_top_level_word(item_text, "of")
-                {
-                    let index_text = item_text[..of_start].trim();
-                    let list_name_text = item_text[of_end..].trim();
-                    if let Some(list) = self.resolve_list_name(list_name_text) {
-                        let Some(element) = self.list_element_type(&list) else {
-                            return Ok(None);
-                        };
-                        if !matches!(
-                            element,
-                            AstType::Named { ref name, .. }
-                                if name.eq_ignore_ascii_case("tcstring")
-                        ) {
-                            return Ok(None);
+                if let Some(item_text) = list_text.strip_prefix("item ") {
+                    if let Some((of_start, of_end)) = find_top_level_word(item_text, "of") {
+                        let index_text = item_text[..of_start].trim();
+                        let list_name_text = item_text[of_end..].trim();
+                        if let Some(list) = self.resolve_list_name(list_name_text) {
+                            let Some(element) = self.list_element_type(&list) else {
+                                return Ok(None);
+                            };
+                            if !matches!(
+                                element,
+                                AstType::Named { ref name, .. }
+                                    if name.eq_ignore_ascii_case("tcstring")
+                            ) {
+                                return Ok(None);
+                            }
+                            let pointer = self.list_pointer(AstExpr::Var(list), span)?;
+                            let index = self.parse_expr(index_text, span)?;
+                            let index = self.natural_list_index(index);
+                            let temporary = self.next_temp("append_item");
+                            self.declare_temp(&temporary, element);
+                            let mut statements = vec![AstStmt::Let {
+                                name: temporary.clone(),
+                                ty: None,
+                                init: AstExpr::Call {
+                                    module: None,
+                                    name: "list_get".to_string(),
+                                    type_args: Vec::new(),
+                                    args: vec![pointer.clone(), index.clone()],
+                                },
+                                span: self.span(span),
+                            }];
+                            let append_text = format!("append {value_text} to {temporary}");
+                            if let Some(append) = self.try_string_operation(&append_text, span)? {
+                                statements.extend(append);
+                            } else {
+                                return Ok(None);
+                            }
+                            statements.push(AstStmt::Expr(
+                                AstExpr::Call {
+                                    module: None,
+                                    name: "list_set".to_string(),
+                                    type_args: Vec::new(),
+                                    args: vec![pointer, index, AstExpr::Var(temporary)],
+                                },
+                                self.span(span),
+                            ));
+                            let block_span = self.span(span);
+                            return Ok(Some(AstStmt::Block(statements, block_span)));
                         }
-                        let pointer = self.list_pointer(AstExpr::Var(list), span)?;
-                        let index = self.parse_expr(index_text, span)?;
-                        let index = self.natural_list_index(index);
-                        let temporary = self.next_temp("append_item");
-                        self.declare_temp(&temporary, element);
-                        let mut statements = vec![AstStmt::Let {
-                            name: temporary.clone(),
-                            ty: None,
-                            init: AstExpr::Call {
-                                module: None,
-                                name: "list_get".to_string(),
-                                type_args: Vec::new(),
-                                args: vec![pointer.clone(), index.clone()],
-                            },
-                            span: self.span(span),
-                        }];
-                        let append_text = format!("append {value_text} to {temporary}");
-                        if let Some(append) = self.try_string_operation(&append_text, span)? {
-                            statements.extend(append);
-                        } else {
-                            return Ok(None);
-                        }
-                        statements.push(AstStmt::Expr(
-                            AstExpr::Call {
-                                module: None,
-                                name: "list_set".to_string(),
-                                type_args: Vec::new(),
-                                args: vec![pointer, index, AstExpr::Var(temporary)],
-                            },
-                            self.span(span),
-                        ));
-                        let block_span = self.span(span);
-                        return Ok(Some(AstStmt::Block(statements, block_span)));
                     }
                 }
             }

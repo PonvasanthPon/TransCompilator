@@ -1712,14 +1712,13 @@ pub(super) fn normalize_natural_line(trimmed: &str) -> Option<String> {
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("say ") {
         let tokens = tokenize(trimmed);
-        if let [verb, literal] = tokens.as_slice()
-            && verb.is("say")
-            && literal.kind == TokenKind::String
-        {
-            let literal = literal.text.as_str();
-            return Some(format!(
-                "Say bytes bytes_ptr({literal}) of length bytes_len({literal})."
-            ));
+        if let [verb, literal] = tokens.as_slice() {
+            if verb.is("say") && literal.kind == TokenKind::String {
+                let literal = literal.text.as_str();
+                return Some(format!(
+                    "Say bytes bytes_ptr({literal}) of length bytes_len({literal})."
+                ));
+            }
         }
     }
     if lower.starts_with("give back") {
@@ -2884,11 +2883,11 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
             names.clear_local();
         }
         names.register_declarations(trimmed);
-        if natural_function_header(trimmed)
-            && let Some((_, body)) = split_inline_function_body(trimmed)
-        {
-            for (_, piece) in tc_syntax::split_sentences(&body) {
-                names.register_declarations(&piece);
+        if natural_function_header(trimmed) {
+            if let Some((_, body)) = split_inline_function_body(trimmed) {
+                for (_, piece) in tc_syntax::split_sentences(&body) {
+                    names.register_declarations(&piece);
+                }
             }
         }
         let rewritten = names.rewrite(trimmed);
