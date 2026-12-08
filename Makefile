@@ -1,6 +1,6 @@
 CARGO ?= cargo
 
-.PHONY: build release test lint fmt-check audit selftest editor lsp web mbt diff-test clean
+.PHONY: build release test lint fmt-check audit selftest editor lsp web wasm-test mbt diff-test clean
 
 build:
 	$(CARGO) build --workspace
@@ -56,6 +56,9 @@ audit:
 	if [ -n "$$leaks" ]; then echo "  FAIL: leaked local home paths:"; echo "$$leaks"; exit 1; fi; \
 	echo "  leaked local home paths             : none"
 	@echo "tc_r1 audit: PASS"
+
+wasm-test:
+	node scripts/test_wasm_features.mjs
 
 web:
 	python3 scripts/build_leetcode_web_index.py

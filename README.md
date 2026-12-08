@@ -35,7 +35,7 @@ ELF64 binary. The reference interpreter executes the same verified IR, and
 parity tests require identical exit status, stdout, stderr, and file effects
 between both paths.
 
-The eight `std/*.eng` modules are written in readable English and provide
+The ten `std/*.eng` modules are written in readable English and provide
 `Option`/`Result`, a reusable-block allocator, console formatting and input,
 growable text, generic lists, file I/O, integer/text maps, and math helpers.
 They compile to the same static zero-libc target. Two-dimensional tables use
@@ -92,8 +92,7 @@ writer's language and the project becomes a complete public artifact.
   novel-style semantic typography with `tc_highlight`, remains offline-capable
   through a Service Worker, and uses the strict seven-color editorial palette.
 - **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
-  chunk bundles, a JavaScript-free catalog, 1,000 standalone problem pages,
-  canonical/Open Graph/Twitter metadata, and Schema.org JSON-LD.
+  chunk bundles, a JavaScript-free catalog, 1,000 problem pages, and JSON-LD.
 - **Broader writer prose:** unindented prose loops, `Otherwise, if`
   multi-action branches, inline `stop` and `skip`, unindented recursion with
   shared state, natural `List`/`String`/`Map`/`Bitwise` prose, inline shared
@@ -106,9 +105,19 @@ writer's language and the project becomes a complete public artifact.
 - **Scale proof:** **1,000 / 1,000** solved LeetCode programs (`#0001-#1379`)
   in novel-page prose, zero silhouette violations, and three-way
   `tc interp` == static zero-libc ELF64 == `tc_wasm.wasm` parity.
+- **Real-world data formats:** pure-English `std/csv.eng` and `std/json.eng`
+  with quoted CSV fields, numeric column sums, typed JSON text/number/bool
+  extraction, array items, and fragment formatting. Both auto-load and are
+  embedded in the WebAssembly playground.
+- **Interactive and file prose:** `Ask "..." and store in <var>`,
+  `Read a line into <var>`, `Write ... to file ...`, `Read file ... into ...`,
+  and zero-boilerplate `std/fs` auto-loading.
+- **Usability:** structured `TC-E###` `Where` / `Why` / `Fix` diagnostics,
+  `tc check`, `tc test` with natural `Expect`/`Check that` assertions, and a
+  tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,116** native tests; zero external crates.
+  Link Grammar crash guards; **1,146** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -351,7 +360,7 @@ The project separates three different claims instead of conflating them:
 |---|---|
 | **1,000 single-fixture MBT programs** | Every solved LeetCode program (`#0001-#1379`) passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,116 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,146 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies
@@ -423,20 +432,24 @@ std/list.eng     generic List of T: push, pop, get, set, sort, free
 std/fs.eng       File handles plus save/display/delete/exists helpers
 std/math.eng     sqrt, abs, min, max, pow, clamp
 std/map.eng      IntMap of V and StrMap of V with linear probing
+std/csv.eng      quoted CSV rows, cells, numbers, and column sums
+std/json.eng     JSON text/number/bool/key/array extraction and formatting
 ```
 
-All eight modules pass the Version 2 pure-English readability gate. The
-frontend auto-loads `std/io` as a prelude plus `std/list`, `std/string`, and
-`std/math` when their everyday forms are used, and lowers every
+All ten modules pass the Version 2 pure-English readability gate. The
+frontend auto-loads `std/io` as a prelude plus `std/list`, `std/string`,
+`std/math`, `std/fs`, `std/csv`, and `std/json` when their everyday forms are
+used, and lowers every
 WordNet/VerbNet `Emit` concept (`Print`, `Show`, `Display`, `Output`, `Say`,
 `Report`) without requiring `Use io.`.
 
 ## Tooling
 
-- **`tc`** -- builds, runs, interprets, traces, and paraphrases English
-  programs. `tc --version` prints `tc_r1 0.2.0-alpha-preview`;
-  `tc --audit` reports exact lexicon counts; `tc --selftest` runs the
-  verify/interpret/compile/execute/differential self-check.
+- **`tc`** -- builds, runs, interprets, checks (`tc check`), tests
+  (`tc test`), traces, and paraphrases English programs. Errors use stable
+  `TC-E###` `Where`/`Why`/`Fix` blocks. `tc --version` prints
+  `tc_r1 0.2.0-alpha-preview`; `tc --audit` reports exact lexicon counts;
+  `tc --selftest` runs the full verify/interpret/compile/execute self-check.
 - **`r1-editor`** -- native `std`-only terminal editor with in-process
   diagnostics, Core-7 trace, paraphrase echo, presets, and native-ELF
   parity runs. It uses raw `termios` and restores the terminal through RAII
@@ -461,6 +474,7 @@ make selftest    # verify + interpret + compile + execute + differential check
 make diff-test   # 50-algorithm, 700-case oracle (after make release)
 make mbt         # full 1,000-program LeetCode MBT suite
 make web         # build wasm32 playground and stage web/site/tc_wasm.wasm
+make wasm-test   # smoke-test CSV, JSON, and TC-E codes in tc_wasm.wasm
 make clean       # cargo clean (native and wasm workspaces)
 ```
 

@@ -120,8 +120,8 @@ English text
 
 ## 3. `std/*.eng` Rules
 
-- All eight modules (`core`, `alloc`, `io`, `string`, `list`, `fs`, `map`,
-  `math`) are **pure Version 2 English**.
+- All ten modules (`core`, `alloc`, `io`, `string`, `list`, `fs`, `map`,
+  `math`, `csv`, `json`) are **pure Version 2 English**.
 - Preserve every exported function name, `Phrase:` signature, `Call this as`
   alias, record/union name, field name, parameter type, and return type.
 - `std/*.eng` modules do not receive automatic prelude injection. They must use

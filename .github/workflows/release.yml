@@ -1,0 +1,62 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_NET_OFFLINE: "true"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release binaries
+        run: CARGO_NET_OFFLINE=true cargo build --workspace --release
+      - name: Compiler audit
+        run: ./target/release/tc --audit
+      - name: Compiler selftest
+        run: ./target/release/tc --selftest
+      - name: Package release tree
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME}"
+          package="transcompilator-${version}-linux-x86_64"
+          mkdir -p "${package}/bin" "${package}/vendor" "${package}/std"
+          cp target/release/tc target/release/tc-lsp target/release/r1-editor "${package}/bin/"
+          strip --strip-unneeded "${package}/bin/tc" "${package}/bin/tc-lsp" "${package}/bin/r1-editor"
+          cp -R vendor/link-grammar "${package}/vendor/"
+          cp std/*.eng "${package}/std/"
+          cp LICENSE THIRD_PARTY_NOTICES.md README.md "${package}/"
+          tar -czf "${package}.tar.gz" "${package}"
+          sha256sum "${package}.tar.gz" > "${package}.tar.gz.sha256"
+      - name: Ensure release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if ! gh release view "${tag}" >/dev/null 2>&1; then
+            gh release create "${tag}" \
+              --draft \
+              --prerelease \
+              --title "TransCompilator ${tag}" \
+              --notes "Automated Linux x86_64 release package."
+          fi
+      - name: Upload tarball and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          package="transcompilator-${tag}-linux-x86_64"
+          gh release upload "${tag}" "${package}.tar.gz" "${package}.tar.gz.sha256" --clobber

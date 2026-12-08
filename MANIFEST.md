@@ -36,9 +36,9 @@ backend must not learn English-specific concepts.
 | Shared IR | `tc-ir`: Core-7 nodes, verifier, formatter, reference interpreter |
 | Native backend | `tc-codegen-x86`: Intel syntax, GNU `as`, static `ld`, zero-libc ELF64 |
 | Tooling | `tc` CLI, `r1-editor` TUI, `tc-lsp`, Zed extension |
-| Standard library | Eight pure Version 2 English `std/*.eng` modules |
+| Standard library | Ten pure Version 2 English `std/*.eng` modules (core, alloc, io, string, list, fs, math, map, csv, json) |
 | Lexical evidence | OEWN-2025 WordNet, VerbNet-3.4, closed-class and morphology tables |
-| Verification | 1,116 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
+| Verification | 1,146 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
 | Differential oracle | 50 algorithms, 700 cases against an independent Python reference |
 
 ### Current lexical evidence
@@ -199,9 +199,9 @@ These must be implemented in `std/*.eng` over the existing Core-7 primitives
 - Static zero-libc x86_64 ELF64 backend.
 - OEWN-2025/VerbNet-3.4 lexicon.
 - English intent/discourse/clause frontend.
-- Eight human-English `std/*.eng` modules.
+- Ten human-English `std/*.eng` modules.
 - `r1-editor` TUI, `tc-lsp`, Zed novel typography.
-- 1,116 tests, all offline.
+- 1,146 tests, all offline.
 - Proprietary All Rights Reserved license.
 
 **Exit criteria:** clean full gate run, zero external crates, zero panics in

@@ -187,3 +187,7 @@ Call this as "read number into <dst>".
 Call this as "ask for <dst>".
 Let number read be read a whole number from input.
 Set item 0 of dst to number read.
+
+Publicly, to fail expectation, named expect_failure.
+Ask Linux kernel 1 with 2, "expectation failed\n", and 19.
+Ask Linux kernel 60 with 1.

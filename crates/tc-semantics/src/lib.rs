@@ -108,7 +108,7 @@ impl SemanticError {
         let message = self.message.to_ascii_lowercase();
         match self.kind {
             SemanticErrorKind::Segmentation => {
-                if message.contains("unclosed string") {
+                if message.contains("unclosed") || message.contains("unterminated") {
                     "TC-E101"
                 } else if message.contains("nesting") || message.contains("depth") {
                     "TC-E102"

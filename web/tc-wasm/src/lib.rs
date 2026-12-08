@@ -8,7 +8,7 @@
 //! The compiler pipeline is the same five crates used by the native CLI:
 //! `tc-semantics` → `tc-typeck` → `tc-ir::verify` → `tc-ir::interp`.  The
 //! syntax crate's closed-class fallback replaces Link Grammar on wasm32, and
-//! `tc-semantics` embeds the eight `std/*.eng` modules instead of reading the
+//! `tc-semantics` embeds the ten `std/*.eng` modules instead of reading the
 //! host filesystem.
 
 use std::alloc::{Layout, alloc, alloc_zeroed, dealloc};
@@ -30,6 +30,7 @@ struct Diagnostic {
     col: u32,
     severity: &'static str,
     category: &'static str,
+    code: String,
     message: String,
 }
 
@@ -50,11 +51,24 @@ struct Evaluation {
 
 impl Evaluation {
     fn push_error(&mut self, line: u32, col: u32, category: &'static str, message: String) {
+        let code = diagnostic_code(category, &message);
+        self.push_error_code(line, col, category, code, message);
+    }
+
+    fn push_error_code(
+        &mut self,
+        line: u32,
+        col: u32,
+        category: &'static str,
+        code: &str,
+        message: String,
+    ) {
         self.diagnostics.push(Diagnostic {
             line,
             col,
             severity: "error",
             category,
+            code: code.to_string(),
             message,
         });
     }
@@ -84,6 +98,8 @@ impl Evaluation {
             push_string(&mut json, diagnostic.severity);
             json.push_str(",\"category\":");
             push_string(&mut json, diagnostic.category);
+            json.push_str(",\"code\":");
+            push_string(&mut json, &diagnostic.code);
             json.push_str(",\"message\":");
             push_string(&mut json, &diagnostic.message);
             json.push('}');
@@ -209,10 +225,11 @@ fn evaluate(source: &str, max_steps: usize) -> Evaluation {
     } = lower_project_outcome(&sources, "program");
 
     for error in &errors {
-        evaluation.push_error(
+        evaluation.push_error_code(
             error.line,
             error.col,
             error_kind(error.kind),
+            error.code(),
             error.message.clone(),
         );
     }
@@ -222,7 +239,12 @@ fn evaluate(source: &str, max_steps: usize) -> Evaluation {
     if let Some(project) = &project {
         for entry in &project.trace {
             if let IntentVerdict::Unsupported { reason } = &entry.intent {
-                evaluation.push_error(entry.line, entry.col, "UNSUPPORTED", reason.clone());
+                evaluation.push_error(
+                    entry.line,
+                    entry.col,
+                    "UNSUPPORTED",
+                    reason.clone(),
+                );
             }
         }
         evaluation.paraphrase = format_paraphrase(&project.paraphrase);
@@ -236,10 +258,11 @@ fn evaluate(source: &str, max_steps: usize) -> Evaluation {
                     Ok(()) => module = Some(lowered),
                     Err(errors) => {
                         for error in errors {
-                            evaluation.push_error(
+                            evaluation.push_error_code(
                                 1,
                                 1,
                                 "IR",
+                                "TC-E401",
                                 format!("Core-7 verification failed: {error:?}"),
                             );
                         }
@@ -273,7 +296,13 @@ fn evaluate(source: &str, max_steps: usize) -> Evaluation {
                 if let InterpError::StepLimit(limit) = error {
                     evaluation.steps = limit;
                 }
-                evaluation.push_error(1, 1, "RUNTIME", interpreter_message(&error));
+                evaluation.push_error_code(
+                    1,
+                    1,
+                    "RUNTIME",
+                    "TC-E402",
+                    interpreter_message(&error),
+                );
                 evaluation.exit_code = 1;
             }
         }
@@ -285,8 +314,8 @@ fn evaluate(source: &str, max_steps: usize) -> Evaluation {
         for diagnostic in &evaluation.diagnostics {
             let _ = writeln!(
                 report,
-                "{}:{}: {}",
-                diagnostic.line, diagnostic.col, diagnostic.message
+                "{}:{}: [{}] {}",
+                diagnostic.line, diagnostic.col, diagnostic.code, diagnostic.message
             );
         }
         if !evaluation.stderr.is_empty() {
@@ -302,6 +331,54 @@ fn evaluate(source: &str, max_steps: usize) -> Evaluation {
     evaluation.tokens = tc_lsp::highlight::highlight_text(source);
 
     evaluation
+}
+
+fn diagnostic_code(category: &str, message: &str) -> &'static str {
+    let lower = message.to_ascii_lowercase();
+    match category {
+        "SEGMENTATION" => {
+            if lower.contains("unclosed") || lower.contains("unterminated") {
+                "TC-E101"
+            } else if lower.contains("nesting") || lower.contains("depth") {
+                "TC-E102"
+            } else {
+                "TC-E103"
+            }
+        }
+        "DECLARATION" => "TC-E103",
+        "UNSUPPORTED" => {
+            if lower.contains("did you mean") {
+                "TC-E201"
+            } else if lower.contains("reserved control word") {
+                "TC-E203"
+            } else if lower.contains("empty loop body") {
+                "TC-E204"
+            } else if lower.contains("unresolved_anaphor") {
+                "TC-E202"
+            } else {
+                "TC-E205"
+            }
+        }
+        "TYPE" => type_error_code(message),
+        "IR" => "TC-E401",
+        "RUNTIME" => "TC-E402",
+        _ => "TC-E206",
+    }
+}
+
+fn type_error_code(message: &str) -> &'static str {
+    let lower = message.to_ascii_lowercase();
+    if lower.contains("has no member") {
+        "TC-E302"
+    } else if lower.contains("not found") {
+        if lower.contains("function") {
+            "TC-E303"
+        } else {
+            "TC-E301"
+        }
+    } else {
+        "TC-E304"
+    }
 }
 
 fn error_kind(kind: tc_semantics::SemanticErrorKind) -> &'static str {
@@ -483,7 +560,7 @@ fn tokens_json(tokens: &[HighlightToken]) -> String {
 
 fn fatal_json(message: &str) -> String {
     let mut evaluation = Evaluation::default();
-    evaluation.push_error(1, 1, "INPUT", message.to_string());
+    evaluation.push_error_code(1, 1, "INPUT", "TC-E103", message.to_string());
     evaluation.stderr = message.to_string();
     evaluation.to_json()
 }

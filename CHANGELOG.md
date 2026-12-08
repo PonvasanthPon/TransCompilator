@@ -7,6 +7,16 @@ human-readable version history; release tags are SemVer-compatible.
 
 ### Added
 
+- Pure-English `std/csv.eng` and `std/json.eng` with quoted CSV fields,
+  numeric column sums, typed JSON extraction, array items, fragment
+  formatting, auto-loading, and WebAssembly embedding.
+- Natural `Ask`/`Read a line` stdin prose and zero-boilerplate
+  `Write`/`Save`/`Read file` prose with `std/fs` auto-loading.
+- Structured `TC-E###` `Where`/`Why`/`Fix` diagnostics, `tc check`, and
+  `tc test` with natural `Expect`/`Check that` assertions.
+- Tag-driven `.github/workflows/release.yml` packaging a stripped Linux
+  x86_64 tarball with all ten `std/*.eng` modules, vendor assets, license,
+  and checksum.
 - Independent 50-algorithm, 700-case differential oracle in
   `scripts/run_differential_oracle.py`, with a pure-Python reference and
   exact `tc interp` + static ELF64 parity (`make diff-test`).
@@ -15,6 +25,7 @@ human-readable version history; release tags are SemVer-compatible.
   1,000/1,000 suite on push, nightly, and manual dispatch.
 - Rust 1.85.0 MSRV job and cross-document version/lexicon/test-count
   consistency tests.
+- Native suite expanded to **1,146 tests**.
 
 ### Changed
 

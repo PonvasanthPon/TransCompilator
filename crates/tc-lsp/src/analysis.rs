@@ -23,6 +23,8 @@ pub struct Diagnostic {
     pub message: String,
     /// Diagnostic source.
     pub source: String,
+    /// Stable `TC-E###` diagnostic code.
+    pub code: String,
 }
 
 /// One record or union field.
@@ -196,6 +198,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
                         "imported module `{import}` was not found next to this document or in std/"
                     ),
                     source: "tc-lsp".to_string(),
+                    code: "TC-E103".to_string(),
                 });
                 continue;
             };
@@ -220,6 +223,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
                     severity: 1,
                     message: format!("cannot read `{}`: {error}", import_path.display()),
                     source: "tc-lsp".to_string(),
+                    code: "TC-E103".to_string(),
                 }),
             }
         }
@@ -237,6 +241,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
                 severity: 1,
                 message: reason.clone(),
                 source: "tc-lsp".to_string(),
+                code: diagnostic_code(reason),
             });
         }
     }
@@ -248,6 +253,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
                 severity: 1,
                 message: error.message.clone(),
                 source: "tc-lsp".to_string(),
+                code: type_error_code(&error.message),
             }));
         }
     }
@@ -260,6 +266,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
             severity: 2,
             message: "program produced 0 executable statements (all sentences were omitted as prose/comments)".to_string(),
             source: "tc-lsp".to_string(),
+            code: "TC-E205".to_string(),
         });
     }
     diagnostics.sort_by_key(|value| (value.line, value.character, value.message.clone()));
@@ -335,6 +342,37 @@ fn from_semantic_error(error: &SemanticError) -> Diagnostic {
         severity: 1,
         message: error.message.clone(),
         source: "tc-lsp".to_string(),
+        code: error.code().to_string(),
+    }
+}
+
+fn diagnostic_code(message: &str) -> String {
+    let lower = message.to_ascii_lowercase();
+    if lower.contains("unresolved_anaphor") {
+        "TC-E202".to_string()
+    } else if lower.contains("reserved control word") {
+        "TC-E203".to_string()
+    } else if lower.contains("empty loop body") {
+        "TC-E204".to_string()
+    } else if lower.contains("did you mean") {
+        "TC-E201".to_string()
+    } else {
+        "TC-E205".to_string()
+    }
+}
+
+fn type_error_code(message: &str) -> String {
+    let lower = message.to_ascii_lowercase();
+    if lower.contains("has no member") {
+        "TC-E302".to_string()
+    } else if lower.contains("not found") {
+        if lower.contains("function") {
+            "TC-E303".to_string()
+        } else {
+            "TC-E301".to_string()
+        }
+    } else {
+        "TC-E304".to_string()
     }
 }
 

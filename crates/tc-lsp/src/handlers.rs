@@ -485,6 +485,7 @@ fn diagnostic_json(diagnostic: &Diagnostic) -> Json {
         ("range", range_json(range)),
         ("severity", Json::Number(i64::from(diagnostic.severity))),
         ("source", Json::string(&diagnostic.source)),
+        ("code", Json::string(&diagnostic.code)),
         ("message", Json::string(&diagnostic.message)),
     ])
 }

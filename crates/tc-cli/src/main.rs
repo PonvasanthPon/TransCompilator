@@ -32,6 +32,8 @@ fn main() -> ExitCode {
         Some("build") => run_build(args.collect()),
         Some("run") => run_run(args.collect()),
         Some("interp") => run_interp(args.collect()),
+        Some("check") => run_check(args.collect()),
+        Some("test") => run_test(args.collect()),
         Some("trace") => run_trace(args.collect()),
         Some("paraphrase") => run_paraphrase(args.collect()),
         Some(argument) => {
@@ -48,7 +50,7 @@ fn main() -> ExitCode {
 
 fn usage() {
     eprintln!(
-        "usage: tc <build|run|interp|trace|paraphrase> <file.eng|file.tc> [-o <out_elf>] [-I <dir>] [--cwd <dir>] [--paraphrase] [-- <args...>]\n       tc [--version|--audit|--selftest]"
+        "usage: tc <build|run|interp|check|test|trace|paraphrase> <file.eng|file.tc> [-o <out_elf>] [-I <dir>] [--cwd <dir>] [--paraphrase] [-- <args...>]\n       tc test <file.eng|dir> [--elf] [-I <dir>]\n       tc [--version|--audit|--selftest]"
     );
 }
 
@@ -267,7 +269,7 @@ fn compile_file(command: &CommandLine) -> Result<CompiledProject, String> {
 fn format_errors(errors: &[tc_semantics::SemanticError]) -> String {
     errors
         .iter()
-        .map(ToString::to_string)
+        .map(tc_semantics::SemanticError::structured)
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -304,6 +306,153 @@ fn run_build(args: Vec<String>) -> ExitCode {
             eprintln!("tc build: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn run_check(args: Vec<String>) -> ExitCode {
+    let command = match parse_command_line(args, false) {
+        Ok(command) => command,
+        Err(message) => {
+            eprintln!("tc check: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let Some(file) = command.file.as_ref() else {
+        eprintln!("tc check: missing English source file");
+        return ExitCode::from(2);
+    };
+    match compile_file(&command) {
+        Ok(_) => {
+            println!("OK: {} (verified Core-7 IR)", file.display());
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("tc check: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn collect_english_files(path: &Path, output: &mut Vec<PathBuf>) -> Result<(), String> {
+    if path.is_file() {
+        output.push(path.to_path_buf());
+        return Ok(());
+    }
+    if !path.is_dir() {
+        return Err(format!(
+            "`{}` is neither an English file nor a directory",
+            path.display()
+        ));
+    }
+    let mut entries = fs::read_dir(path)
+        .map_err(|error| format!("cannot read `{}`: {error}", path.display()))?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .collect::<Vec<_>>();
+    entries.sort();
+    for entry in entries {
+        if entry.is_dir() {
+            collect_english_files(&entry, output)?;
+        } else if entry
+            .extension()
+            .and_then(|value| value.to_str())
+            .is_some_and(|value| value.eq_ignore_ascii_case("eng"))
+        {
+            output.push(entry);
+        }
+    }
+    Ok(())
+}
+
+fn run_test(args: Vec<String>) -> ExitCode {
+    let mut path = None;
+    let mut use_elf = false;
+    let mut includes = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--elf" => {
+                use_elf = true;
+                index += 1;
+            }
+            "-I" => {
+                index += 1;
+                let Some(value) = args.get(index) else {
+                    eprintln!("tc test: -I requires a directory");
+                    return ExitCode::from(2);
+                };
+                includes.push(PathBuf::from(value));
+                index += 1;
+            }
+            value if value.starts_with('-') => {
+                eprintln!("tc test: unknown option `{value}`");
+                return ExitCode::from(2);
+            }
+            value => {
+                if path.is_some() {
+                    eprintln!("tc test: expected one file or directory");
+                    return ExitCode::from(2);
+                }
+                path = Some(PathBuf::from(value));
+                index += 1;
+            }
+        }
+    }
+    let Some(path) = path else {
+        eprintln!("tc test: missing file or directory");
+        return ExitCode::from(2);
+    };
+    let mut files = Vec::new();
+    if let Err(message) = collect_english_files(&path, &mut files) {
+        eprintln!("tc test: {message}");
+        return ExitCode::FAILURE;
+    }
+    if files.is_empty() {
+        eprintln!("tc test: no .eng files found under `{}`", path.display());
+        return ExitCode::FAILURE;
+    }
+    let Ok(executable) = env::current_exe() else {
+        eprintln!("tc test: cannot locate the tc executable");
+        return ExitCode::FAILURE;
+    };
+    let mut passed = 0;
+    let mut failed = 0;
+    for file in &files {
+        let mut command = Command::new(&executable);
+        command
+            .arg(if use_elf { "run" } else { "interp" })
+            .arg(file);
+        for include in &includes {
+            command.arg("-I").arg(include);
+        }
+        let output = command.output();
+        match output {
+            Ok(output) if output.status.success() => {
+                passed += 1;
+                println!("PASS {}", file.display());
+            }
+            Ok(output) => {
+                failed += 1;
+                println!("FAIL {}", file.display());
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                if !stderr.trim().is_empty() {
+                    for line in stderr.lines() {
+                        eprintln!("  {line}");
+                    }
+                }
+            }
+            Err(error) => {
+                failed += 1;
+                println!("FAIL {}", file.display());
+                eprintln!("  cannot execute test: {error}");
+            }
+        }
+    }
+    println!("{passed} passed, {failed} failed");
+    if failed == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
     }
 }
 
@@ -387,7 +536,7 @@ fn run_interp(args: Vec<String>) -> ExitCode {
             ExitCode::from(output.exit_code.rem_euclid(256) as u8)
         }
         Err(error) => {
-            eprintln!("tc interp: {error:?}");
+            eprintln!("tc interp: error[TC-E402]: {error:?}");
             ExitCode::FAILURE
         }
     }

@@ -294,10 +294,12 @@
       message.className = "diagnostic-message";
       message.textContent = diagnostic.message;
       body.appendChild(message);
-      if (diagnostic.category) {
+      if (diagnostic.category || diagnostic.code) {
         var category = document.createElement("span");
         category.className = "diagnostic-category";
-        category.textContent = diagnostic.category;
+        category.textContent = diagnostic.code
+          ? (diagnostic.category ? diagnostic.code + " · " + diagnostic.category : diagnostic.code)
+          : diagnostic.category;
         body.appendChild(category);
       }
       button.appendChild(location);
