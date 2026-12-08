@@ -193,6 +193,7 @@ If source's len is zero, give back.
 Append to target text source's data of length source's len.
 
 Publicly, to append a byte given target as a pointer to TcString, value as a byte, named str_append_byte.
+Call this as "append byte <value> to <target>".
 Let buffer be block of 1 byte.
 Set item 0 of buffer to value.
 Append to target text address of item 0 of buffer of length 1.
@@ -298,3 +299,29 @@ append to address of result text " " of length 1.
 Add 1 to position.
 End the loop.
 Give back result.
+
+Publicly, to read a line into dst (a pointer to TcString), named read_line_into, giving a whole number.
+Call this as "read a line into <dst>".
+Clear text dst.
+Let ch be block of 1 byte.
+Let done be false.
+Let count start at 0.
+Repeat while done is false.
+Let got be ask Linux kernel 0 with 0, address of item 0 of ch, and 1.
+If got is at most 0, set done to true.
+If done is false.
+Let code be (item 0 of ch) as a whole number.
+If code is 10, set done to true.
+If done is false and code is not 10 and code is not 13.
+Append byte code as a byte to dst.
+Add 1 to count.
+End the condition.
+End the condition.
+End the loop.
+Give back count.
+
+Publicly, to ask banner (a TcString) into dst (a pointer to TcString), named ask_line_into, giving a whole number.
+Call this as "ask <banner> and store in <dst>".
+Call this as "ask <banner> for <dst>".
+If banner's len is positive, ask Linux kernel 1 with 1, banner's data, and banner's len.
+Give back read a line into dst.

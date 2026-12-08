@@ -337,6 +337,16 @@ impl Lowerer<'_> {
                     }
                     _ => {}
                 }
+            } else if let Some(AstType::Named { name, .. }) = phrase.params.get(index) {
+                if name.eq_ignore_ascii_case("tcstring")
+                    && !matches!(
+                        self.shallow_type_opt(&value),
+                        Some(AstType::Named { ref name, .. })
+                            if name.eq_ignore_ascii_case("tcstring")
+                    )
+                {
+                    value = self.as_text_value(value, span)?;
+                }
             }
             args.push(value);
         }
@@ -1001,6 +1011,23 @@ impl Lowerer<'_> {
             ) => 1,
             (AstExpr::ConstFloat(_, None), AstType::F32 | AstType::F64) => 1,
             (AstExpr::BytesLit(_), AstType::Ptr(inner)) if **inner == AstType::U8 => 1,
+            (AstExpr::BytesLit(_), AstType::Named { name, .. })
+                if name.eq_ignore_ascii_case("tcstring") =>
+            {
+                1
+            }
+            (_, AstType::Named { name, .. })
+                if name.eq_ignore_ascii_case("tcstring")
+                    && matches!(actual, AstType::Ptr(inner) if **inner == AstType::U8) =>
+            {
+                1
+            }
+            (_, AstType::Named { name, .. })
+                if name.eq_ignore_ascii_case("tcstring")
+                    && matches!(actual, AstType::Ptr(inner) if matches!(inner.as_ref(), AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring"))) =>
+            {
+                1
+            }
             _ => 0,
         }
     }
@@ -1596,6 +1623,131 @@ impl Lowerer<'_> {
             .as_deref()
             .unwrap_or(resolved_text.as_str());
         let lower = trimmed.to_ascii_lowercase();
+        if starts_with_word(&lower, "check that") {
+            let rest = strip_leading_word(trimmed, "check that").trim();
+            if !rest.is_empty() {
+                let condition = self.lower_condition(rest, span)?;
+                let mut statements = condition.prelude;
+                statements.push(AstStmt::If {
+                    cond: AstExpr::Unary {
+                        op: tc_ir::UnOp::LogNot,
+                        val: Box::new(condition.expr),
+                    },
+                    then_body: vec![AstStmt::Expr(
+                        AstExpr::Call {
+                            module: None,
+                            name: "expect_failure".to_string(),
+                            type_args: Vec::new(),
+                            args: Vec::new(),
+                        },
+                        self.span(span),
+                    )],
+                    else_body: Vec::new(),
+                    span: self.span(span),
+                });
+                return Ok(statements);
+            }
+        }
+        if starts_with_word(&lower, "expect") {
+            let rest = strip_leading_word(trimmed, "expect").trim();
+            if let Some((left_before, right_at)) = find_top_level_phrase(rest, "to be") {
+                let left_text = left_before.trim();
+                let right_text = rest[right_at..].trim().trim_end_matches('.');
+                if !left_text.is_empty() && !right_text.is_empty() {
+                    let left = self.parse_value(left_text, span)?;
+                    let right = self.parse_value(right_text, span)?;
+                    let left_type = self.shallow_type(&left);
+                    let right_type = self.shallow_type(&right);
+                    let text_type = |ty: &AstType| match ty {
+                        AstType::Named { name, .. } => name.eq_ignore_ascii_case("tcstring"),
+                        AstType::Ptr(inner) => match inner.as_ref() {
+                            AstType::U8 => true,
+                            AstType::Named { name, .. } => name.eq_ignore_ascii_case("tcstring"),
+                            _ => false,
+                        },
+                        _ => false,
+                    };
+                    let literal_text = matches!(left, AstExpr::BytesLit(_))
+                        || matches!(right, AstExpr::BytesLit(_));
+                    let condition = if text_type(&left_type)
+                        || text_type(&right_type)
+                        || literal_text
+                    {
+                        let mut prelude = Vec::new();
+                        let left_value = self.as_text_value(left, span)?;
+                        let right_value = self.as_text_value(right, span)?;
+                        let left_ptr =
+                            if matches!(left_value, AstExpr::Var(_) | AstExpr::GlobalAddr { .. }) {
+                                self.text_pointer(left_value, span)?
+                            } else {
+                                self.materialize_string(left_value, span, &mut prelude)?
+                            };
+                        let right_ptr = if matches!(
+                            right_value,
+                            AstExpr::Var(_) | AstExpr::GlobalAddr { .. }
+                        ) {
+                            self.text_pointer(right_value, span)?
+                        } else {
+                            self.materialize_string(right_value, span, &mut prelude)?
+                        };
+                        let condition = AstExpr::Call {
+                            module: None,
+                            name: "str_eq".to_string(),
+                            type_args: Vec::new(),
+                            args: vec![left_ptr, right_ptr],
+                        };
+                        AstStmt::Block(
+                            {
+                                let mut statements = prelude;
+                                statements.push(AstStmt::If {
+                                    cond: AstExpr::Unary {
+                                        op: tc_ir::UnOp::LogNot,
+                                        val: Box::new(condition),
+                                    },
+                                    then_body: vec![AstStmt::Expr(
+                                        AstExpr::Call {
+                                            module: None,
+                                            name: "expect_failure".to_string(),
+                                            type_args: Vec::new(),
+                                            args: Vec::new(),
+                                        },
+                                        self.span(span),
+                                    )],
+                                    else_body: Vec::new(),
+                                    span: self.span(span),
+                                });
+                                statements
+                            },
+                            self.span(span),
+                        )
+                    } else {
+                        let condition = AstExpr::Binary {
+                            op: tc_ir::BinOp::Eq,
+                            lhs: Box::new(left),
+                            rhs: Box::new(right),
+                        };
+                        AstStmt::If {
+                            cond: AstExpr::Unary {
+                                op: tc_ir::UnOp::LogNot,
+                                val: Box::new(condition),
+                            },
+                            then_body: vec![AstStmt::Expr(
+                                AstExpr::Call {
+                                    module: None,
+                                    name: "expect_failure".to_string(),
+                                    type_args: Vec::new(),
+                                    args: Vec::new(),
+                                },
+                                self.span(span),
+                            )],
+                            else_body: Vec::new(),
+                            span: self.span(span),
+                        }
+                    };
+                    return Ok(vec![condition]);
+                }
+            }
+        }
         for prefix in [
             "check whether ",
             "see whether ",

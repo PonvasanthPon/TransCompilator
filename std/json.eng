@@ -1,0 +1,218 @@
+A small JSON object and array reader with basic string escapes.
+
+Use core and string.
+
+Publicly, to range first (a whole number) with last (a whole number) in source (a TcString), named json_range_text, giving TcString.
+Call this as "json range from <source> starting at <first> finishing at <last>".
+If first is less than 0, give back create an empty text.
+If last is at most first, give back create an empty text.
+Let count be (last minus first) as an unsigned number.
+Give back create text from (source's data as an unsigned number plus first as an unsigned number) as a pointer to byte of length count.
+
+Publicly, to match wanted (a TcString) in source (a TcString) starting at first (a whole number) finishing at last (a whole number), named json_key_matches, giving a truth value.
+Call this as "json key <wanted> equals in <source> from <first> to <last>".
+If last minus first is not wanted's len as a whole number, give back false.
+Let index start at 0.
+Repeat while index is less than wanted's len as a whole number.
+Let left be (item (first plus index) of source's data) as a whole number.
+Let right be (item index of wanted's data) as a whole number.
+If left is not right, give back false.
+Set index to index plus 1.
+End the loop.
+Give back true.
+
+Publicly, to position wanted (a TcString) in source (a TcString), named json_key_start, giving a whole number.
+Call this as "json key position <wanted> in <source>".
+Let length be source's len as a whole number.
+Let index start at 0.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+If code is 34.
+Let start be index plus 1.
+Let scan start at start.
+Repeat while scan is less than length.
+If (item scan of source's data) as a whole number is 34, break.
+Set scan to scan plus 1.
+End the loop.
+Let matched start at false.
+If scan is less than length, let matched be json key wanted equals in source from start to scan.
+If matched.
+Let after be scan plus 1.
+Repeat while after is less than length.
+Let gap be (item after of source's data) as a whole number.
+If gap is 32 or gap is 9 or gap is 10 or gap is 13, set after to after plus 1, otherwise break.
+End the loop.
+If after is less than length and (item after of source's data) as a whole number is 58.
+Set after to after plus 1.
+Repeat while after is less than length.
+Let gap be (item after of source's data) as a whole number.
+If gap is 32 or gap is 9 or gap is 10 or gap is 13, set after to after plus 1, otherwise break.
+End the loop.
+Give back after.
+End the condition.
+End the condition.
+Set index to scan plus 1.
+End the condition.
+If code is not 34, set index to index plus 1.
+End the loop.
+Give back -1.
+
+Publicly, to clean source (a TcString) from first (a whole number) to last (a whole number), named json_clean_item, giving TcString.
+Call this as "json slot text from <source> starting at <first> finishing at <last>".
+If first is less than 0 or last is at most first, give back create an empty text.
+Let left be first.
+Let right be last.
+Repeat while left is less than right.
+Let code be (item left of source's data) as a whole number.
+If code is 32 or code is 9 or code is 10 or code is 13, set left to left plus 1, otherwise break.
+End the loop.
+Repeat while right is more than left.
+Let code be (item (right minus 1) of source's data) as a whole number.
+If code is 32 or code is 9 or code is 10 or code is 13, set right to right minus 1, otherwise break.
+End the loop.
+If left is less than right and (item left of source's data) as a whole number is 34.
+Let cleaned be create an empty text.
+Let index start at left plus 1.
+Repeat while index is less than right.
+Let code be (item index of source's data) as a whole number.
+If code is 34, break.
+If code is 92 and index plus 1 is less than right.
+Let next be (item (index plus 1) of source's data) as a whole number.
+If next is 34 or next is 92, append byte next as a byte to cleaned, set index to index plus 2.
+If next is 110, append byte 10 to cleaned, set index to index plus 2.
+If next is 116, append byte 9 to cleaned, set index to index plus 2.
+If next is not 34 and next is not 92 and next is not 110 and next is not 116, append byte 92 to cleaned, append byte next as a byte to cleaned, set index to index plus 2.
+End the condition.
+If code is not 34 and code is not 92, append byte code as a byte to cleaned, set index to index plus 1.
+End the loop.
+Give back cleaned.
+End the condition.
+Give back json range from source starting at left finishing at right.
+
+Publicly, to text key (a TcString) in source (a TcString), named json_text, giving TcString.
+Call this as "json text <key> of <source>".
+Let start be json key position key in source.
+If start is less than 0, give back create an empty text.
+If (item start of source's data) as a whole number is not 34, give back create an empty text.
+Let length be source's len as a whole number.
+Let index start at start plus 1.
+Let cleaned be create an empty text.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+If code is 34, break.
+If code is 92 and index plus 1 is less than length.
+Let next be (item (index plus 1) of source's data) as a whole number.
+If next is 34 or next is 92, append byte next as a byte to cleaned, set index to index plus 2.
+If next is 110, append byte 10 to cleaned, set index to index plus 2.
+If next is 116, append byte 9 to cleaned, set index to index plus 2.
+If next is not 34 and next is not 92 and next is not 110 and next is not 116, append byte 92 to cleaned, append byte next as a byte to cleaned, set index to index plus 2.
+End the condition.
+If code is not 34 and code is not 92, append byte code as a byte to cleaned, set index to index plus 1.
+End the loop.
+Give back cleaned.
+
+Publicly, to number key (a TcString) in source (a TcString), named json_number, giving a whole number.
+Call this as "json number <key> of <source>".
+Let start be json key position key in source.
+If start is less than 0, give back 0.
+Let length be source's len as a whole number.
+Let index start at start.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+If code is 32 or code is 9 or code is 10 or code is 13, set index to index plus 1, otherwise break.
+End the loop.
+Let first be index.
+If index is less than length and (item index of source's data) as a whole number is 45, set index to index plus 1.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+If code is 48 or code is 49 or code is 50 or code is 51 or code is 52 or code is 53 or code is 54 or code is 55 or code is 56 or code is 57, set index to index plus 1, otherwise break.
+End the loop.
+Let number text be json range from source starting at first finishing at index.
+Let parsed be parse whole number from number text.
+If parsed's is_ok is false, give back 0.
+Give back parsed's ok_val.
+
+Publicly, to flag key (a TcString) in source (a TcString), named json_flag, giving a truth value.
+Call this as "json flag <key> of <source>".
+Call this as "json bool <key> of <source>".
+Let start be json key position key in source.
+If start is less than 0, give back false.
+Let length be source's len as a whole number.
+Let index start at start.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+If code is 32 or code is 9 or code is 10 or code is 13, set index to index plus 1, otherwise break.
+End the loop.
+If index plus 3 is less than length and (item index of source's data) as a whole number is 116 and (item (index plus 1) of source's data) as a whole number is 114 and (item (index plus 2) of source's data) as a whole number is 117 and (item (index plus 3) of source's data) as a whole number is 101, give back true.
+Give back false.
+
+Publicly, to has key (a TcString) in source (a TcString), named json_has, giving a truth value.
+Call this as "json has <key> in <source>".
+Let start be json key position key in source.
+Give back start is at least 0.
+
+Publicly, to item index (a whole number) in source (a TcString), named json_item, giving TcString.
+Call this as "json item <index> of <source>".
+Let length be source's len as a whole number.
+Let scan start at 0.
+Repeat while scan is less than length.
+If (item scan of source's data) as a whole number is 91, break.
+Set scan to scan plus 1.
+End the loop.
+If scan is at least length, give back create an empty text.
+Set scan to scan plus 1.
+Let slot start at 0.
+Let first start at scan.
+Let depth start at 0.
+Let inside quotes start at false.
+Repeat while scan is less than length.
+Let code be (item scan of source's data) as a whole number.
+Let handled start at false.
+If inside quotes.
+If code is 92, set scan to scan plus 2, set handled to true.
+If code is 34 and handled is false, set inside quotes to false, set scan to scan plus 1, set handled to true.
+If code is not 34 and code is not 92 and handled is false, set scan to scan plus 1, set handled to true.
+End the condition.
+If inside quotes is false and handled is false and code is 34, set inside quotes to true, set scan to scan plus 1, set handled to true.
+If inside quotes is false and handled is false and code is 91, set depth to depth plus 1, set scan to scan plus 1, set handled to true.
+If inside quotes is false and handled is false and code is 93 and depth is more than 0, set depth to depth minus 1, set scan to scan plus 1, set handled to true.
+If inside quotes is false and handled is false and code is 44 and depth is 0.
+If slot is index, give back json slot text from source starting at first finishing at scan.
+Set first to scan plus 1.
+Set slot to slot plus 1.
+Set scan to scan plus 1.
+Set handled to true.
+End the condition.
+If inside quotes is false and handled is false and code is 93 and depth is 0.
+If slot is index, give back json slot text from source starting at first finishing at scan.
+Break.
+End the condition.
+If handled is false, set scan to scan plus 1.
+End the loop.
+Give back create an empty text.
+
+Publicly, to text key (a TcString) as value (a TcString), named json_format_text, giving TcString.
+Call this as "format json text <key> as <value>".
+Let result be create an empty text.
+Append byte 34 to result.
+Append to address of result text key's data of length key's len.
+Append byte 34 to result.
+Append byte 58 to result.
+Append byte 32 to result.
+Append byte 34 to result.
+Append to address of result text value's data of length value's len.
+Append byte 34 to result.
+Give back result.
+
+Publicly, to number key (a TcString) as value (a whole number), named json_format_number, giving TcString.
+Call this as "format json number <key> as <value>".
+Let result be create an empty text.
+Append byte 34 to result.
+Append to address of result text key's data of length key's len.
+Append byte 34 to result.
+Append byte 58 to result.
+Append byte 32 to result.
+Let formatted be format whole number value as text.
+Append to address of result text formatted's data of length formatted's len.
+Release text address of formatted.
+Give back result.

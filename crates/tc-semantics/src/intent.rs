@@ -705,6 +705,16 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
         };
     }
     let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("expect ")
+        || lower.starts_with("check that ")
+        || (lower.starts_with("save ") && lower.contains(" to file "))
+        || (lower.starts_with("write ") && lower.contains(" to file "))
+        || lower.starts_with("read file ")
+        || lower.starts_with("read a line ")
+        || lower.starts_with("ask ")
+    {
+        return IntentVerdict::Exec;
+    }
     if (lower.starts_with("add ") && lower.contains(" to item "))
         || (lower.starts_with("add ") && lower.contains(" to element "))
         || (lower.starts_with("subtract ") && lower.contains(" from item "))

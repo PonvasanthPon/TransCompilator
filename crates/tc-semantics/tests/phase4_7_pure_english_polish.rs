@@ -818,6 +818,8 @@ fn std_files_are_pure_version2_english() {
         "fs.eng",
         "math.eng",
         "map.eng",
+        "csv.eng",
+        "json.eng",
     ];
     for module in modules {
         let path = directory.join(module);

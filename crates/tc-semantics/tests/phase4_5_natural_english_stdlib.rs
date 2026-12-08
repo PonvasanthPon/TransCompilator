@@ -571,7 +571,7 @@ fn natural_std_readability_gate() {
         .filter(|path| path.extension().and_then(|value| value.to_str()) == Some("eng"))
         .collect::<Vec<_>>();
     files.sort();
-    assert_eq!(files.len(), 8);
+    assert_eq!(files.len(), 10);
     for file in files {
         let text = std::fs::read_to_string(&file).expect("std file");
         for token in forbidden {

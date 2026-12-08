@@ -63,7 +63,7 @@ fn pattern_text(pattern: &PhrasePattern) -> String {
         .join(" ")
 }
 
-fn next_word_index(tokens: &[Token], start: usize) -> Option<usize> {
+fn next_literal_index(tokens: &[Token], start: usize, literal: &str) -> Option<usize> {
     let mut depth = 0_i32;
     for (index, token) in tokens.iter().enumerate().skip(start) {
         if token.kind == TokenKind::Symbol {
@@ -73,7 +73,7 @@ fn next_word_index(tokens: &[Token], start: usize) -> Option<usize> {
                 _ => {}
             }
         }
-        if depth == 0 && matches!(token.kind, TokenKind::Word | TokenKind::Number) {
+        if depth == 0 && token.is(literal) {
             return Some(index);
         }
     }
@@ -108,7 +108,12 @@ fn match_binding(binding: &PhraseBinding, text: &str, tokens: &[Token]) -> Optio
         match &parts[part_index] {
             PhrasePart::Word(word) => {
                 let token = tokens.get(token_index)?;
-                if !matches!(token.kind, TokenKind::Word | TokenKind::Number) || !token.is(word) {
+                let matches_literal = if word == "," {
+                    token.text == ","
+                } else {
+                    matches!(token.kind, TokenKind::Word | TokenKind::Number) && token.is(word)
+                };
+                if !matches_literal {
                     return None;
                 }
                 token_index += 1;
@@ -123,10 +128,8 @@ fn match_binding(binding: &PhraseBinding, text: &str, tokens: &[Token]) -> Optio
                 let end = if let Some(literal) = next_literal {
                     let mut search = token_index;
                     let mut found = None;
-                    while let Some(index) = next_word_index(tokens, search) {
-                        if tokens[index].is(&literal) {
-                            found = Some(index);
-                        }
+                    while let Some(index) = next_literal_index(tokens, search, &literal) {
+                        found = Some(index);
                         search = index + 1;
                     }
                     found.unwrap_or(tokens.len())

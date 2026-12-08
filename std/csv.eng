@@ -1,0 +1,153 @@
+A small comma-separated text reader with quoted-field support.
+
+Use core and string.
+
+A record CsvSpan has a start (a whole number), a finish (a whole number), and a quoted (a truth value).
+
+Publicly, to locate row (a whole number) with column (a whole number) in source (a TcString), named csv_field_span, giving CsvSpan.
+Call this as "locate a csv field at <row> with <column> in <source>".
+Let span be CsvSpan.
+Update span so its start is -1, its finish is -1, and its quoted is false.
+Let length be source's len as a whole number.
+Let current row start at 0.
+Let current column start at 0.
+Let index start at 0.
+Let field start start at 0.
+Let field finish start at -1.
+Let quoted start at false.
+Let inside quotes start at false.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+Let handled start at false.
+If inside quotes.
+If code is 34 and index plus 1 is less than length and (item (index plus 1) of source's data) as a whole number is 34, set index to index plus 2, set handled to true.
+If code is 34 and handled is false, set inside quotes to false, set field finish to index, set index to index plus 1, set handled to true.
+If code is not 34 and handled is false, set index to index plus 1, set handled to true.
+End the condition.
+If inside quotes is false and handled is false and code is 34 and index is field start.
+Set inside quotes to true.
+Set quoted to true.
+Set field start to index plus 1.
+Set index to index plus 1.
+Set handled to true.
+End the condition.
+If inside quotes is false and handled is false and code is 44.
+Set field finish to index.
+If current row is row and current column is column.
+Update span so its start is field start, its finish is field finish, and its quoted is quoted.
+Give back span.
+End the condition.
+Set current column to current column plus 1.
+Set field start to index plus 1.
+Set field finish to -1.
+Set quoted to false.
+Set index to index plus 1.
+Set handled to true.
+End the condition.
+If inside quotes is false and handled is false and code is 10.
+Set field finish to index.
+If current row is row and current column is column.
+Update span so its start is field start, its finish is field finish, and its quoted is quoted.
+Give back span.
+End the condition.
+Set current row to current row plus 1.
+Set current column to 0.
+Set field start to index plus 1.
+Set field finish to -1.
+Set quoted to false.
+Set index to index plus 1.
+Set handled to true.
+End the condition.
+If handled is false, set index to index plus 1.
+End the loop.
+If current row is row and current column is column.
+Update span so its start is field start, its finish is length, and its quoted is quoted.
+End the condition.
+Give back span.
+
+Publicly, to range first (a whole number) with last (a whole number) in source (a TcString), named csv_range_text, giving TcString.
+Call this as "make csv range from <source> starting at <first> finishing at <last>".
+If first is less than 0, give back create an empty text.
+If last is at most first, give back create an empty text.
+Let count be (last minus first) as an unsigned number.
+Give back create text from (source's data as an unsigned number plus first as an unsigned number) as a pointer to byte of length count.
+
+Publicly, to clean source (a TcString) with span (CsvSpan), named csv_clean_field, giving TcString.
+Call this as "clean a csv field from <source> with <span>".
+If span's start is less than 0, give back create an empty text.
+If span's quoted.
+Let cleaned be create an empty text.
+Let finish be span's finish.
+If finish is more than span's start and (item (finish minus 1) of source's data) as a whole number is 34.
+Set finish to finish minus 1.
+End the condition.
+Let index be span's start.
+Repeat while index is less than finish.
+Let code be (item index of source's data) as a whole number.
+If code is 34 and index plus 1 is less than span's finish and (item (index plus 1) of source's data) as a whole number is 34, append byte 34 to cleaned, set index to index plus 2.
+If code is not 34 or index plus 1 is at least span's finish or (item (index plus 1) of source's data) as a whole number is not 34, append byte (item index of source's data) to cleaned, set index to index plus 1.
+End the loop.
+Give back cleaned.
+End the condition.
+Let left be span's start.
+Let right be span's finish.
+Repeat while left is less than right.
+Let code be (item left of source's data) as a whole number.
+If code is 32 or code is 9, set left to left plus 1, otherwise break.
+End the loop.
+Repeat while right is more than left.
+Let code be (item (right minus 1) of source's data) as a whole number.
+If code is 32 or code is 9, set right to right minus 1, otherwise break.
+End the loop.
+Give back make csv range from source starting at left finishing at right.
+
+Publicly, to count source (a TcString), named csv_row_count, giving a whole number.
+Call this as "csv row count of <source>".
+Call this as "the number of rows in csv <source>".
+Call this as "count csv rows in <source>".
+Let length be source's len as a whole number.
+Let index start at 0.
+Let rows start at 0.
+Let content start at false.
+Repeat while index is less than length.
+Let code be (item index of source's data) as a whole number.
+If code is 10.
+If content, set rows to rows plus 1.
+Set content to false.
+End the condition.
+If code is 10, set index to index plus 1.
+If code is 13, set index to index plus 1.
+If code is not 10 and code is not 13 and code is not 32 and code is not 9, set content to true.
+If code is not 10 and code is not 13, set index to index plus 1.
+End the loop.
+If content, set rows to rows plus 1.
+Give back rows.
+
+Publicly, to get row (a whole number) with column (a whole number) in source (a TcString), named csv_cell, giving TcString.
+Call this as "csv cell <row>, <column> of <source>".
+Let span be locate a csv field at row with column in source.
+Give back clean a csv field from source with span.
+
+Publicly, to take row (a whole number) with column (a whole number) in source (a TcString), named csv_number, giving a whole number.
+Call this as "csv number <row>, <column> of <source>".
+Let cell be csv cell row, column of source.
+Let parsed be parse whole number from cell.
+If parsed's is_ok is false, give back 0.
+Give back parsed's ok_val.
+
+Publicly, to sum wanted (a whole number) with first (a whole number) in source (a TcString), named csv_column_sum, giving a whole number.
+Call this as "csv column <wanted> sum from row <first> of <source>".
+Call this as "csv column <wanted> total from row <first> in <source>".
+Let total start at 0.
+Let rows be csv row count of source.
+Let row start at first.
+Repeat while row is less than rows.
+Let value be csv number row, wanted of source.
+Add value to total.
+Set row to row plus 1.
+End the loop.
+Give back total.
+
+Publicly, to total wanted (a whole number) in source (a TcString), named csv_column_sum_header, giving a whole number.
+Call this as "csv column <wanted> sum of <source>".
+Give back csv column wanted total from row 1 in source.

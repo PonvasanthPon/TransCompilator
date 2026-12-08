@@ -1979,6 +1979,15 @@ impl Lowerer<'_> {
                         paraphrase,
                     });
                 }
+                if let Some(phrase) = self.match_phrase_typed(text, span)? {
+                    let expr = self.phrase_expression(&phrase, span)?;
+                    let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                    return Ok(LoweredCond {
+                        prelude: Vec::new(),
+                        expr,
+                        paraphrase,
+                    });
+                }
                 if crate::value::is_np_expression(text) {
                     if let Some((left, operator, right)) = split_condition_comparison(text) {
                         let lhs = self.parse_value(&left, span)?;

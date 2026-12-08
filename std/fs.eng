@@ -36,7 +36,7 @@ Let result be ask Linux kernel 3 with f's fd.
 Set f's fd to -1.
 Give back result.
 
-Publicly, to save s (a pointer to TcString) to file path (a pointer to TcString), named write_str_to_file, giving a whole number.
+Publicly, to store text s (a pointer to TcString) to file path (a pointer to TcString), named write_str_to_file, giving a whole number.
 Let opened be open path for writing.
 If opened's is_ok is false, give back opened's err_val.
 Let handle be File.
@@ -122,3 +122,23 @@ Publicly, to delete file path (a pointer to TcString), named delete_file, giving
 Call this as "delete file <path>".
 Call this as "remove file <path>".
 Give back ask Linux kernel 263 with -100, path's data, and 0.
+
+Publicly, to write text s (a TcString) to file path (a TcString), named write_text_file, giving a whole number.
+Call this as "write <s> to file <path>".
+Call this as "save <s> to file <path>".
+Give back store text s to file path.
+
+Publicly, to read path (a TcString), named read_file_text, giving TcString.
+Call this as "read file <path>".
+Let opened be read text from file address of path.
+If opened's is_ok is false, give back create an empty text.
+Give back opened's ok_val.
+
+Publicly, to read path (a TcString) into dst (a pointer to TcString), named read_file_into, giving a whole number.
+Call this as "read file <path> into <dst>".
+Let opened be read text from file address of path.
+If opened's is_ok is false, give back opened's err_val.
+Let loaded be TcString.
+Set loaded to opened's ok_val.
+Update dst so its data is loaded's data, its len is loaded's len, and its cap is loaded's cap.
+Give back loaded's len as a whole number.

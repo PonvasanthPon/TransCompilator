@@ -101,6 +101,122 @@ impl fmt::Display for SemanticError {
     }
 }
 
+impl SemanticError {
+    /// Stable `TC-E###` code for this diagnostic.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        let message = self.message.to_ascii_lowercase();
+        match self.kind {
+            SemanticErrorKind::Segmentation => {
+                if message.contains("unclosed string") {
+                    "TC-E101"
+                } else if message.contains("nesting") || message.contains("depth") {
+                    "TC-E102"
+                } else {
+                    "TC-E103"
+                }
+            }
+            SemanticErrorKind::Declaration => "TC-E103",
+            SemanticErrorKind::Lowering => {
+                if message.contains("unresolved_anaphor") {
+                    "TC-E202"
+                } else if message.contains("reserved control word") {
+                    "TC-E203"
+                } else if message.contains("empty loop body") {
+                    "TC-E204"
+                } else if message.contains("did you mean") {
+                    "TC-E201"
+                } else if message.contains("no core-7 lowering") || message.contains("unsupported")
+                {
+                    "TC-E205"
+                } else {
+                    "TC-E206"
+                }
+            }
+            SemanticErrorKind::Unsupported => "TC-E205",
+            SemanticErrorKind::TypeCheck => {
+                if message.contains("has no member") {
+                    "TC-E302"
+                } else if message.contains("verification failed") {
+                    "TC-E401"
+                } else if message.contains("not found") {
+                    if message.contains("function") {
+                        "TC-E303"
+                    } else {
+                        "TC-E301"
+                    }
+                } else {
+                    "TC-E304"
+                }
+            }
+        }
+    }
+
+    /// Multi-line `Where` / `Why` / `Fix` rendering used by the CLI.
+    #[must_use]
+    pub fn structured(&self) -> String {
+        let code = self.code();
+        let (why, fix) = match code {
+            "TC-E101" => (
+                "A quoted string was not closed before the end of the sentence.",
+                "Add the missing closing quote.",
+            ),
+            "TC-E102" => (
+                "The source nested blocks deeper than the front end allows.",
+                "Split the nested prose into smaller paragraphs.",
+            ),
+            "TC-E103" => (
+                "The declaration or block header is not well formed.",
+                "Rewrite the declaration using the documented Version 2 prose form.",
+            ),
+            "TC-E201" => (
+                "The verb or phrase is not in the computational lexicon.",
+                "Use the suggested spelling or a supported Core-7 prose form.",
+            ),
+            "TC-E202" => (
+                "An anaphor such as `it`, `its`, or `the result` has no visible antecedent.",
+                "Name the value explicitly or introduce it before the anaphor.",
+            ),
+            "TC-E203" => (
+                "A reserved control word was used as a user identifier.",
+                "Rename the identifier to a non-control word.",
+            ),
+            "TC-E204" => (
+                "A loop header has no body in its paragraph or indented block.",
+                "Place the loop statements directly below the header.",
+            ),
+            "TC-E205" => (
+                "The directive has a recognized verb but no Core-7 lowering.",
+                "Rephrase it as assignment, transfer, arithmetic, or a declared phrase.",
+            ),
+            "TC-E301" => (
+                "A variable or name was not found in scope.",
+                "Declare the name first or use the suggested spelling.",
+            ),
+            "TC-E302" => (
+                "A record field was not found on the value.",
+                "Use one of the available field names.",
+            ),
+            "TC-E303" => (
+                "A function or overload with these arguments was not found.",
+                "Check the function name, arity, and argument types.",
+            ),
+            "TC-E304" => (
+                "The expression or assignment has incompatible types.",
+                "Use a value with the expected type.",
+            ),
+            _ => (
+                "The program could not be lowered or verified.",
+                "Check the source location and the surrounding prose.",
+            ),
+        };
+        format!(
+            "error[{code}]: {}\n  Where: {}:{}:{}: {:?}: {}\n  Why:   {}\n  Fix:   {}",
+            self.message, self.module, self.line, self.col, self.kind, self.message, why, fix
+        )
+    }
+}
+
 impl std::error::Error for SemanticError {}
 
 /// Provenance and intent for one processed English sentence.
@@ -228,7 +344,7 @@ pub fn lower_project_outcome(sources: &[SourceFile], entry_module: &str) -> Lowe
 fn is_std_module(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "core" | "alloc" | "io" | "string" | "list" | "fs" | "map" | "math"
+        "core" | "alloc" | "io" | "string" | "list" | "fs" | "map" | "math" | "csv" | "json"
     )
 }
 
@@ -264,14 +380,14 @@ pub fn find_std_dir() -> Option<PathBuf> {
         .then(|| manifest.canonicalize().unwrap_or(manifest))
 }
 
-/// The eight standard-library modules embedded for WebAssembly builds.
+/// The ten standard-library modules embedded for WebAssembly builds.
 ///
 /// Browsers have no host filesystem, so the same sources that `find_std_dir`
 /// reads on native targets are compiled into the wasm module.  Keeping the
 /// table explicit preserves the module DAG and makes the browser build fully
 /// deterministic.
 #[cfg(target_arch = "wasm32")]
-const EMBEDDED_STD: [(&str, &str); 8] = [
+const EMBEDDED_STD: [(&str, &str); 10] = [
     ("core", include_str!("../../../std/core.eng")),
     ("alloc", include_str!("../../../std/alloc.eng")),
     ("io", include_str!("../../../std/io.eng")),
@@ -280,6 +396,8 @@ const EMBEDDED_STD: [(&str, &str); 8] = [
     ("fs", include_str!("../../../std/fs.eng")),
     ("map", include_str!("../../../std/map.eng")),
     ("math", include_str!("../../../std/math.eng")),
+    ("csv", include_str!("../../../std/csv.eng")),
+    ("json", include_str!("../../../std/json.eng")),
 ];
 
 #[cfg(target_arch = "wasm32")]
@@ -381,7 +499,11 @@ fn augmented_sources(
         || source_text.contains(" grid of zeroes")
         || source_text.contains("cell ") && source_text.contains(" of ")
         || (source_text.contains("for each ") && source_text.contains(" in "));
-    let needs_string = source_text.contains("a list of \"")
+    let needs_string = source_text.contains("read a line ")
+        || source_text.contains("ask ")
+        || source_text.contains("expect ")
+        || source_text.contains("check that ")
+        || source_text.contains("a list of \"")
         || source_text.contains("holding \"")
         || source_text.contains("list of text")
         || source_text.contains("list of strings")
@@ -416,6 +538,14 @@ fn augmented_sources(
         || source_text.contains("append ")
         || source_text.contains("slice of ")
         || source_text.contains("character ");
+    let needs_csv = source_text.contains("csv ");
+    let needs_json = source_text.contains("json ");
+    let needs_fs = source_text.contains("read file ")
+        || (source_text.contains(" to file ")
+            && (source_text.contains("write ") || source_text.contains("save ")))
+        || source_text.contains("file exists ")
+        || source_text.contains("delete file ")
+        || source_text.contains("remove file ");
     let needs_math = source_text.contains("square root of");
     let needs_map = source_text.contains("int map")
         || source_text.contains("text map")
@@ -451,6 +581,15 @@ fn augmented_sources(
     }
     if needs_map {
         wanted.push("map".to_string());
+    }
+    if needs_fs {
+        wanted.push("fs".to_string());
+    }
+    if needs_csv {
+        wanted.push("csv".to_string());
+    }
+    if needs_json {
+        wanted.push("json".to_string());
     }
     let mut queue = VecDeque::from(wanted);
     let mut seen = HashSet::new();
@@ -599,6 +738,15 @@ fn lower_project_analysis_with_mode(
         }
         if auto_modules.contains("map") {
             auto_imports.push("map");
+        }
+        if auto_modules.contains("fs") {
+            auto_imports.push("fs");
+        }
+        if auto_modules.contains("csv") {
+            auto_imports.push("csv");
+        }
+        if auto_modules.contains("json") {
+            auto_imports.push("json");
         }
         for job in &mut jobs {
             if is_std_module(&job.module.name) {

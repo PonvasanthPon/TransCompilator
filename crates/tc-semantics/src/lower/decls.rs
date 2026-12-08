@@ -612,7 +612,14 @@ pub(super) fn parse_phrase_pattern(
         )
     })?;
     let mut parts = Vec::new();
-    for word in pattern_text.split_whitespace() {
+    for raw_word in pattern_text.split_whitespace() {
+        if raw_word == "," {
+            parts.push(PhrasePart::Word(",".to_string()));
+            continue;
+        }
+        let (word, trailing_comma) = raw_word
+            .strip_suffix(',')
+            .map_or((raw_word, false), |stripped| (stripped, true));
         if let Some(param) = word
             .strip_prefix('<')
             .and_then(|value| value.strip_suffix('>'))
@@ -629,6 +636,9 @@ pub(super) fn parse_phrase_pattern(
             parts.push(PhrasePart::Param(param));
         } else {
             parts.push(PhrasePart::Word(lower_name(word)));
+        }
+        if trailing_comma {
+            parts.push(PhrasePart::Word(",".to_string()));
         }
     }
     if parts.is_empty() {
