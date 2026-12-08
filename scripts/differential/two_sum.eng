@@ -1,0 +1,5 @@
+The numbers is {{numbers}}. The target is {{target}}. The foundfirst is -1. The foundsecond is -1.
+For every first from 0 to the last position of numbers.
+For every second from one more than first to the last position of numbers, if foundfirst is -1 and item first of numbers plus item second of numbers is target, set foundfirst to first, set foundsecond to second.
+
+If foundfirst is not -1, display foundfirst, display foundsecond.

@@ -1,0 +1,14 @@
+The numbers is {{numbers}}. The total is 0. The possible is 0.
+For each value in numbers.
+Add value to total.
+
+If total modulo 2 is 0.
+The target is total divided by 2. The reachable is a list of target plus 1 zeros. Set item 0 of reachable to 1.
+For each number in numbers.
+For every step from 0 to target.
+The value is target minus step.
+If number is at most value and item (value minus number) of reachable is 1.
+Set item value of reachable to 1.
+If value is target, set possible to 1.
+
+If possible is 1, show true, otherwise show false.

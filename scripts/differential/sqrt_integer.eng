@@ -1,0 +1,5 @@
+The value is {{value}}. The answer is 0.
+Repeat while (answer plus 1) times (answer plus 1) is at most value.
+Add 1 to answer.
+
+Show answer.

@@ -1,0 +1,3 @@
+The nodes is {{nodes}}. The last is the last position of nodes.
+For every step from 0 to last.
+The spot is last minus step. Show item spot of nodes.

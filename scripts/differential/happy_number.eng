@@ -1,0 +1,10 @@
+Keep a shared value of {{value}}. Keep a shared total of 0. Keep a shared steps of 0.
+To square from number (a whole number).
+Set total to 0.
+Repeat while number is more than 0.
+The digit is number modulo 10. Add digit times digit to total. Set number to number divided by 10.
+
+Repeat while value is not 1 and steps is less than 100.
+Square from value. Set value to total. Add 1 to steps.
+
+If value is 1, show true, otherwise show false.

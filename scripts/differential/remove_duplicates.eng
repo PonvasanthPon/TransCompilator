@@ -1,0 +1,4 @@
+The numbers is {{numbers}}. The unique is an empty list of whole numbers.
+For each number in numbers, if unique does not contain the number, Place number into unique.
+
+Show the number of items in unique. For each number in unique, show number.

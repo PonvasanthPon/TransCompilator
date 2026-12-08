@@ -1,0 +1,4 @@
+The numbers is {{numbers}}. The kept is an empty list of whole numbers.
+For each value in numbers, if value is not {{value}}, Place value into kept.
+
+Show the number of items in kept. For each value in kept, show value.

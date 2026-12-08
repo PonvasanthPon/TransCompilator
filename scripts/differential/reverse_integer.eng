@@ -1,0 +1,7 @@
+The value is {{value}}. The sign is 1. The magnitude is value.
+If magnitude is less than 0, set sign to -1, set magnitude to 0 minus magnitude.
+The reversed is 0.
+Repeat while magnitude is more than 0.
+Set digit to magnitude modulo 10. Set reversed to reversed times 10 plus digit. Set magnitude to magnitude divided by 10.
+
+Show reversed times sign.

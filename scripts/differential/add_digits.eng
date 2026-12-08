@@ -1,0 +1,10 @@
+Keep a shared value of {{value}}. Keep a shared total of 0.
+To compress from number (a whole number).
+Set total to 0.
+Repeat while number is more than 0.
+Increase total by number modulo 10. Set number to number divided by 10.
+
+Repeat while value is at least 10.
+Compress from value. Set value to total.
+
+Show value.

@@ -1,0 +1,5 @@
+The word is {{word}}. The last is the last position of word. The result is empty text.
+For every step from 0 to last.
+The position is last minus step. Place character position of word into result.
+
+Show result.

@@ -1,0 +1,5 @@
+The numbers is {{numbers}}. The target is {{target}}. The count is the number of items in numbers. The foundposition is -1.
+For every position from 0 to the last position of numbers.
+If item position of numbers is target or item position of numbers is more than target, set foundposition to position, report foundposition, then stop.
+
+If foundposition is -1, report count.

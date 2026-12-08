@@ -1,0 +1,5 @@
+The word is {{word}}. The left is 0. The right is the last position of word. The valid is 1.
+Repeat while left is less than right.
+If character left of word is not character right of word, set valid to 0. Add 1 to left. Subtract 1 from right.
+
+If valid is 1, show true, otherwise show false.

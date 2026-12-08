@@ -1,0 +1,10 @@
+The coins is {{coins}}. The amount is {{amount}}. The impossible is amount plus 1. The dp is an empty list of whole numbers.
+For every spot from 0 to amount.
+Place impossible into dp.
+
+Set item 0 of dp to 0.
+For every value from 1 to amount.
+For each coin in coins.
+If coin is at most value and item (value minus coin) of dp plus 1 is less than item value of dp, set item value of dp to item (value minus coin) of dp plus 1.
+
+If item amount of dp is impossible, show -1, otherwise show item amount of dp.

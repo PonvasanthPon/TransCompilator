@@ -1,0 +1,5 @@
+The digits is {{digits}}. The position is the last position of digits. The carry is 1.
+Repeat while position is at least 0 and carry is 1.
+The sum is item position of digits plus carry. Set item position of digits to sum modulo 10. Set carry to sum divided by 10. Set position to one less than position.
+
+The answer is an empty list of whole numbers. If carry is 1, Place 1 into answer. For each digit in digits, Place digit into answer. For each digit in answer, show digit.

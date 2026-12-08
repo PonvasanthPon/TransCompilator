@@ -1,0 +1,5 @@
+The numbers is {{numbers}}. The evens is an empty list of whole numbers. The odds is an empty list of whole numbers.
+For each value in numbers.
+If value modulo 2 is 0, Place value into evens. If value modulo 2 is not 0, Place value into odds.
+
+For each value in evens, show value. For each value in odds, show value.

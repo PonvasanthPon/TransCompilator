@@ -1,0 +1,5 @@
+The numbers is {{numbers}}. The answer is 0.
+For each value in numbers.
+Set answer to exclusive or of answer and value.
+
+Show answer.

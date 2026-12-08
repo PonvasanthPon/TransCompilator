@@ -1,0 +1,1 @@
+The first is {{first}}. The second is {{second}}. The left is sort characters of first. The right is sort characters of second. If left is right, show true, otherwise show false.

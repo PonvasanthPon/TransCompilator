@@ -1,0 +1,13 @@
+Keep a shared numbers as an empty list of whole numbers.
+{{numbersload}}
+The last is the last position of numbers. Keep a shared best of 0.
+To choose from start (a whole number) with finish (a whole number).
+Set best to start.
+For every which from start to finish.
+If item which of numbers is less than item best of numbers, set best to which.
+
+For every place from 0 to last minus 1.
+Choose from place with last.
+The saved is item place of numbers. Set item place of numbers to item best of numbers. Set item best of numbers to saved.
+
+For each value in numbers, show value.

@@ -1,0 +1,9 @@
+The size is {{size}}. The edges is {{edges}}. The counts is a list of size zeros.
+For every spot from 0 to the last position of edges.
+Increase item (item spot of edges) of counts by 1.
+
+The center is -1.
+For every node from 0 to size minus 1.
+If item node of counts is size minus 1, set center to node.
+
+Show center.

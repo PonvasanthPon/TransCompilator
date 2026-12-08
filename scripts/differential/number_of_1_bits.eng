@@ -1,0 +1,5 @@
+The value is {{value}}. The count is 0.
+Repeat while value is more than 0.
+Add value modulo 2 to count. Set value to value divided by 2.
+
+Show count.

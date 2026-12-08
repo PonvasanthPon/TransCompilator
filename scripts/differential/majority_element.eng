@@ -1,0 +1,5 @@
+The numbers is {{numbers}}. The candidate is item 0 of numbers. The score is 0.
+For each value in numbers.
+If score is 0, set candidate to value. If value is candidate, add 1 to score. If value is not candidate, subtract 1 from score.
+
+Show candidate.

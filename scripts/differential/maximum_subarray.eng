@@ -1,0 +1,5 @@
+The numbers is {{numbers}}. The best is item 0 of numbers. The current is 0.
+For every position from 0 to the last position of numbers.
+Set current to the larger of current plus item position of numbers and item position of numbers. Set best to the larger of best and current.
+
+Show best.

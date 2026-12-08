@@ -1,0 +1,9 @@
+The numbers is {{numbers}}. The whole is 0.
+For each value in numbers.
+Add value to whole.
+
+The left is 0. The answer is -1.
+For every spot from 0 to the last position of numbers.
+The rest is whole minus left minus item spot of numbers. If left is rest and answer is -1, set answer to spot. Increase left by item spot of numbers.
+
+Show answer.

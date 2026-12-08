@@ -1,0 +1,7 @@
+The rows is {{rows}}. The cols is {{cols}}. The grid is a rows by cols grid of zeros. Set cell 0, 0 of grid to 1.
+For every row from 0 to rows minus 1.
+For every col from 0 to cols minus 1.
+If row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.
+If col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.
+
+The lastrow is rows minus 1. The lastcol is cols minus 1. Show cell lastrow, lastcol of grid.

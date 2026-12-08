@@ -1,0 +1,2 @@
+The first is {{first}}. The second is {{second}}. The combined is an empty list of whole numbers.
+For each number in first, Place number into combined. For each number in second, Place number into combined. Sort combined. For each number in combined, show number.

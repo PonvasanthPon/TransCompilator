@@ -1,0 +1,20 @@
+The size is {{size}}. The edges is {{edges}}. The cells is size times size. Keep a shared links as an empty list of whole numbers. Keep a shared seen as an empty list of whole numbers. Keep a shared queue as an empty list of whole numbers. Keep a shared count of 1.
+For every spot from 0 to cells minus 1.
+Place 0 into links.
+
+For every spot from 0 to size minus 1.
+Place 0 into seen. Place 0 into queue.
+
+For every spot from 0 to the last position of edges.
+If spot modulo 2 is 0.
+The first is item spot of edges. The second is item (spot plus 1) of edges. Set item (first times size plus second) of links to 1. Set item (second times size plus first) of links to 1.
+
+Set item 0 of queue to {{source}}. Set item {{source}} of seen to 1. The head is 0.
+To spread from node (a whole number) with width (a whole number).
+For every neighbor from 0 to width minus 1.
+If item (node times width plus neighbor) of links is 1 and item neighbor of seen is 0, set item neighbor of seen to 1, set item count of queue to neighbor, add 1 to count.
+
+Repeat while head is less than count.
+The node is item head of queue. Add 1 to head. Spread from node with size.
+
+If item {{destination}} of seen is 1, show true, otherwise show false.
