@@ -25,7 +25,7 @@
     "area": "EDITOR",
     "probe": "crates/tc-editor/src/runner.rs::run_elf_with_parity",
     "behavior": "INTERPRETER FAILED result",
-    "summary": "The editor parity runner has a 10,000,000-step reference-interpreter budget; the CLI uses 50,000,000. Programs exceeding it return a structured result, not a panic."
+    "summary": "At Phase 5 the editor parity runner had a 10,000,000-step reference-interpreter budget and the CLI used 50,000,000. The current tree uses 50,000,000 for both; the browser WebAssembly bridge uses 2,000,000. Programs exceeding a budget return a structured result, not a panic."
   },
   {
     "id": "LIM-P5-005",

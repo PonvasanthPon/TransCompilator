@@ -744,6 +744,24 @@ a:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.diagnostic-code {
+  margin-left: 8px;
+  padding: 1px 5px;
+  border: 1px solid var(--c-red);
+  border-radius: 2px;
+  color: var(--c-red);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.diagnostic.warning .diagnostic-code {
+  border-color: var(--c-yellow);
+  color: var(--c-black);
+  background: var(--warning-hover);
+}
+
 .diagnostic-category {
   margin-left: 8px;
   color: var(--muted);

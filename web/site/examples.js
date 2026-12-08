@@ -172,6 +172,23 @@ window.TC_EXAMPLES = [
     ].join("\n")
   },
   {
+    id: "data-formats",
+    group: "Data & Formats",
+    title: "CSV & JSON Without Boilerplate",
+    summary: "Quoted CSV cells, a column sum, typed JSON fields, arrays, and fragment formatting.",
+    code: [
+      "Say csv row count of \"name,city\\nAda,\\\"Chennai, IN\\\"\\n\".",
+      "Say csv cell 1, 1 of \"name,city\\nAda,\\\"Chennai, IN\\\"\\n\".",
+      "Say csv column 1 sum of \"name,score\\nAda,10\\nBob,20\\n\".",
+      "Say json text \"name\" of \"{\\\"name\\\": \\\"Ada\\\"}\".",
+      "Say json number \"age\" of \"{\\\"age\\\": -42}\".",
+      "If json flag \"active\" of \"{\\\"active\\\": true}\", say \"active\".",
+      "Say json item 1 of \"[\\\"a\\\", \\\"b\\\"]\".",
+      "Say format json number \"age\" as 42.",
+      ""
+    ].join("\n")
+  },
+  {
     id: "records",
     group: "Records, Functions & Anaphora",
     title: "Records & ACE its Anaphora",

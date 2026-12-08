@@ -150,3 +150,50 @@ fn readme_manifest_and_report_test_counts_agree() {
         "native test count dropped below the 0.2.0 baseline: {readme_count}"
     );
 }
+
+#[test]
+fn execution_budget_docs_match_runtime_defaults() {
+    let limits = read("docs/CONVERGENCE_LIMITS.md");
+    let readme = read("README.md");
+    for text in [&limits, &readme] {
+        assert!(text.contains("50,000,000"), "missing native budget");
+        assert!(text.contains("2,000,000"), "missing wasm budget");
+    }
+    assert!(
+        read("crates/tc-editor/src/runner.rs").contains("50_000_000"),
+        "editor runner does not use the documented native budget"
+    );
+    assert!(
+        read("web/tc-wasm/src/lib.rs").contains("2_000_000"),
+        "wasm bridge does not use the documented browser budget"
+    );
+}
+
+#[test]
+fn non_ffi_crates_forbid_unsafe_code() {
+    for path in [
+        "crates/tc-ir/src/lib.rs",
+        "crates/tc-codegen-x86/src/lib.rs",
+        "crates/tc-typeck/src/lib.rs",
+        "crates/tc-lexicon/src/lib.rs",
+        "crates/tc-semantics/src/lib.rs",
+        "crates/tc-cli/src/main.rs",
+        "crates/tc-lsp/src/lib.rs",
+        "crates/tc-lsp/src/main.rs",
+    ] {
+        assert!(
+            read(path).contains("#![forbid(unsafe_code)]"),
+            "{path} does not forbid unsafe code"
+        );
+    }
+    for path in [
+        "crates/tc-syntax/src/lib.rs",
+        "crates/tc-editor/src/lib.rs",
+        "crates/tc-editor/src/main.rs",
+    ] {
+        assert!(
+            read(path).contains("#![deny(unsafe_op_in_unsafe_fn)]"),
+            "{path} does not deny unsafe operations in unsafe functions"
+        );
+    }
+}

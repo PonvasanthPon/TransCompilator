@@ -10,9 +10,23 @@ canonical license text for each asset governs its use.
 - **License:** LGPL-2.1-or-later
 - **License text:** `vendor/link-grammar/LICENSE`
 - **Upstream:** <https://github.com/opencog/link-grammar>
-- **Use:** unmodified vendored parser library linked dynamically by the Rust
-  compiler front end; it is not linked into the static zero-libc output
-  binaries.
+- **Use:** unmodified vendored parser library dynamically linked as the shared
+  library `liblink-grammar.so.5` by the Rust compiler front end (`tc`,
+  `tc-lsp`, `r1-editor`, and the test binaries). It is **not** statically
+  linked into those proprietary binaries, and it is **not** linked into the
+  generated static zero-libc ELF64 programs.
+- **Relinking:** the shared library is
+  `vendor/link-grammar/lib/liblink-grammar.so.5.13.2`. End users may replace
+  or relink it with any compatible LGPL-2.1-or-later build that exposes the
+  same `liblink-grammar.so.5` soname and ABI; no rebuild of the proprietary
+  compiler binaries is required.
+- **Build wiring:** `crates/tc-syntax/build.rs` resolves the library from
+  `CARGO_MANIFEST_DIR`, emits `-L native=vendor/link-grammar/lib` and
+  `-l dylib=link-grammar`, and embeds `$ORIGIN`-relative run paths for the
+  Cargo target layouts and for the packaged `bin/<tool>` layout. The release
+  workflow copies the complete `vendor/link-grammar/` tree next to `bin/` in
+  the tarball, so `bin/tc` resolves `../vendor/link-grammar/lib` at runtime
+  without `LD_LIBRARY_PATH`.
 
 ## Open English WordNet (OEWN) 2025
 

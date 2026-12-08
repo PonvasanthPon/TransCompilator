@@ -155,6 +155,11 @@ Every `unsafe` block must have a nearby `// SAFETY:` comment explaining:
 Do not add new `unsafe` code outside these boundaries. If a platform requires
 it, document the exception in this file and add a focused test.
 
+The seven non-FFI crates (`tc-ir`, `tc-codegen-x86`, `tc-typeck`,
+`tc-lexicon`, `tc-semantics`, `tc-cli`, `tc-lsp`) carry
+`#![forbid(unsafe_code)]`. `tc-syntax` and `tc-editor` carry
+`#![deny(unsafe_op_in_unsafe_fn)]`; do not remove either guard.
+
 ---
 
 ## 5. Error Handling and Code Quality

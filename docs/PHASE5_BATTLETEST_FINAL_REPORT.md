@@ -72,7 +72,7 @@ Every executable seed asserts exact ELF64 == reference-interpreter parity on std
 
 ## Genuine remaining limits
 
-See `LIMITS_P5.md` / `LIMITS_P5.json`. The catalog contains five clean-failure or documented-contract boundaries, including flat `For every` bodies, nested phrase arguments, very long fixed sentences, the editor parity runner's 10M-step budget, and StrMap's caller-owned key lifetime.
+See `LIMITS_P5.md` / `LIMITS_P5.json`. The catalog contains five clean-failure or documented-contract boundaries, including flat `For every` bodies, nested phrase arguments, very long fixed sentences, the Phase 5 editor parity runner's 10M-step budget (50M in the current tree), and StrMap's caller-owned key lifetime.
 
 ## Readiness verdict
 

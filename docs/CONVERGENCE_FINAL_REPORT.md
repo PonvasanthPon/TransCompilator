@@ -109,7 +109,7 @@ reproducible, clean-failure probes:
 1. Flat `For every` without an inline/indented body → located Lowering error.
 2. A phrase expression nested directly as another phrase argument → clean field/Unsupported error; bind with `Let`.
 3. Very long fixed sentences → deterministic prose/Unsupported verdict, never a Link Grammar crash.
-4. The editor parity runner's 10,000,000-step interpreter budget.
+4. The editor parity runner's 10,000,000-step interpreter budget at the time of this campaign; the current runner and CLI use 50,000,000 steps, and browser WebAssembly uses 2,000,000.
 5. `StrMap` keys are caller-owned and must outlive the map; maps grow past 256 entries.
 6. A bare identifier that is also an open-class VerbNet verb can be read as a verb inside an arithmetic expression; it fails loudly. Use `Let` or an unambiguous name.
 7. Parenthesized expression nesting is capped at 32 groups; 33+ returns a located depth error before stack exhaustion.

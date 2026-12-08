@@ -117,7 +117,7 @@ writer's language and the project becomes a complete public artifact.
   tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,146** native tests; zero external crates.
+  Link Grammar crash guards; **1,154** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -360,7 +360,7 @@ The project separates three different claims instead of conflating them:
 |---|---|
 | **1,000 single-fixture MBT programs** | Every solved LeetCode program (`#0001-#1379`) passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,146 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,154 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies
@@ -376,6 +376,33 @@ with permanent regressions. Hardening includes 10,000-input adversarial fuzz
 sweeps across native, LSP, and WASM, checked text/list bounds, UTF-8-safe
 tokenization and LSP positions, and Link Grammar crash guards.
 
+## Execution model and parity
+
+`tc interp` executes verified Core-7 in-process. File effects are confined to
+a path-jailed working directory (relative paths only, with `..` traversal
+clamped at the root) and execution stops at the default **50,000,000-step**
+interpreter budget. The WebAssembly bridge uses a **2,000,000-step** budget.
+
+Native ELF64 output is a real Linux x86_64 process executing machine code. The
+editor launches it with a cleared environment inside a freshly created `0700`
+private temporary directory and enforces a 5-second wall-clock timeout. This
+is process hygiene and clean-environment isolation, not a kernel sandbox or a
+seccomp container; a compiled program may issue any raw syscall present in its
+Core-7 source.
+
+`tc-editor` parity compares exit code, stdout, and stderr. The `tc-cli` parity
+and differential suites additionally compare created-file bytes. Both compare
+the same verified Core-7 IR, so they verify backend equivalence rather than
+supply an OS security boundary.
+
+Editor presets (`F2`) use the strict Core/Type-level English dialect: typed
+declarations, explicit `Put`/`Let`/`Set`/`Transfer`, indented function bodies,
+and direct `Return`. The WebAssembly examples and the 1,000 LeetCode MBT
+programs instead use unindented writer prose (`Start with ...`, `Print ...`,
+`For each ...`). Both styles lower through the same Core-7 pipeline and pass
+exact interpreter/ELF64 parity; they differ in surface syntax, not backend
+semantics.
+
 ## Hard properties
 
 - **100% Rust `std`-only workspace** -- all nine local `tc-*` crates have zero
@@ -383,8 +410,11 @@ tokenization and LSP positions, and Link Grammar crash guards.
 - **Zero ML** -- no models, embeddings, neural runtimes, or statistical weight
   files.
 - **Zero network** -- builds and tests run fully offline.
-- **Static zero-libc target** -- final binaries are ELF64 x86_64 with raw Linux
-  syscalls and no `libc` or dynamic loader.
+- **Static zero-libc generated target** -- every compiled `.eng` program is an
+  ELF64 x86_64 executable with raw Linux syscalls, no `libc`, no `PT_INTERP`,
+  and no `PT_DYNAMIC`. The host tools `tc`, `tc-lsp`, and `r1-editor` are
+  ordinary dynamic Linux executables because they load the LGPL Link Grammar
+  shared library; see `THIRD_PARTY_NOTICES.md`.
 - **No new Core-7 opcodes for convenience features** -- grids, strings, lists,
   maps, and I/O live in typed lowering or `std/*.eng`, not in the IR.
 
@@ -451,9 +481,10 @@ WordNet/VerbNet `Emit` concept (`Print`, `Show`, `Display`, `Output`, `Say`,
   `tc_r1 0.2.0-alpha-preview`; `tc --audit` reports exact lexicon counts;
   `tc --selftest` runs the full verify/interpret/compile/execute self-check.
 - **`r1-editor`** -- native `std`-only terminal editor with in-process
-  diagnostics, Core-7 trace, paraphrase echo, presets, and native-ELF
-  parity runs. It uses raw `termios` and restores the terminal through RAII
-  and a panic hook.
+  diagnostics, Core-7 trace, paraphrase echo, eight strict-dialect presets
+  (`F2`), and native-ELF parity runs in a private `0700` temporary directory.
+  Parity compares exit code, stdout, and stderr. It uses raw `termios` and
+  restores the terminal through RAII and a panic hook.
 - **`tc-lsp`** -- `std`-only JSON-RPC language server with live diagnostics,
   hover provenance, completion, go-to-definition, document symbols, and
   compiler-emitted semantic tokens for novel-style typography.
@@ -480,11 +511,12 @@ make clean       # cargo clean (native and wasm workspaces)
 
 The GitHub Actions CI runs formatting, clippy with warnings denied, an offline
 workspace build, the full native suite, the zero-dependency audit, compiler
-audit/selftest, a reproducible static ELF64 check, and a Rust 1.85 MSRV job.
-A separate MBT workflow runs the differential oracle plus a stratified 50/1,000
-sample on every push and pull request, and the complete 1,000/1,000 suite on
-push to `main`, nightly, and on demand. The pages workflow builds the wasm32
-playground and deploys `web/site` to GitHub Pages.
+audit/selftest, a reproducible static ELF64 check with **0 `PT_INTERP`** and
+**0 `PT_DYNAMIC`**, and a Rust 1.85 MSRV job. Cargo and target caches are
+restored per job. A separate MBT workflow runs the differential oracle plus a
+stratified 50/1,000 sample on every push and pull request, and the complete
+1,000/1,000 suite on push to `main`, nightly, and on demand. The pages
+workflow builds the wasm32 playground and deploys `web/site` to GitHub Pages.
 
 ## Documentation
 

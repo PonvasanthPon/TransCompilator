@@ -31,9 +31,11 @@ fn main() {
     );
 
     // `target/debug/tc` needs two levels; `target/debug/deps/<test>` needs
-    // three; build-script output directories can sit deeper still.  Emitting
-    // every common depth keeps the binaries runnable without LD_LIBRARY_PATH.
-    for depth in 2..=6 {
+    // three; build-script output directories can sit deeper still.  Depth one
+    // also covers the packaged `bin/<tool>` layout where `vendor/` is a
+    // sibling of `bin/`, so release tarballs resolve the shared library
+    // without `LD_LIBRARY_PATH`.
+    for depth in 1..=6 {
         let origin = "../".repeat(depth);
         println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/{origin}vendor/link-grammar/lib");
     }

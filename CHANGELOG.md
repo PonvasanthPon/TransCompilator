@@ -25,7 +25,15 @@ human-readable version history; release tags are SemVer-compatible.
   1,000/1,000 suite on push, nightly, and manual dispatch.
 - Rust 1.85.0 MSRV job and cross-document version/lexicon/test-count
   consistency tests.
-- Native suite expanded to **1,146 tests**.
+- Pure-Rust ELF64 header verification in `tc-editor`, private `0700` per-run
+  directories with RAII cleanup, bounded child stdout/stderr capture, and
+  non-blocking stdin writes.
+- `#![forbid(unsafe_code)]` across the seven non-FFI crates, with the Link
+  Grammar and terminal-ioctl boundaries remaining explicitly documented.
+- CSV/JSON playground preset and a dedicated structured `TC-E###` code badge;
+  Service Worker cache bumped to `tc-playground-v10`.
+- Cargo target caching and explicit `PT_INTERP`/`PT_DYNAMIC` checks in CI.
+- Native suite expanded to **1,154 tests**.
 
 ### Changed
 
@@ -35,11 +43,24 @@ human-readable version history; release tags are SemVer-compatible.
   and `CONTRIBUTING.md`.
 - Tightened `README.md` to ~500 lines while preserving the eight verified
   novel-prose samples and the unrestricted-English target.
+- Documented the execution model honestly: `tc interp` uses a path-jailed
+  working directory and a 50,000,000-step budget, native ELF64 runs in a
+  clean-environment `0700` temp directory, browser WebAssembly uses
+  2,000,000 steps, and editor parity compares exit status/stdout/stderr while
+  CLI parity also compares created-file bytes.
+- Clarified LGPL-2.1+ relinking: Link Grammar is a replaceable shared library
+  in the host tools and is not linked into generated static zero-libc ELFs.
 
 ### Fixed
 
 - Restored Rust 1.85 compatibility by rewriting post-1.85 let-chain
   expressions as nested conditions.
+- The editor runner no longer blocks before its timeout when a child ignores
+  large stdin, and infinite output is capped at 1 MiB per stream with a clear
+  truncation marker.
+- Build, timeout, execution, and panic paths now remove private per-run temp
+  directories through RAII instead of leaking predictable `/tmp` files.
+- ELF64 static checks no longer depend on locale-sensitive `readelf` text.
 
 ## [0.2.0-alpha-preview] — 2026-11-30
 
@@ -136,9 +157,9 @@ First public preview of the `tc_r1` compiler and toolchain.
   hover, completion, definition, document symbols, and semantic tokens.
 - **Zed integration** with an offline zero-AI dev extension, `Liberation Serif`
   novel typography, semantic-token highlighting, and five `tc:` tasks.
-- **Verification suite**: 1,054 tests covering CLI, semantics, stdlib, LSP,
-  editor, orthogonality, human-English battle tests, interpreter/ELF64 parity,
-  and pure-English gates.
+- **Verification suite**: 1,054 tests at that release, covering CLI, semantics,
+  stdlib, LSP, editor, orthogonality, human-English battle tests,
+  interpreter/ELF64 parity, and pure-English gates.
 - **Project documents**: `AGENTS.md`, `SKILL.md`, `MANIFEST.md`,
   `CONTRIBUTING.md`, and this changelog.
 

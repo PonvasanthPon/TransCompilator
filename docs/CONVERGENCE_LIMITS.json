@@ -23,7 +23,7 @@
   {
     "id": "LIM-CONV-004",
     "area": "EDITOR",
-    "summary": "The editor parity runner has a 10,000,000-step reference-interpreter budget; oversize runs return a structured failure, not a panic.",
+    "summary": "The editor parity runner and CLI use a 50,000,000-step reference-interpreter budget; the browser WebAssembly bridge uses 2,000,000. Oversize runs return a structured failure, not a panic.",
     "probe": "crates/tc-editor/src/runner.rs::run_elf_with_parity",
     "behavior": "INTERPRETER FAILED result"
   },

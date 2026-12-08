@@ -12,7 +12,9 @@ fn main() {
     let vendor = manifest.join("../../vendor/link-grammar");
     let lib = vendor.join("lib");
     println!("cargo:rerun-if-changed={}", lib.display());
-    for depth in 2..=6 {
+    // Depth one covers the packaged `bin/<tool>` layout where `vendor/` is a
+    // sibling of `bin/`; deeper entries cover Cargo's target and test layouts.
+    for depth in 1..=6 {
         let origin = "../".repeat(depth);
         println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/{origin}vendor/link-grammar/lib");
     }

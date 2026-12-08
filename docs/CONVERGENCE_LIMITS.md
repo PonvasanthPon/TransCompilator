@@ -49,11 +49,13 @@ Give back 0.
 
 Observed: clean Unsupported diagnostic.
 
-## LIM-CONV-004 — Editor interpreter budget
+## LIM-CONV-004 — Interpreter step budgets
 
-The editor parity runner uses a 10,000,000-step reference-interpreter budget.
-Programs exceeding it return a structured `INTERPRETER FAILED` result rather
-than a panic. Probe: `crates/tc-editor/src/runner.rs::run_elf_with_parity`.
+The editor parity runner and the native CLI use the same 50,000,000-step
+reference-interpreter budget. The browser WebAssembly bridge uses a
+2,000,000-step budget. Programs exceeding a budget return a structured
+`INTERPRETER FAILED` or step-limit result rather than a panic. Probe:
+`crates/tc-editor/src/runner.rs::run_elf_with_parity`.
 
 ## LIM-CONV-005 — Caller-owned `StrMap` keys
 
@@ -76,7 +78,15 @@ Say total.
 Give back 0.
 ```
 
-Observed: clean Unsupported computational-verb diagnostic.
+Observed: clean `TC-E205` Unsupported computational-verb diagnostic naming
+`seat`. The first three sentences classify cleanly as assignments, but
+lowering stops at line 4; this is a known surface ambiguity, not a silent
+miscompile.
+
+Workarounds: declare the arithmetic with `Let total be seats times price.` or
+`Put seats times price in total.` Both produce `215` with the values above.
+Choosing an identifier that is not an open-class VerbNet verb also avoids the
+collision.
 
 ## LIM-CONV-007 — Expression nesting cap
 
