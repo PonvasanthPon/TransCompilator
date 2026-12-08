@@ -45,7 +45,6 @@ unused_self = "allow"
 needless_pass_by_value = "allow"
 # Public constructors are not all must-use candidates.
 must_use_candidate = "allow"
-double_must_use = "allow"
 # Result-returning APIs document errors in their module-level design notes.
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
@@ -53,5 +52,6 @@ missing_panics_doc = "allow"
 match_same_arms = "allow"
 unnested_or_patterns = "allow"
 unnecessary_wraps = "allow"
+# Tests assert both emptiness and non-emptiness for clarity.
 assert_is_empty = "allow"
 doc_markdown = "allow"

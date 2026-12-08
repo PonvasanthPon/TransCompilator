@@ -6,6 +6,7 @@
 //! The crate wraps the vendored CMU Link Grammar parser, segments paragraphs
 //! and indented blocks, and normalizes dependency links into a small finite set
 //! of clause roles.  It performs no semantic classification.
+#![deny(unsafe_op_in_unsafe_fn)]
 
 pub mod clause;
 pub mod lg_ffi;

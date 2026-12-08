@@ -2,6 +2,7 @@
 //!
 //! Pipeline position: shared lexical evidence used by syntax, semantics, and
 //! the CLI provenance audit.
+#![forbid(unsafe_code)]
 
 pub mod closed_class;
 pub mod generated;

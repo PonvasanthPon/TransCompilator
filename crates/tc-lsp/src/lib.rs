@@ -2,6 +2,7 @@
 //!
 //! Pipeline position: in-process language server over the same semantic
 //! analysis pipeline used by the compiler.
+#![forbid(unsafe_code)]
 
 pub mod analysis;
 pub mod doc;

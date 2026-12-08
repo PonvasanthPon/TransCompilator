@@ -2,6 +2,7 @@
 //!
 //! Pipeline position: shared middle-end between the typed front end and every
 //! backend.
+#![forbid(unsafe_code)]
 
 pub mod fmt;
 pub mod interp;
@@ -37,6 +38,7 @@ mod tests {
     #[test]
     fn crate_identity_matches_workspace() {
         assert_eq!(crate_name(), "tc-ir");
-        assert!(dependency_names().is_empty());
+        let expected: [&str; 0] = [];
+        assert_eq!(dependency_names(), expected);
     }
 }

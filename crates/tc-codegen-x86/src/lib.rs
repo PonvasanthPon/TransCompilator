@@ -2,6 +2,7 @@
 //!
 //! Pipeline position: final native backend that consumes verified Core-7 and
 //! emits a static zero-libc ELF64 executable.
+#![forbid(unsafe_code)]
 
 mod emit;
 mod link;

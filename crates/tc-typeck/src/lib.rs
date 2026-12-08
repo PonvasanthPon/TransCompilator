@@ -3,6 +3,7 @@
 //!
 //! Pipeline position: language-agnostic typed middle-end after semantic
 //! lowering and before Core-7 verification.
+#![forbid(unsafe_code)]
 
 pub mod ast;
 mod check;

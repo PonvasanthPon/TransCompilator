@@ -2,6 +2,7 @@
 //!
 //! Pipeline position: end-to-end driver over the compiler crates, reference
 //! interpreter, and static backend.
+#![forbid(unsafe_code)]
 
 use std::collections::{HashMap, VecDeque};
 use std::env;

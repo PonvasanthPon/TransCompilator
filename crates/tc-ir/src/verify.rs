@@ -480,7 +480,6 @@ fn validate_type(module: &Module, ty: &Type) -> Result<(), Type> {
 }
 
 /// Verifies every invariant of a module, returning all diagnostics found.
-#[must_use]
 pub fn verify_module(module: &Module) -> Result<(), Vec<VerifyError>> {
     let mut errors = Vec::new();
 

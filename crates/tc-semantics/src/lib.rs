@@ -6,6 +6,7 @@
 //! The crate classifies every sentence through a strict three-way intent gate,
 //! matches declarative `Phrase:` signatures, and lowers executable English into
 //! the Phase 1 typed AST through one unified recursive statement lowerer.
+#![forbid(unsafe_code)]
 
 mod clause_graph;
 mod cond;
