@@ -1,4 +1,10 @@
-# Contributing to `tc_r1`
+# Local Development, Testing & Feedback Guide for `tc_r1`
+
+This guide explains how to build, test, and evaluate `tc_r1` locally under the
+current **All Rights Reserved** evaluation license. It is not an open-source
+contribution program: external redistribution, forking for redistribution, and
+commercial use remain prohibited unless the copyright holder grants prior
+written permission. Feedback and focused issue reports are welcome.
 
 ## Licensing first
 
@@ -19,10 +25,10 @@ permission from the copyright holder.
   copyright holder has chosen an open-source license.
 - Do not submit third-party code, datasets, or assets unless their licenses are
   compatible and documented in `THIRD_PARTY_NOTICES.md`.
-- Contact the repository owner/copyright holder before submitting a pull
-  request that would require a contribution license. By submitting a patch, you
-  confirm that you have the right to contribute it and grant the copyright
-  holder permission to use it in this project.
+- Contact the repository owner/copyright holder before proposing a patch that
+  would require a contribution license. By sending a patch, you confirm that
+  you have the right to contribute it and grant the copyright holder permission
+  to use it in this project.
 
 Third-party components keep their own licenses:
 
@@ -107,8 +113,7 @@ feat(std): add runtime text splitting helpers
 docs: clarify language-pack provenance contract
 ```
 
-Do not rewrite history or force-push. Do not run `git push` unless the owner
-asks.
+Keep local history focused and do not rewrite published history.
 
 ---
 
@@ -148,7 +153,8 @@ python3 -c 'import json; json.load(open("editors/zed/settings.json"))'
 python3 -c 'import json; json.load(open("editors/zed/tasks.json"))'
 ```
 
-A successful PR must report the exact test count and any known limitations.
+A successful local verification or feedback report must state the exact test
+count and any known limitations.
 
 ---
 

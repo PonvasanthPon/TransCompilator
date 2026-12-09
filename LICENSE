@@ -9,4 +9,8 @@ without prior written permission from the copyright holder.
 
 Third-party components and linguistic datasets bundled or referenced by this
 project remain governed by their own respective licenses; see
-THIRD_PARTY_NOTICES.md and vendor/link-grammar/LICENSE.
+THIRD_PARTY_NOTICES.md and vendor/link-grammar/LICENSE. In particular, the
+vendored `vendor/link-grammar` tree is licensed under LGPL-2.1-or-later and the
+OEWN 2025 and VerbNet 3.4 linguistic datasets are licensed under CC-BY-4.0;
+those components are excluded from the proprietary restriction above and
+remain governed solely by their own license texts.

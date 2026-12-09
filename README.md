@@ -102,9 +102,15 @@ writer's language and the project becomes a complete public artifact.
   `The grid is a rows by cols grid of zeros.` and reads/writes such as
   `cell row, col of grid` lower to a flat `List<whole number>` plus stride
   metadata in `tc-semantics` -- no new Core-7 opcode.
-- **Scale proof:** **1,000 / 1,000** solved LeetCode programs (`#0001-#1379`)
-  in novel-page prose, zero silhouette violations, and three-way
-  `tc interp` == static zero-libc ELF64 == `tc_wasm.wasm` parity.
+- **Scale proof:** **1,000 / 1,000 eligible algorithmic problems in
+  `#0001–#1379`** in novel-page prose, zero silhouette violations, and
+  three-way `tc interp` == static zero-libc ELF64 == `tc_wasm.wasm` parity.
+  The 379 excluded problems in that range (paywalled, SQL, Shell,
+  concurrency, interactive-judge, and OOP class-design) are recorded in
+  `benchmarks/leetcode/ledger.json`.
+- **Readable decimals:** shared `std/io.eng` formatting trims trailing
+  fractional zeros while keeping at least one digit (`2.0`, `3.14`, `3.1623`,
+  `-0.5`) across `tc interp`, static ELF64, and `tc_wasm.wasm`.
 - **Real-world data formats:** pure-English `std/csv.eng` and `std/json.eng`
   with quoted CSV fields, numeric column sums, typed JSON text/number/bool
   extraction, array items, and fragment formatting. Both auto-load and are
@@ -117,7 +123,7 @@ writer's language and the project becomes a complete public artifact.
   tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,154** native tests; zero external crates.
+  Link Grammar crash guards; **1,158** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -180,13 +186,13 @@ Output:
 Nested prose loops with a per-candidate flag and a running count; prints each prime and the final total.
 
 ```text
-The found is 0.
+Start with a count of 0.
 For every candidate from 2 to 50.
 The prime is 1.
 For every divisor from 2 to candidate minus 1, if candidate modulo divisor is 0, set prime to 0.
-If prime is 1, add 1 to found, display candidate.
+If prime is 1, add 1 to count, display candidate.
 
-Show found.
+Show count.
 ```
 
 Output:
@@ -215,12 +221,12 @@ Output:
 Native grid declarations, `cell row, col` access, and `Increase cell` mutation compute the number of monotone paths.
 
 ```text
-The rows is 3.
-The cols is 3.
-The grid is a rows by cols grid of zeros.
+The rows are 3.
+The columns are 3.
+The grid is a rows by columns grid of zeros.
 Set cell 0, 0 of grid to 1.
 For every row from 0 to rows minus 1.
-For every col from 0 to cols minus 1.
+For every col from 0 to columns minus 1.
 If row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.
 If col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.
 
@@ -241,7 +247,7 @@ Unindented recursive search with shared state; counts every safe four-queen plac
 Keep a shared queens as an empty list of whole numbers. Keep a shared safe of 0. Keep a shared total of 0.
 To check square at column (a whole number) for row (a whole number). Set safe to 1.
 For every prior from 0 to row minus 1.
-The other is item prior of queens. If other is column, set safe to 0. The difference is column minus other. If difference is less than 0, set difference to 0 minus difference. The distance is row minus prior. If difference is distance, set safe to 0.
+The other is item prior of queens. If other is column, set safe to 0. The difference is the absolute value of column minus other. The distance is row minus prior. If difference is distance, set safe to 0.
 
 To place from level (a whole number). If level is 4, add 1 to total, then return.
 For every candidate from 0 to 3.
@@ -256,7 +262,7 @@ Output:
 2
 ```
 
-### 7. Group Anagrams via String Sorting & `comes before`
+### 7. Group Anagrams via String Sorting & Signature Matching
 
 Sorts character signatures with pure-English string operations, then groups equal signatures in sorted order.
 
@@ -271,7 +277,7 @@ If item right of signatures comes before item left of signatures, swap item left
 
 The group is empty text. The groupcount is 0. The current is empty text. The answers is an empty list of text.
 For every position from 0 to last.
-The signature is item position of signatures. The word is item position of wordslist. If position is 0, set current to signature, Place word into group, add 1 to groupcount. The same is 1. If signature comes before current, set same to 0. If current comes before signature, set same to 0. If position is more than 0 and same is 1 and groupcount is more than 0, Place "," into group, Place word into group, add 1 to groupcount. If position is more than 0 and same is 0, Place group into answers, set group to empty text, set groupcount to 0, set current to signature, Place word into group, add 1 to groupcount.
+The signature is item position of signatures. The word is item position of wordslist. If position is 0, set current to signature, Place word into group, add 1 to groupcount. The same is 1. If signature does not match current, set same to 0. If position is more than 0 and same is 1 and groupcount is more than 0, Place "," into group, Place word into group, add 1 to groupcount. If position is more than 0 and same is 0, Place group into answers, set group to empty text, set groupcount to 0, set current to signature, Place word into group, add 1 to groupcount.
 
 Place group into answers. For each answer in answers, display answer.
 ```
@@ -289,7 +295,7 @@ nat,tan
 A multi-paragraph breadth-first traversal over a flattened grid with queue, distance, and freshness state.
 
 ```text
-Keep a shared grid holding 2, 1, 1, 1, 1, 0, 0, 1, and 1. Keep a shared distances as an empty list of whole numbers. Keep a shared queue as an empty list of whole numbers. For every cell from 0 to 8, Place 0 into distances. For every cell from 0 to 8, Place 0 into queue. Keep a shared fresh of 0. Keep a shared count of 0.
+Keep a shared grid holding 2, 1, 1, 1, 1, 0, 0, 1, and 1. Keep a shared distances as a list of 9 zeros. Keep a shared queue as a list of 9 zeros. Keep a shared fresh of 0. Keep a shared count of 0.
 For every cell from 0 to 8.
 If item cell of grid is 1, add 1 to fresh. If item cell of grid is 2, set item count of queue to cell, add 1 to count.
 
@@ -358,9 +364,9 @@ The project separates three different claims instead of conflating them:
 
 | Gate | Scope |
 |---|---|
-| **1,000 single-fixture MBT programs** | Every solved LeetCode program (`#0001-#1379`) passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. |
+| **1,000 eligible algorithmic MBT programs** | Every eligible algorithmic problem in `#0001-#1379` passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. The 379 non-algorithmic or excluded problems in that range are listed in `benchmarks/leetcode/ledger.json`. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,154 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,158 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies
@@ -397,11 +403,18 @@ supply an OS security boundary.
 
 Editor presets (`F2`) use the strict Core/Type-level English dialect: typed
 declarations, explicit `Put`/`Let`/`Set`/`Transfer`, indented function bodies,
-and direct `Return`. The WebAssembly examples and the 1,000 LeetCode MBT
-programs instead use unindented writer prose (`Start with ...`, `Print ...`,
-`For each ...`). Both styles lower through the same Core-7 pipeline and pass
-exact interpreter/ELF64 parity; they differ in surface syntax, not backend
-semantics.
+and direct `Return`. The WebAssembly examples and the 1,000 eligible
+algorithmic LeetCode MBT programs instead use unindented writer prose
+(`Start with ...`, `Print ...`, `For each ...`). Both styles lower through the
+same Core-7 pipeline and pass exact interpreter/ELF64 parity; they differ in
+surface syntax, not backend semantics.
+
+Native builds parse with the vendored Link Grammar 5.13.2 dictionary. The
+`wasm32` playground uses the deterministic closed-class fallback because the
+native C library is unavailable in the browser. The automated
+`native_and_closed_class_fallback_lower_and_run_identically` suite compiles 27
+representative programs -- including all eight README samples -- through both
+paths and asserts identical Core-7 IR and runtime stdout.
 
 ## Hard properties
 
@@ -503,9 +516,9 @@ make fmt-check   # cargo fmt --all -- --check
 make audit       # zero-ML, 9 local tc-* crates only, generic home-path scan
 make selftest    # verify + interpret + compile + execute + differential check
 make diff-test   # 50-algorithm, 700-case oracle (after make release)
-make mbt         # full 1,000-program LeetCode MBT suite
+make mbt         # full 1,000/1,000 eligible-program LeetCode MBT suite
 make web         # build wasm32 playground and stage web/site/tc_wasm.wasm
-make wasm-test   # smoke-test CSV, JSON, and TC-E codes in tc_wasm.wasm
+make wasm-test   # smoke-test CSV, JSON, clean floats, and TC-E codes in tc_wasm.wasm
 make clean       # cargo clean (native and wasm workspaces)
 ```
 
@@ -515,8 +528,9 @@ audit/selftest, a reproducible static ELF64 check with **0 `PT_INTERP`** and
 **0 `PT_DYNAMIC`**, and a Rust 1.85 MSRV job. Cargo and target caches are
 restored per job. A separate MBT workflow runs the differential oracle plus a
 stratified 50/1,000 sample on every push and pull request, and the complete
-1,000/1,000 suite on push to `main`, nightly, and on demand. The pages
-workflow builds the wasm32 playground and deploys `web/site` to GitHub Pages.
+1,000/1,000 eligible-program suite on push to `main`, nightly, and on demand.
+The pages workflow builds the wasm32 playground and deploys `web/site` to
+GitHub Pages.
 
 ## Documentation
 
@@ -525,7 +539,7 @@ Project and agent documents:
 - [Engineering contract for coding agents](AGENTS.md)
 - [English authoring skill guide](SKILL.md)
 - [Architecture manifest and roadmap](MANIFEST.md)
-- [Contributing guide](CONTRIBUTING.md)
+- [Local development, testing & feedback guide](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
 Language and verification references:

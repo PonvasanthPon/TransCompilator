@@ -17,6 +17,7 @@ editors/zed/tc-eng-extension/extension.wasm
 web/tc-wasm/target/
 web/tc-wasm/Cargo.lock
 web/site/tc_wasm.wasm
+web/site/leetcode_problems.json
 web/site/problems/
 web/site/llms.txt
 web/site/robots.txt

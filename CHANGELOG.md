@@ -33,7 +33,16 @@ human-readable version history; release tags are SemVer-compatible.
 - CSV/JSON playground preset and a dedicated structured `TC-E###` code badge;
   Service Worker cache bumped to `tc-playground-v10`.
 - Cargo target caching and explicit `PT_INTERP`/`PT_DYNAMIC` checks in CI.
-- Native suite expanded to **1,154 tests**.
+- Plural `are` agreement across writer declarations, conditions, `where`
+  bindings, and paraphrase lowering.
+- Clean decimal output that trims trailing fractional zeros while retaining at
+  least one digit (`2.0`, `3.14`, `3.1623`, `-0.5`).
+- Audited the `std/io.eng` synonym wrappers and retained the 12 typed
+  `show_*`, `print_synonym_*`, and `display_*` aliases because explicit
+  `Import io.` dispatch still resolves those names directly.
+- Native Link Grammar vs. closed-class fallback equivalence suite covering 27
+  representative programs, including all eight README samples.
+- Native suite expanded to **1,158 tests**.
 
 ### Changed
 
@@ -50,6 +59,13 @@ human-readable version history; release tags are SemVer-compatible.
   CLI parity also compares created-file bytes.
 - Clarified LGPL-2.1+ relinking: Link Grammar is a replaceable shared library
   in the host tools and is not linked into generated static zero-libc ELFs.
+- Reframed `CONTRIBUTING.md` as a local development, testing, and feedback
+  guide under the current All Rights Reserved evaluation license.
+- Removed the generated duplicate `web/site/leetcode_problems.json` from git;
+  `make web` and the Pages workflow regenerate it from `benchmarks/leetcode/`.
+- Qualified the 1,000-program MBT metric as 1,000 of 1,000 eligible
+  algorithmic problems in `#0001–#1379`, with 379 exclusions recorded in the
+  ledger.
 
 ### Fixed
 
@@ -61,6 +77,9 @@ human-readable version history; release tags are SemVer-compatible.
 - Build, timeout, execution, and panic paths now remove private per-run temp
   directories through RAII instead of leaking predictable `/tmp` files.
 - ELF64 static checks no longer depend on locale-sensitive `readelf` text.
+- `the absolute value of <expression>` now binds the full additive expression,
+  so `the absolute value of column minus other` is `abs(column - other)`.
+- `where <name> are <expression>` bindings now lower exactly like `is`.
 
 ## [0.2.0-alpha-preview] — 2026-11-30
 
