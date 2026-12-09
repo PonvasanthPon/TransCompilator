@@ -903,6 +903,29 @@ pub fn compile_english_to_ir(
     entry_module: &str,
 ) -> Result<CompiledProject, Vec<SemanticError>> {
     let lowered = lower_project(sources, entry_module)?;
+    compile_lowered_to_ir(lowered)
+}
+
+/// Lowers English with a caller-owned parser and runs the type checker,
+/// monomorphizer, and IR lowering.
+///
+/// This is the parser-injection counterpart to [`compile_english_to_ir`]; it is
+/// used by the native Link Grammar vs. closed-class fallback equivalence suite.
+///
+/// # Errors
+///
+/// Returns semantic diagnostics plus a loud [`SemanticErrorKind::Unsupported`]
+/// diagnostic for every out-of-scope computational directive.
+pub fn compile_english_to_ir_with_parser(
+    sources: &[SourceFile],
+    entry_module: &str,
+    parser: &tc_syntax::LinkGrammarParser,
+) -> Result<CompiledProject, Vec<SemanticError>> {
+    let lowered = lower_project_with_parser(sources, entry_module, parser)?;
+    compile_lowered_to_ir(lowered)
+}
+
+fn compile_lowered_to_ir(lowered: LoweredProject) -> Result<CompiledProject, Vec<SemanticError>> {
     let mut errors = lowered
         .trace
         .iter()

@@ -280,6 +280,7 @@ fn link_grammar_safe(sentence: &str) -> bool {
 pub struct LinkGrammarParser {
     dictionary: DictionaryPtr,
     options: ParseOptionsPtr,
+    force_fallback: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -322,8 +323,25 @@ impl LinkGrammarParser {
             Ok(Self {
                 dictionary,
                 options,
+                force_fallback: false,
             })
         }
+    }
+
+    /// Creates a parser that deliberately returns no linkage, forcing the
+    /// deterministic closed-class fallback used on `wasm32`.
+    ///
+    /// This is intended for native-vs-WASM parser equivalence tests; the
+    /// vendored dictionary is still initialized so the parser type and
+    /// lifetime contract match [`Self::new`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SyntaxError`] when the vendored dictionary cannot be created.
+    pub fn fallback() -> Result<Self, SyntaxError> {
+        let mut parser = Self::new()?;
+        parser.force_fallback = true;
+        Ok(parser)
     }
 
     /// Returns the upstream Link Grammar version string.
@@ -344,6 +362,9 @@ impl LinkGrammarParser {
     /// closed-class fallback in [`crate::clause`] to take over.
     #[must_use]
     pub fn parse(&self, sentence: &str) -> LgParse {
+        if self.force_fallback {
+            return LgParse::default();
+        }
         if !link_grammar_safe(sentence) {
             return LgParse::default();
         }
@@ -446,6 +467,16 @@ impl LinkGrammarParser {
     /// parser so callers stay target-independent.
     pub fn new() -> Result<Self, SyntaxError> {
         Ok(Self)
+    }
+
+    /// Creates the fallback parser deliberately; identical to [`Self::new`]
+    /// on this target and provided for native-vs-WASM equivalence tests.
+    ///
+    /// # Errors
+    ///
+    /// This implementation is infallible.
+    pub fn fallback() -> Result<Self, SyntaxError> {
+        Self::new()
     }
 
     /// Reports the parser identity used by diagnostics.
