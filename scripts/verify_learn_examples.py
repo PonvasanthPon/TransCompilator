@@ -216,11 +216,12 @@ def check_service_worker() -> list[str]:
         "tc-playground-v1",
         "tc-playground-v10",
         "tc-playground-v11",
+        "tc-playground-v12",
     }:
         problems.append(f"sw: CACHE_NAME was not bumped ({cache.group(1)})")
     for asset in [
         "./learn.html",
-        "./learn.css?v=2",
+        "./learn.css?v=3",
         "./learn.css",
         "./learn.js?v=2",
         "./learn.js",
@@ -229,7 +230,7 @@ def check_service_worker() -> list[str]:
         if asset not in sw:
             problems.append(f"sw: precache list is missing {asset}")
     learn_html = (SITE / "learn.html").read_text(encoding="utf-8")
-    for asset in ["./learn.css?v=2", "./learn.js?v=2"]:
+    for asset in ["./learn.css?v=3", "./learn.js?v=2"]:
         if asset not in learn_html:
             problems.append(f"sw: learn.html does not load {asset}")
     return problems

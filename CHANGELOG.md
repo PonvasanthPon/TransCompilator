@@ -46,11 +46,14 @@ human-readable version history; release tags are SemVer-compatible.
   `localStorage` progress, and a Playground handoff. Every example and
   exercise solution is executed on `tc_wasm.wasm` by
   `scripts/verify_learn_examples.py`.
-- Service Worker cache bumped to `tc-playground-v12` with the Learn Hub assets
+- Service Worker cache bumped to `tc-playground-v13` with the Learn Hub assets
   precached for offline reading and execution.
 - Learn Hub editorial pass: calm sidebar hierarchy, versioned progress storage
   with a reset control, breadcrumb-level Prev/Next links, light table headers,
   auto-sized single-frame example/exercise cards, and softened inline code.
+- Learn Hub layout hotfix: full-bleed topbar and flush-left desktop sidebar,
+  a touch-friendly mobile header with a proper 36px menu button, and mobile
+  table wrapping that removes right-edge clipping.
 - Native suite expanded to **1,158 tests**.
 
 ### Changed
