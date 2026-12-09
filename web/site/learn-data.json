@@ -1,0 +1,2511 @@
+{
+  "version": "0.2.0-alpha-preview",
+  "title": "The TransCompilator Learning & Reference Hub",
+  "parts": [
+    {
+      "id": "part-first-pages",
+      "number": "I",
+      "title": "First Pages",
+      "summary": "Begin with a sentence, print a line, and learn how TC reads prose.",
+      "chapters": [
+        {
+          "id": "welcome",
+          "number": 1,
+          "title": "Welcome to TransCompilator",
+          "summary": "What TC is, why prose is the source code, and a first passage that runs.",
+          "keywords": [
+            "introduction",
+            "compiler",
+            "english",
+            "core-7",
+            "wasm",
+            "elf64",
+            "first program"
+          ],
+          "intro": "A program begins the way a novel begins: with a sentence that changes the world. TransCompilator reads that sentence as English, proves what it means, and lowers it to instructions a machine can execute.",
+          "blocks": [
+            {
+              "type": "epigraph",
+              "text": "A program is a passage. Every sentence should leave the world a little more known."
+            },
+            {
+              "type": "prose",
+              "text": "TransCompilator (TC) compiles original English into machine work. You write full sentences; the compiler resolves what they mean, checks their types, and lowers them to **Core-7 IR**. From there, the same program can run in the reference interpreter, become a static zero-libc x86_64 ELF64 binary, or execute in this browser through WebAssembly."
+            },
+            {
+              "type": "prose",
+              "text": "This hub is a book you can execute. Read a chapter, change an example, and press **Run**. Nothing is sent to a server, no model guesses at your intent, and the same words always produce the same instructions."
+            },
+            {
+              "type": "table",
+              "caption": "The path from sentence to silicon",
+              "headers": [
+                "Stage",
+                "What happens"
+              ],
+              "rows": [
+                [
+                  "English source",
+                  "A `.eng` passage with sentences, paragraphs, and optional narrative."
+                ],
+                [
+                  "`tc-syntax`",
+                  "Segments paragraphs, runs Link Grammar natively or the closed-class fallback on wasm32, and normalizes clauses."
+                ],
+                [
+                  "`tc-semantics`",
+                  "Classifies each sentence, resolves pronouns, and lowers computational intent to a typed English AST."
+                ],
+                [
+                  "`tc-typeck`",
+                  "Resolves modules, checks types and generics, and lowers the program to Core-7."
+                ],
+                [
+                  "`tc-ir`",
+                  "Verifies the IR, formats it, and exposes a reference interpreter."
+                ],
+                [
+                  "Backends",
+                  "Static zero-libc ELF64 through `tc-codegen-x86`, or the same IR inside `tc_wasm.wasm`."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "welcome-hello",
+              "title": "Your first line",
+              "caption": "Two sentences. One prints text, one prints arithmetic.",
+              "code": "Show \"Hello, reader.\"\nShow 6 times 7.\n",
+              "expectedOutput": "Hello, reader.\n42\n"
+            },
+            {
+              "type": "note",
+              "variant": "novelist",
+              "title": "A variable is a named thing",
+              "text": "When you write `The count is 0.`, you are not filling a slot in a template. You are introducing a thing in the story and giving it a name. Later sentences can refer to it, change it, or ask questions about it."
+            },
+            {
+              "type": "example",
+              "id": "welcome-passage",
+              "title": "A short passage with a loop",
+              "caption": "A paragraph-scoped loop, a running total, and two pieces of output.",
+              "code": "The opening is 1.\nThe closing is 4.\nStart with a total of 0.\n\nFor every page from opening to closing.\nShow \"Page \" with page.\nAdd page to total.\n\nShow \"Total: \" with total.\n",
+              "expectedOutput": "Page 1\nPage 2\nPage 3\nPage 4\nTotal: 10\n"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: what actually ran",
+              "text": "`Show 6 times 7.` becomes a call to the console formatter with the value `42`. `For every page from opening to closing.` becomes a real Core-7 `Loop`; the addition is a real `Assign`. Nothing is unrolled or precomputed by the compiler. The browser uses the same semantic, type-checking, IR, and interpreter crates as the native build; only Link Grammar is replaced by the deterministic closed-class fallback on wasm32."
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Narrative is welcome, guesses are not",
+              "text": "A past-tense sentence such as `Rain fell before dawn.` is classified as narrative and deliberately omitted from execution. A directive that looks computational but falls outside the supported surface fails loudly with a stable `TC-E###` diagnostic. TC never silently reinterprets your paragraph."
+            },
+            {
+              "type": "table",
+              "caption": "The seven irreducible Core-7 primitives",
+              "headers": [
+                "Primitive",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "Typed values",
+                  "Locals, literals, arithmetic, and comparisons."
+                ],
+                [
+                  "Raw memory",
+                  "Addresses, loads, stores, and byte copies."
+                ],
+                [
+                  "Control flow",
+                  "Branches, loops, break, continue, and traps."
+                ],
+                [
+                  "Functions",
+                  "Calls, returns, recursion, and function pointers."
+                ],
+                [
+                  "Aggregates",
+                  "Structs, unions, arrays, and field access."
+                ],
+                [
+                  "Raw syscalls",
+                  "The Linux kernel boundary and console I/O."
+                ],
+                [
+                  "Traps",
+                  "Deliberate stops with an exit status and a message."
+                ]
+              ],
+              "filterable": false
+            }
+          ]
+        },
+        {
+          "id": "prose-and-sentences",
+          "number": 2,
+          "title": "Writing Like a Book",
+          "summary": "Sentences, paragraphs, whitespace, and the grammar of a page with no boilerplate.",
+          "keywords": [
+            "sentences",
+            "paragraphs",
+            "syntax",
+            "whitespace",
+            "comments",
+            "narrative",
+            "capitalization"
+          ],
+          "intro": "There is no `main()`, no braces, and no semicolon. A TC program is organized the way a page is organized: sentences carry actions, paragraphs carry scope, and blank lines decide where a body ends.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Write complete sentences and end them with a period, question mark, or exclamation point. A sentence may contain one action or a short chain of actions. Capitalization is for readability; keywords, names, and variables are matched case-insensitively, while text inside quotes keeps its exact case."
+            },
+            {
+              "type": "prose",
+              "text": "A blank line closes a flowing paragraph. That matters for loops and branches: a body continues until the paragraph ends or an explicit `End the loop.` / `End the condition.` closes it."
+            },
+            {
+              "type": "example",
+              "id": "prose-narrative",
+              "title": "Narrative and action share a page",
+              "caption": "The first sentence is narrative. The compiler omits it and executes the rest.",
+              "code": "Rain fell before dawn.\n\nShow \"A new page.\"\nThe lamp is 3.\nShow the lamp.\n",
+              "expectedOutput": "A new page.\n3\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "The blank line is structure",
+              "text": "In a flowing loop, every following sentence in the same paragraph belongs to the body. Put a blank line before the sentence that should run after the loop, or close the body with `End the loop.` This is the most common paragraph mistake in TC."
+            },
+            {
+              "type": "table",
+              "caption": "Punctuation that changes meaning",
+              "headers": [
+                "Mark",
+                "Effect"
+              ],
+              "rows": [
+                [
+                  "Period `.`",
+                  "Ends a sentence. The final period is optional at end of file."
+                ],
+                [
+                  "Blank line",
+                  "Closes a flowing paragraph and its loop or branch body."
+                ],
+                [
+                  "Comma `,`",
+                  "Separates actions or conditions, depending on context."
+                ],
+                [
+                  "Quotes `\"...\"`",
+                  "Marks exact text. Case and spaces are preserved."
+                ],
+                [
+                  "Colon `:`",
+                  "Opens an indented block in the native dialect."
+                ],
+                [
+                  "Parentheses `( )`",
+                  "Groups an expression so it binds before its neighbours."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "prose-paragraphs",
+              "title": "Paragraphs keep the page calm",
+              "caption": "Narrative sets the scene; the executable sentences stay in their own paragraph.",
+              "code": "Rain fell before dawn.\n\nThe ledger lay open.\nShow \"Chapter one begins.\"\nThe lamp is 3.\nShow the lamp.\n",
+              "expectedOutput": "Chapter one begins.\n3\n"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: every line keeps its address",
+              "text": "Segmentation records 1-based line and column spans before any normalization. Contraction expansion, filler stripping, and multi-action splitting preserve those spans, so a diagnostic always points at the line you actually wrote."
+            },
+            {
+              "type": "note",
+              "variant": "novelist",
+              "title": "Prose is the comment",
+              "text": "A sentence that does not ask the machine to do anything -- a title, a scene, a note to a reader -- is classified as narrative and deliberately omitted. There is no special comment punctuation to learn, and no hidden action is attached to a heading."
+            },
+            {
+              "type": "note",
+              "variant": "novelist",
+              "title": "Paragraphs are scenes",
+              "text": "A paragraph is a unit of attention. Keep a loop and its body together; start a new paragraph when the scene changes. The compiler uses the same boundary a reader would feel."
+            }
+          ]
+        },
+        {
+          "id": "output-and-input",
+          "number": 3,
+          "title": "Speaking to the Reader",
+          "summary": "Show, Print, Display, clean decimals, and the honest boundary of browser input.",
+          "keywords": [
+            "output",
+            "input",
+            "show",
+            "print",
+            "display",
+            "say",
+            "floats",
+            "decimals",
+            "stdin",
+            "formatting"
+          ],
+          "intro": "Output is dialogue. A program speaks in lines, and the reader sees exactly what the runtime wrote: no hidden prefixes, no decorative quoting, and no surprises about decimal points.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "`Show`, `Print`, `Display`, and `Say` are synonyms at the sentence level. Use `with` to place a value inside a line of text. A bare value is formatted by its type: whole numbers print as integers, truth values print as `true` or `false`, and decimals print with at least one fractional digit."
+            },
+            {
+              "type": "example",
+              "id": "output-verbs",
+              "title": "Four ways to say the same thing",
+              "caption": "The verb is English; the emitted call is the same console formatter.",
+              "code": "Show \"Show writes a line.\"\nPrint \"Print writes a line.\"\nDisplay \"Display writes a line.\"\n",
+              "expectedOutput": "Show writes a line.\nPrint writes a line.\nDisplay writes a line.\n"
+            },
+            {
+              "type": "table",
+              "caption": "Output forms",
+              "headers": [
+                "Form",
+                "Example",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`Show`",
+                  "`Show score.`",
+                  "Print a value on its own line."
+                ],
+                [
+                  "`Print`",
+                  "`Print \"Sum: \" with total.`",
+                  "Print text and a value together."
+                ],
+                [
+                  "`Display`",
+                  "`Display item 0 of values.`",
+                  "A synonym with the same lowering."
+                ],
+                [
+                  "`Say`",
+                  "`Say csv cell 1, 1 of data.`",
+                  "A compact synonym used by std examples."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: clean decimal formatting",
+              "text": "`std/io.eng` formats decimals by trimming trailing fractional zeros while keeping at least one digit. `2.0` stays `2.0`, `3.1400` becomes `3.14`, and `-0.5000` becomes `-0.5`. The same formatter is used by the interpreter, static ELF64, and WebAssembly."
+            },
+            {
+              "type": "example",
+              "id": "output-decimals",
+              "title": "Decimals that read like prose",
+              "caption": "Text and numbers compose; the fractional zeros do not pile up.",
+              "code": "The price is 3.5.\nThe tax is 0.14.\nShow \"Price: \" with price.\nShow price plus tax.\nShow 2.0.\nShow -0.5.\n",
+              "expectedOutput": "Price: 3.5\n3.64\n2.0\n-0.5\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Browser input has no keyboard",
+              "text": "`Ask` and `read a line` read from standard input. The browser sandbox supplies an empty stdin, so input-driven examples belong in the native CLI. Output, computation, lists, maps, grids, CSV, JSON, and assertions all run in the browser."
+            },
+            {
+              "type": "note",
+              "variant": "novelist",
+              "title": "Write the line you want to read",
+              "text": "A good output line is a sentence the reader can understand without the source beside it. Prefer `Show \"Total: \" with total.` over a bare number when the number needs a home."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-grammar",
+      "number": "II",
+      "title": "The Grammar of Computation",
+      "summary": "Variables, pronouns, arithmetic, branches, loops, collections, grids, and functions.",
+      "chapters": [
+        {
+          "id": "variables",
+          "number": 4,
+          "title": "Naming Things & Plural Agreement",
+          "summary": "Declare values with is or are, choose a type, and change them without ceremony.",
+          "keywords": [
+            "variables",
+            "declarations",
+            "types",
+            "plural",
+            "are",
+            "is",
+            "let",
+            "set",
+            "change",
+            "flags",
+            "text"
+          ],
+          "intro": "Names are the cast of the passage. Give each one a clear noun, introduce it once, and let later sentences change it through ordinary verbs.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "A singular name takes `is`; a plural name takes `are`. Both forms are first-class and compile identically. `The count is 0.` and `The rows are 3.` introduce typed values, while `Start with a total of 0.` reads like a stage direction and does the same work."
+            },
+            {
+              "type": "example",
+              "id": "variables-dimensions",
+              "title": "Plural dimensions",
+              "caption": "Plural names agree with are and remain ordinary typed values.",
+              "code": "The rows are 3.\nThe columns are 8.\nShow rows times columns.\n",
+              "expectedOutput": "24\n"
+            },
+            {
+              "type": "table",
+              "caption": "Everyday types",
+              "headers": [
+                "Type",
+                "Introduce it",
+                "Example"
+              ],
+              "rows": [
+                [
+                  "Whole number",
+                  "`The count is 0.`",
+                  "`42`, `-7`, `0x2A`"
+                ],
+                [
+                  "Decimal",
+                  "`The price is 3.5.`",
+                  "`2.0`, `3.14`, `-0.5`"
+                ],
+                [
+                  "Text",
+                  "`The title is \"The Long Road\".`",
+                  "Quoted text keeps its case."
+                ],
+                [
+                  "Truth value",
+                  "`The ready is true.`",
+                  "`true` or `false`."
+                ],
+                [
+                  "List",
+                  "`The values are a list of 1, 2, and 3.`",
+                  "A typed sequence."
+                ],
+                [
+                  "Map",
+                  "`Let counts be an empty map.`",
+                  "Keyed entries, default zero."
+                ],
+                [
+                  "Grid",
+                  "`The grid is a 3 by 3 grid of zeros.`",
+                  "Rows and columns."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "novelist",
+              "title": "Names should survive the sentence",
+              "text": "Choose a noun you would use again two paragraphs later. `pages`, `total`, and `finished` carry meaning; `x`, `tmp`, and `data1` make the reader do the compiler's bookkeeping."
+            },
+            {
+              "type": "example",
+              "id": "variables-types",
+              "title": "A small cast of values",
+              "caption": "Text, a plural count, a flag, and a mutation.",
+              "code": "The title is \"The Long Road\".\nThe pages are 12.\nThe finished is false.\nShow title.\nShow pages.\nShow finished.\nSet pages to pages plus 3.\nShow pages.\n",
+              "expectedOutput": "The Long Road\n12\nfalse\n15\n"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: declarations create typed slots",
+              "text": "`The pages are 12.` lowers to a typed local with an initializer. `Set pages to pages plus 3.` lowers to an assignment whose right-hand side is evaluated before the store. There is no dynamic typing at runtime."
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Identifiers ignore case; text does not",
+              "text": "`Pages`, `pages`, and `PAGES` are the same name. `\"Pages\"` and `\"pages\"` are different text. Keep names lowercase in prose to preserve the book-like voice."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-variables",
+            "goal": "Declare plural dimensions and print their product.",
+            "starter": "The rows are 3.\nThe columns are 8.\n",
+            "solution": "The rows are 3.\nThe columns are 8.\nShow rows times columns.\n",
+            "expectedOutput": "24\n",
+            "hint": "Add one sentence: `Show rows times columns.`",
+            "requiredPatterns": [
+              " are "
+            ]
+          }
+        },
+        {
+          "id": "pronouns",
+          "number": 5,
+          "title": "Pronouns & Continuity",
+          "summary": "Use it, its, and their to keep prose flowing while the compiler binds every reference.",
+          "keywords": [
+            "pronouns",
+            "anaphora",
+            "it",
+            "its",
+            "their",
+            "discourse",
+            "continuity",
+            "resolution"
+          ],
+          "intro": "People do not repeat every noun. They say `it`, `its toll`, or `their sum`, and the reader follows. TC follows too, but it does so through a deterministic discourse stack rather than a guess.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "`it` binds to the most recent accessible value. `its <field>` binds to the most recent aggregate that actually has that field. `their sum` and similar plural forms resolve across the current scene. Mutation raises recency, so the thing you just changed becomes the natural antecedent."
+            },
+            {
+              "type": "example",
+              "id": "pronouns-chain",
+              "title": "A calculation without repetition",
+              "caption": "it follows bonus because the transfer mutated bonus.",
+              "code": "The base is 12.\nThe bonus is 8.\nAdd base to bonus.\nShow it.\nMultiply it by 2.\nShow it.\n",
+              "expectedOutput": "20\n40\n"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: recency, not probability",
+              "text": "The discourse resolver records introductions, mutations, and transfer targets. `it` selects the accessible referent with the highest recency stamp. An unresolved `it` is a hard `TC-E202` error, never a silent zero."
+            },
+            {
+              "type": "example",
+              "id": "pronouns-plural",
+              "title": "Plural anaphora across steps",
+              "caption": "their sum binds the current pair; later sentences mutate each name directly.",
+              "code": "Let first be twelve and second be twenty-three.\nShow their sum.\nShow their product.\nSquare first.\nHalve second.\nShow first.\nShow second.\n",
+              "expectedOutput": "35\n276\n144\n11\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Scopes end at the paragraph",
+              "text": "A name introduced inside a branch or loop body is not visible after it. If a later paragraph needs the value, declare it before the branch and mutate it inside. When in doubt, name the subject again."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-pronouns",
+            "goal": "Add five to the total, double it through it, and show 30.",
+            "starter": "The total is 10.\nAdd 5 to total.\n",
+            "solution": "The total is 10.\nAdd 5 to total.\nMultiply it by 2.\nShow it.\n",
+            "expectedOutput": "30\n",
+            "hint": "`Multiply it by 2.` uses the most recently changed value.",
+            "requiredPatterns": [
+              "it"
+            ]
+          }
+        },
+        {
+          "id": "arithmetic",
+          "number": 6,
+          "title": "Arithmetic & Comparisons",
+          "summary": "Add, subtract, divide, take absolute values, and group expressions with parentheses.",
+          "keywords": [
+            "arithmetic",
+            "math",
+            "plus",
+            "minus",
+            "times",
+            "divided",
+            "modulo",
+            "absolute",
+            "parentheses",
+            "comparison"
+          ],
+          "intro": "Arithmetic in TC is written the way arithmetic is spoken. The compiler supplies the precedence rules, and parentheses are available when the sentence needs a different rhythm.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Use `plus`, `minus`, `times`, `multiplied by`, `divided by`, `modulo`, and `remainder of`. Whole-number division truncates toward zero; decimal division keeps a fractional result. Comparisons produce truth values that can feed conditions or be printed."
+            },
+            {
+              "type": "table",
+              "caption": "Arithmetic phrases",
+              "headers": [
+                "Phrase",
+                "Meaning",
+                "Example"
+              ],
+              "rows": [
+                [
+                  "`plus`",
+                  "Addition",
+                  "`width plus height`"
+                ],
+                [
+                  "`minus`",
+                  "Subtraction",
+                  "`width minus 20`"
+                ],
+                [
+                  "`times` / `multiplied by`",
+                  "Multiplication",
+                  "`width times height`"
+                ],
+                [
+                  "`divided by`",
+                  "Division",
+                  "`width divided by 2`"
+                ],
+                [
+                  "`modulo` / `remainder of`",
+                  "Remainder",
+                  "`17 modulo 5`"
+                ],
+                [
+                  "`absolute value of`",
+                  "Distance from zero",
+                  "`the absolute value of -8`"
+                ],
+                [
+                  "`the larger of` / `the smaller of`",
+                  "Two-value choice",
+                  "`the larger of 12 and 27`"
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "arithmetic-basics",
+              "title": "The four familiar operations",
+              "caption": "Multiplication, remainder, whole-number division, and a negative result.",
+              "code": "The width is 9.\nThe height is 4.\nShow width times height.\nShow 17 modulo 5.\nShow width divided by 2.\nShow width minus 20.\n",
+              "expectedOutput": "36\n2\n4\n-11\n"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: typed arithmetic",
+              "text": "`width divided by 2` is whole-number division because both operands are whole numbers. Write `width divided by 2.0` when you want a decimal result. The type checker rejects mixed expressions it cannot reconcile instead of inserting a hidden cast."
+            },
+            {
+              "type": "example",
+              "id": "arithmetic-absolute",
+              "title": "Absolute value and grouping",
+              "caption": "A bare absolute value binds the additive phrase; parentheses bind only the group.",
+              "code": "The column is 2.\nThe other is 5.\nShow the absolute value of column minus other.\nShow the absolute value of (column minus other) plus 4.\n",
+              "expectedOutput": "3\n7\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Parentheses are not decoration",
+              "text": "`the absolute value of (column minus other) plus 4` means `abs(column - other) + 4`. Without the parentheses, the additive phrase is the operand. When a sentence could be read two ways, add the parentheses and make the reading explicit."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-arithmetic",
+            "goal": "Print the absolute difference and the sum of 14 and 5.",
+            "starter": "The width is 14.\nThe height is 5.\n",
+            "solution": "The width is 14.\nThe height is 5.\nShow the absolute value of (width minus height).\nShow width plus height.\n",
+            "expectedOutput": "9\n19\n",
+            "hint": "The first line needs parentheses around `width minus height`.",
+            "requiredPatterns": [
+              "absolute value of"
+            ]
+          }
+        },
+        {
+          "id": "conditions",
+          "number": 7,
+          "title": "Branching Paths",
+          "summary": "If, Otherwise, Otherwise if, and the condition vocabulary that drives them.",
+          "keywords": [
+            "conditions",
+            "if",
+            "otherwise",
+            "else",
+            "branch",
+            "and",
+            "or",
+            "not",
+            "where",
+            "between",
+            "empty"
+          ],
+          "intro": "A branch is a fork in the passage. The condition is a question with a definite answer, and each path is a paragraph the compiler can prove.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Write `If <condition>, <action>.` for a single action, or end the header with a period and continue the body in the following sentences. `Otherwise, ...` supplies the alternative. `Otherwise, if ...` chains a second question without inventing a new variable."
+            },
+            {
+              "type": "example",
+              "id": "conditions-score",
+              "title": "A score with two branches",
+              "caption": "A threshold, a fallback, and an inclusive range.",
+              "code": "The score is 72.\nIf score is at least 70, show \"pass\".\nOtherwise, show \"review\".\nIf score is between 60 and 80, show \"within range\".\n",
+              "expectedOutput": "pass\nwithin range\n"
+            },
+            {
+              "type": "table",
+              "caption": "Condition phrases",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`is more than` / `is greater than`",
+                  "Strictly greater."
+                ],
+                [
+                  "`is at least`",
+                  "Greater than or equal."
+                ],
+                [
+                  "`is less than`",
+                  "Strictly smaller."
+                ],
+                [
+                  "`is at most`",
+                  "Smaller than or equal."
+                ],
+                [
+                  "`is` / `equals` / `is equal to`",
+                  "Equality."
+                ],
+                [
+                  "`is not` / `isn't equal to`",
+                  "Inequality."
+                ],
+                [
+                  "`is between A and B`",
+                  "Inclusive range."
+                ],
+                [
+                  "`is divisible by`",
+                  "Remainder is zero."
+                ],
+                [
+                  "`is empty` / `is not empty`",
+                  "Collection or text emptiness."
+                ],
+                [
+                  "`and` / `or` / `not`",
+                  "Short-circuit Boolean composition."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: conditions are typed and short-circuit",
+              "text": "The condition parser groups `and` tighter than `or`, keeps commas inside parentheses, and lowers a `where` binding only for its own statement. Both sides of a comparison must have compatible types. A condition is never evaluated as prose."
+            },
+            {
+              "type": "example",
+              "id": "conditions-plural",
+              "title": "Plural conditions and chains",
+              "caption": "Plural are works in conditions; Otherwise if avoids a nested block.",
+              "code": "The values are a list of 1, 2, and 3.\nIf the values are empty, show \"empty\".\nOtherwise, if the values are not empty, show \"filled\".\n",
+              "expectedOutput": "filled\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "End the chain once",
+              "text": "An `Otherwise, if` chain has one final `Otherwise`. Do not attach a second unconditional `Otherwise` to the same `If`. If the logic needs more forks, start a new sentence with its own condition."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-conditions",
+            "goal": "Classify 0 as negative, zero, or positive.",
+            "starter": "The value is 0.\n",
+            "solution": "The value is 0.\nIf value is less than 0, show \"negative\".\nOtherwise, if value is 0, show \"zero\".\nOtherwise, show \"positive\".\n",
+            "expectedOutput": "zero\n",
+            "hint": "The middle branch checks `value is 0`.",
+            "requiredPatterns": [
+              "Otherwise"
+            ]
+          }
+        },
+        {
+          "id": "loops",
+          "number": 8,
+          "title": "Repetition",
+          "summary": "Repeat, While, For every, and For each — lowered to real runtime control flow.",
+          "keywords": [
+            "loops",
+            "repeat",
+            "while",
+            "for every",
+            "for each",
+            "until",
+            "break",
+            "continue",
+            "iteration"
+          ],
+          "intro": "A loop is a sentence that keeps its promise until the work is done. TC offers the forms a writer naturally reaches for: a count, a condition, or a collection.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Use `Repeat 3 times.` for a fixed count, `While <condition>.` for an open-ended loop, `For every <name> from <start> to <end>.` for an inclusive range, and `For each <name> in <collection>.` for a list or grid. A blank line or `End the loop.` closes the body."
+            },
+            {
+              "type": "example",
+              "id": "loops-evens",
+              "title": "A running total of even numbers",
+              "caption": "The blank line keeps Show total outside the loop.",
+              "code": "Start with a total of 0.\nFor every number from 1 to 10.\nIf number modulo 2 is 0, add number to total.\n\nShow total.\n",
+              "expectedOutput": "30\n"
+            },
+            {
+              "type": "table",
+              "caption": "Loop forms",
+              "headers": [
+                "Form",
+                "Use it when"
+              ],
+              "rows": [
+                [
+                  "`Repeat 3 times.`",
+                  "The number of passes is known."
+                ],
+                [
+                  "`Repeat while <condition>.`",
+                  "The loop continues while a question is true."
+                ],
+                [
+                  "`While <condition>.`",
+                  "The same loop with a shorter header."
+                ],
+                [
+                  "`Repeat until <condition>.`",
+                  "The loop continues until a question becomes true."
+                ],
+                [
+                  "`For every i from 1 to 10.`",
+                  "An inclusive numeric range is wanted."
+                ],
+                [
+                  "`For each value in values.`",
+                  "Every item of a list or array is wanted."
+                ],
+                [
+                  "`Break.` / `Stop.`",
+                  "Leave the nearest loop immediately."
+                ],
+                [
+                  "`Continue.`",
+                  "Skip to the next iteration."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: runtime honesty",
+              "text": "Algorithmic loops lower to `Stmt::Loop`, not to a compile-time unrolling of the body. The IR runtime-honesty test proves that the compiled program contains real control flow. A loop that never changes its condition is stopped by the execution budget, not by a compiler guess."
+            },
+            {
+              "type": "example",
+              "id": "loops-while",
+              "title": "A geometric walk",
+              "caption": "The condition is checked before each pass; 27 is the last value below 30.",
+              "code": "The current is 1.\n\nWhile current is less than 30.\nShow current.\nMultiply current by 3.\n",
+              "expectedOutput": "1\n3\n9\n27\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Close the body before the epilogue",
+              "text": "In flowing prose, the loop body continues to the end of the paragraph. Put a blank line before the sentence that should run afterwards. If the body is indented, `End the loop.` is an explicit close."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-loops",
+            "goal": "Sum every even number from 1 to 10.",
+            "starter": "Start with a total of 0.\n",
+            "solution": "Start with a total of 0.\nFor every number from 1 to 10.\nIf number modulo 2 is 0, add number to total.\n\nShow total.\n",
+            "expectedOutput": "30\n",
+            "hint": "The loop body is one conditional addition; the blank line ends it.",
+            "requiredPatterns": [
+              "For every"
+            ]
+          }
+        },
+        {
+          "id": "lists",
+          "number": 9,
+          "title": "Lists & Sequences",
+          "summary": "Create lists, index them, aggregate them, and split or join text.",
+          "keywords": [
+            "lists",
+            "sequences",
+            "items",
+            "append",
+            "sort",
+            "reverse",
+            "sum",
+            "average",
+            "maximum",
+            "split",
+            "join"
+          ],
+          "intro": "A list is a sentence with several things in it. TC keeps the prose natural while giving the type checker enough information to know what every item is.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Introduce a list with `a list of ...`, `an empty list of <type>`, or a repeated form such as `a list of 9 zeros`. Read an item with `item <position> of <list>`, count it with `the number of items in <list>`, and aggregate it with `sum of`, `average of`, `minimum of`, or `maximum of`."
+            },
+            {
+              "type": "example",
+              "id": "lists-basics",
+              "title": "A list and its aggregates",
+              "caption": "Count, maximum, sum, and iteration over the same list.",
+              "code": "The values are a list of 2, 7, 11, and 15.\nShow the number of items in values.\nShow the maximum of values.\nShow the sum of values.\nFor each value in values, show value.\n",
+              "expectedOutput": "4\n15\n35\n2\n7\n11\n15\n"
+            },
+            {
+              "type": "table",
+              "caption": "List operations",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`The values are a list of 1, 2, and 3.`",
+                  "Create a typed list."
+                ],
+                [
+                  "`an empty list of text`",
+                  "Create an empty typed list."
+                ],
+                [
+                  "`a list of 9 zeros`",
+                  "Create nine repeated values."
+                ],
+                [
+                  "`item 0 of values`",
+                  "Read by zero-based position."
+                ],
+                [
+                  "`Place 5 into values.` / `Append 5 to values.`",
+                  "Add an item."
+                ],
+                [
+                  "`Remove item 1 of values.`",
+                  "Remove by position."
+                ],
+                [
+                  "`Sort values.` / `Reverse values.`",
+                  "Reorder in place."
+                ],
+                [
+                  "`the number of items in values`",
+                  "Length."
+                ],
+                [
+                  "`sum of`, `average of`, `minimum of`, `maximum of`",
+                  "Numeric aggregates."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: lists are std, not an opcode",
+              "text": "Lists are `List of T` values provided by `std/list.eng`, which is itself written in Version 2 English. Core-7 has no list opcode. Iteration over a list lowers to a bounded loop, and the type checker knows the element type before the loop is emitted."
+            },
+            {
+              "type": "example",
+              "id": "lists-split-join",
+              "title": "Text becomes a list and returns",
+              "caption": "split and join are ordinary std phrases with typed text results.",
+              "code": "The parts are split \"ink,paper,press\" by \",\".\nThe joined is join parts with \" / \".\nShow joined.\nShow the number of items in parts.\n",
+              "expectedOutput": "ink / paper / press\n3\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Say what kind of list it is",
+              "text": "Write `a list of ...` or `an empty list of whole numbers` when the values do not make the element type obvious. An explicit list declaration gives the reader and the type checker the same information."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-lists",
+            "goal": "Find the largest score in a list.",
+            "starter": "The scores are a list of 4, 19, 7, and 12.\n",
+            "solution": "The scores are a list of 4, 19, 7, and 12.\nShow the maximum of scores.\n",
+            "expectedOutput": "19\n",
+            "hint": "The aggregate phrase is `the maximum of scores`.",
+            "requiredPatterns": [
+              "maximum"
+            ]
+          }
+        },
+        {
+          "id": "maps",
+          "number": 10,
+          "title": "Maps & Lookup Tables",
+          "summary": "Count occurrences, store keyed values, and ask whether a key exists.",
+          "keywords": [
+            "maps",
+            "lookup",
+            "entries",
+            "keys",
+            "frequency",
+            "count",
+            "has entry",
+            "table"
+          ],
+          "intro": "A map is a notebook with labelled entries. The label is a key; the writing is a value. Missing pages read as zero, which makes counting and accumulation feel effortless.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Create a map with `Let counts be an empty map.` Read or write an entry with `entry <key> of counts`. `Add 1 to entry 1 of counts.` is the natural frequency-counting idiom. `counts has entry 2` tests presence; `the number of entries in counts` reports the size."
+            },
+            {
+              "type": "example",
+              "id": "maps-counts",
+              "title": "A small frequency table",
+              "caption": "Repeated adds accumulate; absent keys read as zero.",
+              "code": "Let counts be an empty map.\nAdd 1 to entry 1 of counts.\nAdd 1 to entry 1 of counts.\nSet entry 2 of counts to 5.\nShow entry 1 of counts.\nShow entry 2 of counts.\nShow the number of entries in counts.\nIf counts has entry 2, show \"found\".\nIf counts does not have entry 3, show \"missing\".\n",
+              "expectedOutput": "2\n5\n2\nfound\nmissing\n"
+            },
+            {
+              "type": "table",
+              "caption": "Map operations",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`Let counts be an empty map.`",
+                  "Create an integer-keyed map."
+                ],
+                [
+                  "`Set entry 2 of counts to 5.`",
+                  "Write a value."
+                ],
+                [
+                  "`Add 1 to entry 2 of counts.`",
+                  "Accumulate; a missing entry starts at zero."
+                ],
+                [
+                  "`Subtract 1 from entry 2 of counts.`",
+                  "Accumulate downward."
+                ],
+                [
+                  "`entry 2 of counts`",
+                  "Read a value."
+                ],
+                [
+                  "`counts has entry 2`",
+                  "Presence test."
+                ],
+                [
+                  "`counts does not have entry 3`",
+                  "Absence test."
+                ],
+                [
+                  "`the number of entries in counts`",
+                  "Number of live entries."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: maps are prose-level std data",
+              "text": "The natural `entry` forms lower through the English standard library, not through a new IR primitive. Keys and values are typed, and an index that has never been written reads as the value's zero."
+            },
+            {
+              "type": "example",
+              "id": "maps-accumulate",
+              "title": "Entries feed one another",
+              "caption": "A stored entry can appear on the right of an accumulation.",
+              "code": "Let counts be an empty map.\nSet entry 1 of counts to 4.\nSet entry 2 of counts to 7.\nAdd entry 1 of counts to entry 2 of counts.\nShow entry 2 of counts.\nShow the number of entries in counts.\n",
+              "expectedOutput": "11\n2\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "A missing key is not an error",
+              "text": "Reading an entry that was never written returns the element's zero value. That is useful for counting, but it can hide a misspelled key. Use `has entry` when presence matters."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-maps",
+            "goal": "Store two entries and report how many the map holds.",
+            "starter": "Let visits be an empty map.\n",
+            "solution": "Let visits be an empty map.\nSet entry 1 of visits to 5.\nSet entry 2 of visits to 8.\nShow the number of entries in visits.\n",
+            "expectedOutput": "2\n",
+            "hint": "Write both entries before counting them.",
+            "requiredPatterns": [
+              "entry"
+            ]
+          }
+        },
+        {
+          "id": "grids",
+          "number": 11,
+          "title": "2D Grids & Matrices",
+          "summary": "Rows, columns, cells, diagonals, and a dynamic-programming table without new syntax.",
+          "keywords": [
+            "grids",
+            "matrix",
+            "rows",
+            "columns",
+            "cells",
+            "2d",
+            "diagonal",
+            "dynamic programming"
+          ],
+          "intro": "A grid is a page with rows and columns. TC lets you describe it as a page, then reads and writes cells with the same prose you would use at a desk.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Declare the dimensions with plural `are`, then create the grid with `a rows by columns grid of zeros.` Read a cell with `cell <row>, <column> of grid`; mutate it with `Set`, `Increase`, or `Decrease`. The first index is the row, the second is the column."
+            },
+            {
+              "type": "example",
+              "id": "grids-diagonal",
+              "title": "A diagonal and its sum",
+              "caption": "Three diagonal cells hold 1; the nested loops add every cell.",
+              "code": "The grid is a 3 by 3 grid of zeros.\nFor every spot from 0 to 2.\nSet cell spot, spot of grid to 1.\n\nThe total is 0.\nFor every row from 0 to 2.\nFor every col from 0 to 2.\nIncrease total by cell row, col of grid.\n\nShow total.\n",
+              "expectedOutput": "3\n"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: grids are flattened, not magical",
+              "text": "A native grid lowers to a flat whole-number list plus stride metadata. `cell row, col` becomes an index computation. There is no grid opcode in Core-7, and the verifier sees only ordinary memory and arithmetic."
+            },
+            {
+              "type": "example",
+              "id": "grids-paths",
+              "title": "Counting monotone paths",
+              "caption": "A 3×3 dynamic-programming table counts six monotone paths.",
+              "code": "The rows are 3.\nThe columns are 3.\nThe grid is a rows by columns grid of zeros.\nSet cell 0, 0 of grid to 1.\nFor every row from 0 to rows minus 1.\nFor every col from 0 to columns minus 1.\nIf row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.\nIf col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.\n\nShow cell 2, 2 of grid.\n",
+              "expectedOutput": "6\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Row first, column second",
+              "text": "`cell 1, 2` means row 1, column 2. If a grid looks transposed, check the declaration order and every cell access. Parenthesize arithmetic inside an index: `cell (row minus 1), col of grid`."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-grids",
+            "goal": "Set the diagonal of a 3×3 grid and sum all nine cells.",
+            "starter": "The grid is a 3 by 3 grid of zeros.\n",
+            "solution": "The grid is a 3 by 3 grid of zeros.\nFor every spot from 0 to 2.\nSet cell spot, spot of grid to 1.\n\nThe total is 0.\nFor every row from 0 to 2.\nFor every col from 0 to 2.\nIncrease total by cell row, col of grid.\n\nShow total.\n",
+            "expectedOutput": "3\n",
+            "hint": "Use one loop for the diagonal and two nested loops for the sum.",
+            "requiredPatterns": [
+              "grid",
+              "cell"
+            ]
+          }
+        },
+        {
+          "id": "functions",
+          "number": 12,
+          "title": "Reusable Chapters",
+          "summary": "Define functions in prose, return values, and let recursion do the heavy lifting.",
+          "keywords": [
+            "functions",
+            "procedures",
+            "parameters",
+            "return",
+            "recursion",
+            "factorial",
+            "call",
+            "named"
+          ],
+          "intro": "A function is a chapter you can read again. Give it a name, a cast of parameters, and a return type; call it whenever the passage needs that scene repeated.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Define a function with `To <name> given <param> as <type>, named <name>, returning <type>.` The body follows in the same paragraph or an indented block. Call it with `name(argument)`. `Give back` returns a value; `Return` is accepted as a synonym."
+            },
+            {
+              "type": "example",
+              "id": "functions-double",
+              "title": "A one-line chapter",
+              "caption": "The declaration names the prose function and its typed parameter.",
+              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nShow twice(21).\n",
+              "expectedOutput": "42\n"
+            },
+            {
+              "type": "table",
+              "caption": "Function shapes",
+              "headers": [
+                "Part",
+                "Example"
+              ],
+              "rows": [
+                [
+                  "Header",
+                  "`To double given value as a whole number, named twice, returning a whole number.`"
+                ],
+                [
+                  "Parameter",
+                  "`given value as a whole number`"
+                ],
+                [
+                  "Several parameters",
+                  "`given a as a whole number, b as a whole number`"
+                ],
+                [
+                  "Return",
+                  "`Give back value times 2.`"
+                ],
+                [
+                  "Call",
+                  "`twice(21)` or `twice 21`"
+                ],
+                [
+                  "No return",
+                  "`returning nothing`"
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: recursion uses the real stack",
+              "text": "Functions lower to Core-7 functions with typed parameters and a return slot. A recursive call is a real call; it is not unrolled. The runtime enforces a call-depth limit and reports a clean `TC-E402` diagnostic if a recursion has no base case."
+            },
+            {
+              "type": "example",
+              "id": "functions-factorial",
+              "title": "Recursion with a base case",
+              "caption": "The base case returns 1; the recursive case shrinks the argument.",
+              "code": "To factorial from number (a whole number), giving a whole number.\nIf number is at most 1, give back 1.\nGive back number times factorial(number minus 1).\n\nShow factorial(5).\n",
+              "expectedOutput": "120\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Every recursion needs a floor",
+              "text": "Write the base case before the recursive call and make sure the argument moves toward it. `factorial(number minus 1)` terminates because the argument decreases; a call that keeps the same value will hit the depth limit."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-functions",
+            "goal": "Write a function that triples its argument and print triple(7).",
+            "starter": "To triple given value as a whole number, named triple, returning a whole number.\nGive back value times 3.\n",
+            "solution": "To triple given value as a whole number, named triple, returning a whole number.\nGive back value times 3.\n\nShow triple(7).\n",
+            "expectedOutput": "21\n",
+            "hint": "Add a call after a blank line: `Show triple(7).`",
+            "requiredPatterns": [
+              "To triple"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "part-stdlib",
+      "number": "III",
+      "title": "The Standard Library",
+      "summary": "Ten pure-English modules for text, math, files, data, and native I/O.",
+      "chapters": [
+        {
+          "id": "stdlib-overview",
+          "number": 13,
+          "title": "The Standard Library",
+          "summary": "Ten pure-English modules, auto-loading, explicit Use, and why the library is compiled like your code.",
+          "keywords": [
+            "stdlib",
+            "standard library",
+            "modules",
+            "core",
+            "alloc",
+            "io",
+            "string",
+            "list",
+            "fs",
+            "map",
+            "math",
+            "csv",
+            "json",
+            "import"
+          ],
+          "intro": "The standard library is not a binary blob with a manual. It is ten `.eng` modules written in the same Version 2 English you are learning, compiled by the same compiler, and verified by the same gates.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Every module is readable, typed, and deterministic. Some are loaded automatically when their everyday phrases appear; explicit `Import` or `Use` remains available when a file wants to state its dependencies. The module graph is acyclic."
+            },
+            {
+              "type": "table",
+              "caption": "The ten modules",
+              "headers": [
+                "Module",
+                "What it provides",
+                "Everyday phrase"
+              ],
+              "rows": [
+                [
+                  "`core`",
+                  "`Option`, `Result`, panic, assertions, zeroing, byte comparison.",
+                  "`assert_true`"
+                ],
+                [
+                  "`alloc`",
+                  "A reusable-block allocator over Linux pages.",
+                  "`allocate` / `release memory`"
+                ],
+                [
+                  "`io`",
+                  "Console formatting, clean decimals, bytes, and input.",
+                  "`Show`, `Say`, `read number`"
+                ],
+                [
+                  "`string`",
+                  "Growable text, trim, search, slices, and parsing.",
+                  "`trim title`, `starts with`"
+                ],
+                [
+                  "`list`",
+                  "Generic `List of T` with push, pop, sort, and aggregates.",
+                  "`sum of values`"
+                ],
+                [
+                  "`fs`",
+                  "Native file handles and path helpers.",
+                  "`read text from file`"
+                ],
+                [
+                  "`map`",
+                  "Integer and text maps with linear probing.",
+                  "`entry 2 of counts`"
+                ],
+                [
+                  "`math`",
+                  "Absolute value, min/max, square root, integer power, clamp.",
+                  "`square root of 144`"
+                ],
+                [
+                  "`csv`",
+                  "Quoted CSV rows, cells, numbers, and column sums.",
+                  "`csv column 1 sum`"
+                ],
+                [
+                  "`json`",
+                  "JSON text/number/flag/item extraction and formatting.",
+                  "`json text \"name\"`"
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: the library is not privileged",
+              "text": "`std/*.eng` files are parsed, type-checked, and lowered exactly like your program. The WebAssembly build embeds the same ten modules instead of reading the host filesystem. That is why a std bug can be reproduced in a unit test and fixed in English."
+            },
+            {
+              "type": "example",
+              "id": "stdlib-quick",
+              "title": "The library in three lines",
+              "caption": "Text, math, and comparison helpers with no imports in sight.",
+              "code": "Show the length of \"paper\".\nShow the square root of 81.\nShow the larger of 12 and 27.\n",
+              "expectedOutput": "5\n9.0\n27\n"
+            },
+            {
+              "type": "example",
+              "id": "stdlib-data",
+              "title": "Structured data from the same library",
+              "caption": "CSV and JSON are ordinary English modules, not browser APIs.",
+              "code": "Show csv row count of \"name,city\\nAda,\\\"Chennai, IN\\\"\\n\".\nShow json text \"name\" of \"{\\\"name\\\": \\\"Ada\\\"}\"\n",
+              "expectedOutput": "2\nAda\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Auto-loading is convenience, not magic",
+              "text": "The compiler can load `io`, `list`, `string`, `math`, `fs`, `csv`, and `json` when their phrases appear. A module that wants an explicit contract can still write `Use core, list, and string.` The resolver checks the importing file, `-I` directories, `TC_STD_DIR`, and the repository `std/` fallback."
+            }
+          ]
+        },
+        {
+          "id": "string-and-math",
+          "number": 14,
+          "title": "Text & Math",
+          "summary": "Trim, search, measure, and compute with std/string and std/math.",
+          "keywords": [
+            "string",
+            "text",
+            "math",
+            "trim",
+            "length",
+            "contains",
+            "starts with",
+            "sqrt",
+            "absolute",
+            "min",
+            "max"
+          ],
+          "intro": "Text and numbers are the two materials most programs touch first. TC gives both a small, readable vocabulary and keeps the edge cases visible.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Use `trim`, `the length of`, `starts with`, `ends with`, `contains`, `split`, `join`, and `the slice of ... from ... to ...` on text. Use `the square root of`, `the absolute value of`, `the larger of`, `the smaller of`, and integer power on numbers."
+            },
+            {
+              "type": "example",
+              "id": "strings-trim",
+              "title": "Trimming and searching",
+              "caption": "The raw length includes spaces; the trimmed length does not.",
+              "code": "The title is \"  TransCompilator  \".\nThe clean is trim title.\nShow the length of title.\nShow the length of clean.\nIf clean starts with \"Trans\", show \"prefix ok\".\nIf clean contains \"Compilator\", show \"contains ok\".\n",
+              "expectedOutput": "19\n15\nprefix ok\ncontains ok\n"
+            },
+            {
+              "type": "table",
+              "caption": "Text helpers",
+              "headers": [
+                "Phrase",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "`trim title`",
+                  "Text without leading or trailing whitespace."
+                ],
+                [
+                  "`the length of title`",
+                  "Number of bytes in the text."
+                ],
+                [
+                  "`title starts with \"Trans\"`",
+                  "Truth value."
+                ],
+                [
+                  "`title ends with \"ator\"`",
+                  "Truth value."
+                ],
+                [
+                  "`title contains \"Compilator\"`",
+                  "Truth value."
+                ],
+                [
+                  "`split title by \",\"`",
+                  "List of text pieces."
+                ],
+                [
+                  "`join parts with \" / \"`",
+                  "One text value."
+                ],
+                [
+                  "`the slice of title from 0 to 3`",
+                  "Text from start up to, not including, the end."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: text is bytes with a final zero",
+              "text": "`TcString` stores a byte buffer, a length, and a capacity, and always keeps a final zero byte so it can cross into kernel calls. Length counts bytes, not grapheme clusters. That is predictable and fast; it is not a Unicode segmentation library."
+            },
+            {
+              "type": "example",
+              "id": "math-helpers",
+              "title": "A small mathematical toolkit",
+              "caption": "Square root returns a decimal; min, max, and absolute value keep whole numbers whole.",
+              "code": "Show the square root of 144.\nShow the larger of 12 and 27.\nShow the smaller of 12 and 27.\nShow the absolute value of -8.\n",
+              "expectedOutput": "12.0\n27\n12\n8\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Know the edge of each helper",
+              "text": "A negative square-root input is rejected with a clean runtime error, not a silent NaN. Whole-number integer power supports non-negative exponents; a negative exponent returns zero under whole-number division. Read the helper's prose before relying on an edge case. Case conversion is not yet part of `std/string`; text comparisons are exact."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-string-math",
+            "goal": "Trim a word, print its length, and take the square root of 81.",
+            "starter": "The word is \"  river  \".\nThe clean is trim word.\n",
+            "solution": "The word is \"  river  \".\nThe clean is trim word.\nShow the length of clean.\nShow the square root of 81.\n",
+            "expectedOutput": "5\n9.0\n",
+            "hint": "`length of clean` is 5; `square root of 81` is a decimal.",
+            "requiredPatterns": [
+              "trim"
+            ]
+          }
+        },
+        {
+          "id": "csv-and-json",
+          "number": 15,
+          "title": "Structured Data",
+          "summary": "Read CSV cells and columns, extract JSON fields, and format a JSON fragment.",
+          "keywords": [
+            "csv",
+            "json",
+            "data",
+            "csv cell",
+            "column sum",
+            "json text",
+            "json number",
+            "quoted commas",
+            "formatting"
+          ],
+          "intro": "Real data arrives with commas, quotes, braces, and keys. TC reads it with the same prose discipline it uses everywhere else, including quoted cells such as a city name with a comma.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "CSV phrases count rows, read cells, read numbers, and sum a column while skipping the header. JSON phrases extract text, numbers, flags, and array items by key or index. Both modules are written in English and included in the normal build."
+            },
+            {
+              "type": "example",
+              "id": "csv-basics",
+              "title": "A quoted CSV cell",
+              "caption": "The quoted comma stays inside one cell; the column sum skips the header.",
+              "code": "Say csv row count of \"name,city\\nAda,\\\"Chennai, IN\\\"\\n\".\nSay csv cell 1, 1 of \"name,city\\nAda,\\\"Chennai, IN\\\"\\n\".\nSay csv column 1 sum of \"name,score\\nAda,10\\nBob,20\\n\".\n",
+              "expectedOutput": "2\nChennai, IN\n30\n"
+            },
+            {
+              "type": "table",
+              "caption": "CSV phrases",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`csv row count of source`",
+                  "Number of rows."
+                ],
+                [
+                  "`csv cell row, column of source`",
+                  "Text of one cell."
+                ],
+                [
+                  "`csv number row, column of source`",
+                  "Numeric value of one cell."
+                ],
+                [
+                  "`csv column 1 sum of source`",
+                  "Sum a column, skipping the header row."
+                ],
+                [
+                  "`csv column 1 total from row 1 of source`",
+                  "Sum from an explicit first row."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: a CSV parser in English",
+              "text": "`std/csv.eng` tracks quote state, doubled quotes, commas, and line feeds in a deterministic scan. The quoted comma in `\"Chennai, IN\"` never splits the row. The column sum parses each numeric cell and adds it as a whole number."
+            },
+            {
+              "type": "example",
+              "id": "json-basics",
+              "title": "Typed JSON fields",
+              "caption": "Text, number, flag, array item, and a formatted fragment.",
+              "code": "Say json text \"name\" of \"{\\\"name\\\": \\\"Ada\\\"}\".\nSay json number \"age\" of \"{\\\"age\\\": -42}\".\nIf json flag \"active\" of \"{\\\"active\\\": true}\", say \"active\".\nSay json item 1 of \"[\\\"a\\\", \\\"b\\\"]\".\nSay format json number \"age\" as 42.\n",
+              "expectedOutput": "Ada\n-42\nactive\nb\n\"age\": 42\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Quotes inside quotes need escapes",
+              "text": "A JSON string in TC source is itself quoted, so its inner quotes are escaped: `\"{\\\"age\\\": 42}\"`. The same applies to CSV text containing literal quotes. Read the pattern from the working example rather than retyping it from memory."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-csv-json",
+            "goal": "Sum a CSV column and read a JSON number.",
+            "starter": "Let sales be \"name,score\\nAda,10\\nBob,32\\n\".\nShow csv column 1 sum of sales.\n",
+            "solution": "Let sales be \"name,score\\nAda,10\\nBob,32\\n\".\nShow csv column 1 sum of sales.\nShow json number \"age\" of \"{\\\"age\\\": 37}\".\n",
+            "expectedOutput": "42\n37\n",
+            "hint": "The CSV sum is 42; add the JSON number line for 37.",
+            "requiredPatterns": [
+              "csv column",
+              "json number"
+            ]
+          }
+        },
+        {
+          "id": "files-and-io",
+          "number": 16,
+          "title": "Files & Native I/O",
+          "summary": "What stdout does everywhere, and what files and stdin can only do in a native binary.",
+          "keywords": [
+            "files",
+            "io",
+            "fs",
+            "native",
+            "wasm",
+            "sandbox",
+            "stdin",
+            "stdout",
+            "read file",
+            "write file"
+          ],
+          "intro": "Output is portable; the filesystem is not. TC is honest about the difference, because a browser tab and a static ELF64 binary do not hold the same powers.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "`std/io` handles console output and byte input. `std/fs` handles native file handles and path helpers. In the browser, the WebAssembly module has linear memory and no host filesystem, no network, and no keyboard. In a native binary, the full Linux syscall boundary is available."
+            },
+            {
+              "type": "table",
+              "caption": "Where each capability runs",
+              "headers": [
+                "Capability",
+                "Browser `tc_wasm.wasm`",
+                "Native ELF64"
+              ],
+              "rows": [
+                [
+                  "`Show`, `Print`, `Display`",
+                  "Yes",
+                  "Yes"
+                ],
+                [
+                  "`Ask`, `read a line`",
+                  "Empty stdin",
+                  "Yes, from the terminal"
+                ],
+                [
+                  "`read text from file`",
+                  "No host filesystem",
+                  "Yes"
+                ],
+                [
+                  "`write ... to file ...`",
+                  "No host filesystem",
+                  "Yes"
+                ],
+                [
+                  "CSV / JSON / lists / maps / grids",
+                  "Yes",
+                  "Yes"
+                ],
+                [
+                  "Raw Linux syscalls",
+                  "Only the WASM ABI",
+                  "Yes"
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "files-browser-boundary",
+              "title": "The portable part",
+              "caption": "This passage runs identically in the browser and as a native binary.",
+              "code": "The note is \"The browser runs in a memory sandbox.\".\nShow note.\nShow \"Native ELF64 programs can read and write files.\".\n",
+              "expectedOutput": "The browser runs in a memory sandbox.\nNative ELF64 programs can read and write files.\n"
+            },
+            {
+              "type": "cli",
+              "title": "Native file workflows",
+              "rows": [
+                [
+                  "`tc interp program.eng`",
+                  "Interpret on the host with file and stdin access."
+                ],
+                [
+                  "`tc run program.eng`",
+                  "Compile and run a native ELF64 binary."
+                ],
+                [
+                  "`tc build program.eng -o program.elf`",
+                  "Emit a static zero-libc executable."
+                ],
+                [
+                  "`./program.elf`",
+                  "Run it with the host's filesystem and terminal."
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: no host escape hatch in WASM",
+              "text": "`tc_wasm.wasm` imports no JavaScript functions and performs no host calls. Console output is collected inside the module and returned through the linear-memory ABI. A native file phrase cannot silently reach your disk from the browser; it is outside that target's surface."
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Do not test files in the browser",
+              "text": "Use the browser for language practice, data formats, and algorithms. Use the native CLI for stdin, file round-trips, and syscall-level work. The same source can be compiled for both targets when it stays inside the portable surface."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-testing",
+      "number": "IV",
+      "title": "Testing, Diagnostics & Native Compilation",
+      "summary": "Assertions, structured errors, and the path from English to static ELF64.",
+      "chapters": [
+        {
+          "id": "testing",
+          "number": 17,
+          "title": "Testing Your Prose",
+          "summary": "Write Expect and Check assertions, run tc test, and prove a helper before trusting it.",
+          "keywords": [
+            "testing",
+            "expect",
+            "check that",
+            "assertions",
+            "tc test",
+            "verification",
+            "invariants"
+          ],
+          "intro": "A test is a sentence that refuses to be satisfied by accident. TC lets you state expectations in the same English as the program and run them as a suite.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Use `Expect <expression> to be <value>.` for equality and the same condition vocabulary for `Check that <condition>.` Assertions compile into runtime checks. `tc test` runs each `.eng` file and reports how many passed and failed; `tc test --elf` repeats the suite through native binaries."
+            },
+            {
+              "type": "example",
+              "id": "testing-pass",
+              "title": "Assertions beside a helper",
+              "caption": "Passing assertions are silent; Show gives the reader visible proof.",
+              "code": "To twice given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nExpect twice(21) to be 42.\nCheck that twice(5) is more than 8.\nShow \"Both checks passed.\".\n",
+              "expectedOutput": "Both checks passed.\n"
+            },
+            {
+              "type": "table",
+              "caption": "Testing phrases",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`Expect 1 plus 1 to be 2.`",
+                  "Equality assertion."
+                ],
+                [
+                  "`Check that 3 is more than 2.`",
+                  "Condition assertion."
+                ],
+                [
+                  "`tc check program.eng`",
+                  "Compile without running."
+                ],
+                [
+                  "`tc test program.eng`",
+                  "Run one test file through the interpreter."
+                ],
+                [
+                  "`tc test tests/`",
+                  "Run every `.eng` file under a directory."
+                ],
+                [
+                  "`tc test --elf program.eng`",
+                  "Run the suite through native ELF64."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: a failed assertion exits nonzero",
+              "text": "A failing assertion prints `expectation failed` to stderr and exits with status 1. The browser runner treats a nonzero exit as an error even when the JSON payload's `ok` flag is true, so you can see the truth in the output tray. `tc test` is the authority for pass/fail counts."
+            },
+            {
+              "type": "example",
+              "id": "testing-invariants",
+              "title": "Two invariants for a rectangle",
+              "caption": "Conditions can use the same comparisons as any branch.",
+              "code": "The width is 6.\nThe height is 7.\nCheck that width times height is 42.\nCheck that width is less than height.\nShow \"Two invariants hold.\".\n",
+              "expectedOutput": "Two invariants hold.\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Test behaviour, not spelling",
+              "text": "Assertions should state what the program promises: a returned value, a total, a boundary. Avoid asserting an internal step count or a formatted diagnostic unless the test is specifically about diagnostics."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-testing",
+            "goal": "Write two assertions for triple(7) and show verified.",
+            "starter": "To triple given value as a whole number, named triple, returning a whole number.\nGive back value times 3.\n",
+            "solution": "To triple given value as a whole number, named triple, returning a whole number.\nGive back value times 3.\n\nExpect triple(7) to be 21.\nCheck that triple(7) is more than 20.\nShow \"verified\".\n",
+            "expectedOutput": "verified\n",
+            "hint": "Use one `Expect ... to be ...` and one `Check that ...`.",
+            "requiredPatterns": [
+              "Expect",
+              "Check that"
+            ]
+          }
+        },
+        {
+          "id": "diagnostics",
+          "number": 18,
+          "title": "Reading Compiler Diagnostics",
+          "summary": "Where, Why, Fix, stable TC-E codes, and a typo you can repair in the box.",
+          "keywords": [
+            "diagnostics",
+            "errors",
+            "tc-e",
+            "troubleshooting",
+            "suggestion",
+            "where",
+            "why",
+            "fix",
+            "typo"
+          ],
+          "intro": "An error is not a rejection of the writer. It is the compiler saying exactly which sentence it could not prove, and what would make the proof possible.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Every diagnostic carries a 1-based source location, a stable `TC-E###` code, and a structured explanation. The native CLI prints `Where`, `Why`, and `Fix` blocks. The browser renders the same fields as cards and lets you click back into the sentence."
+            },
+            {
+              "type": "table",
+              "caption": "The main diagnostic families",
+              "headers": [
+                "Code",
+                "Meaning",
+                "First repair"
+              ],
+              "rows": [
+                [
+                  "`TC-E101`",
+                  "An unclosed quoted string.",
+                  "Close the quote."
+                ],
+                [
+                  "`TC-E102`",
+                  "Blocks nested past the front-end limit.",
+                  "Split the paragraph."
+                ],
+                [
+                  "`TC-E103`",
+                  "A malformed declaration or header.",
+                  "Use the documented prose form."
+                ],
+                [
+                  "`TC-E201`",
+                  "An unknown verb or phrase, often with a spelling suggestion.",
+                  "Accept the suggestion or rephrase."
+                ],
+                [
+                  "`TC-E202`",
+                  "An unresolved pronoun or definite reference.",
+                  "Name the value first."
+                ],
+                [
+                  "`TC-E203`",
+                  "A reserved control word used as a name.",
+                  "Rename the value."
+                ],
+                [
+                  "`TC-E204`",
+                  "A loop header with no body.",
+                  "Add the body below it."
+                ],
+                [
+                  "`TC-E205`",
+                  "A recognized verb with no Core-7 lowering.",
+                  "Rephrase as a supported action."
+                ],
+                [
+                  "`TC-E301` / `TC-E302`",
+                  "Unknown name or record field.",
+                  "Check scope or spelling."
+                ],
+                [
+                  "`TC-E303` / `TC-E304`",
+                  "Unknown function or incompatible type.",
+                  "Check arity, name, and types."
+                ],
+                [
+                  "`TC-E402`",
+                  "A runtime trap, budget stop, or failed assertion.",
+                  "Read the runtime message."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "diagnostics-typo",
+              "title": "Intentional error: a typo",
+              "caption": "Run this card to see the real TC-E201 suggestion. Then fix the spelling and run again.",
+              "code": "Printt 5.\n",
+              "expectedError": "TC-E201"
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: a typo is not prose",
+              "text": "`Printt` is close enough to `Print` for a deterministic spelling suggestion, but it is not a known imperative. The sentence is not silently dropped as narrative. It becomes a loud `TC-E201` with a candidate repair."
+            },
+            {
+              "type": "example",
+              "id": "diagnostics-fixed",
+              "title": "The same line, repaired",
+              "caption": "One letter changes the sentence from an error into a working print.",
+              "code": "Print 5.\n",
+              "expectedOutput": "5\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Read Where before Fix",
+              "text": "The suggestion can be right while the location surprises you. Start with the reported line and column, then read Why, then apply Fix. If the sentence is genuinely narrative, write it in past tense so the intent gate classifies it as prose rather than a failed directive."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-diagnostics",
+            "goal": "Repair the misspelled print and make the program output 5.",
+            "starter": "Printt 5.\n",
+            "solution": "Print 5.\n",
+            "expectedOutput": "5\n",
+            "hint": "Remove the extra `t` from `Printt`.",
+            "requiredPatterns": [
+              "Print 5"
+            ]
+          }
+        },
+        {
+          "id": "compilation-pipeline",
+          "number": 19,
+          "title": "From English to Static ELF64",
+          "summary": "Follow one passage through syntax, semantics, typing, Core-7, and the three execution paths.",
+          "keywords": [
+            "pipeline",
+            "compiler",
+            "elf64",
+            "wasm",
+            "ir",
+            "cli",
+            "tc run",
+            "tc build",
+            "editor",
+            "lsp",
+            "link grammar"
+          ],
+          "intro": "A compiler is a sequence of promises kept in order. Each stage narrows uncertainty until the only thing left is verified instructions.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "The front end segments and parses English. The semantic stage decides what each sentence does and resolves references. The type checker resolves modules and proves types. Core-7 lowering produces the small IR. The verifier checks it, and a backend executes it or emits a binary."
+            },
+            {
+              "type": "pipeline",
+              "title": "One passage, six stations",
+              "steps": [
+                {
+                  "label": "English",
+                  "detail": "`The seed is 7.` `The square is seed times seed.` `Show square.`"
+                },
+                {
+                  "label": "Syntax",
+                  "detail": "Paragraphs, sentences, Link Grammar links, and normalized clauses with exact source spans."
+                },
+                {
+                  "label": "Semantics",
+                  "detail": "Three-way intent gate, discourse stack, anaphora, and a typed English AST."
+                },
+                {
+                  "label": "Type check",
+                  "detail": "Module resolution, generics and monomorphization, and type-directed lowering."
+                },
+                {
+                  "label": "Core-7 IR",
+                  "detail": "Typed locals, arithmetic, calls, verifier checks, and a printable IR form."
+                },
+                {
+                  "label": "Backends",
+                  "detail": "Reference interpreter, static zero-libc ELF64, or the same IR in WebAssembly."
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "id": "pipeline-one-passage",
+              "title": "The passage in the diagram",
+              "caption": "Run it, then open the Core-7 IR tab to see the lowered form.",
+              "code": "The seed is 7.\nThe square is seed times seed.\nShow square.\n",
+              "expectedOutput": "49\n"
+            },
+            {
+              "type": "cli",
+              "title": "The command-line surface",
+              "rows": [
+                [
+                  "`tc run program.eng`",
+                  "Compile and execute a native ELF64 binary."
+                ],
+                [
+                  "`tc build program.eng -o program.elf`",
+                  "Emit a static zero-libc executable."
+                ],
+                [
+                  "`tc interp program.eng`",
+                  "Execute the verified IR in the reference interpreter."
+                ],
+                [
+                  "`tc check program.eng`",
+                  "Compile and verify without running."
+                ],
+                [
+                  "`tc test program.eng`",
+                  "Run assertions; add `--elf` for native parity."
+                ],
+                [
+                  "`tc trace program.eng --paraphrase`",
+                  "Inspect sentence intent and the compiler paraphrase."
+                ],
+                [
+                  "`tc paraphrase program.eng`",
+                  "Print canonical resolved English."
+                ],
+                [
+                  "`tc --audit` / `tc --selftest`",
+                  "Check repository invariants or run the full self-check."
+                ],
+                [
+                  "`r1-editor`",
+                  "Terminal editor with in-process diagnostics and parity runs."
+                ],
+                [
+                  "`tc-lsp --stdio`",
+                  "Language server for editors and tooling."
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: one front end, several exits",
+              "text": "The interpreter, the ELF64 backend, and WebAssembly all consume verified Core-7 IR from the same front end. They do not each parse English. That is why parity tests can compare stdout, stderr, and exit status across execution paths."
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "The browser parser is the fallback",
+              "text": "Link Grammar is a native C library, so `tc_wasm.wasm` uses the deterministic closed-class fallback parser. A 27-program equivalence suite compiles representative passages through both parser paths and asserts identical IR and stdout. The browser is the same language, not a separate dialect."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-reference",
+      "number": "V",
+      "title": "Reference & Honest Boundaries",
+      "summary": "A filterable phrase sheet and a candid map of what TC does not do.",
+      "chapters": [
+        {
+          "id": "phrase-reference",
+          "number": 20,
+          "title": "Phrase & Lexicon Cheat Sheet",
+          "summary": "A filterable reference for declarations, arithmetic, conditions, collections, data, and assertions.",
+          "keywords": [
+            "reference",
+            "cheat sheet",
+            "phrases",
+            "lexicon",
+            "declarations",
+            "arithmetic",
+            "conditions",
+            "loops",
+            "lists",
+            "maps",
+            "grids",
+            "csv",
+            "json",
+            "assertions"
+          ],
+          "intro": "This is the page to keep open beside the editor. The tables are deliberately plain: a phrase, what it means, and a working shape you can copy.",
+          "blocks": [
+            {
+              "type": "table-filter",
+              "placeholder": "Filter phrases and meanings..."
+            },
+            {
+              "type": "table",
+              "caption": "Declarations and mutation",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`The count is 0.`",
+                  "Introduce a singular value."
+                ],
+                [
+                  "`The rows are 3.`",
+                  "Introduce a plural value; identical typing."
+                ],
+                [
+                  "`Start with a total of 0.`",
+                  "Introduce an accumulator."
+                ],
+                [
+                  "`Let n be 14.`",
+                  "Introduce a value with Let."
+                ],
+                [
+                  "`Set pages to pages plus 3.`",
+                  "Assign a new value."
+                ],
+                [
+                  "`Add 5 to total.`",
+                  "Accumulate addition."
+                ],
+                [
+                  "`Subtract 2 from total.`",
+                  "Accumulate subtraction."
+                ],
+                [
+                  "`Increase cell row, col of grid by 1.`",
+                  "Mutate a grid cell."
+                ],
+                [
+                  "`Place word into group.`",
+                  "Append to a list or text buffer."
+                ],
+                [
+                  "`Keep a shared total of 0.`",
+                  "Introduce a function-visible shared value."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "Arithmetic and numbers",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`a plus b`",
+                  "Addition."
+                ],
+                [
+                  "`a minus b`",
+                  "Subtraction."
+                ],
+                [
+                  "`a times b` / `a multiplied by b`",
+                  "Multiplication."
+                ],
+                [
+                  "`a divided by b`",
+                  "Division; integer when both operands are integers."
+                ],
+                [
+                  "`a modulo b` / `the remainder of a and b`",
+                  "Remainder."
+                ],
+                [
+                  "`the absolute value of x`",
+                  "Distance from zero."
+                ],
+                [
+                  "`the larger of a and b` / `the smaller of a and b`",
+                  "Two-value choice."
+                ],
+                [
+                  "`the square root of x`",
+                  "Decimal square root."
+                ],
+                [
+                  "`sum of values` / `average of values`",
+                  "List aggregates."
+                ],
+                [
+                  "`minimum of values` / `maximum of values`",
+                  "List extrema."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "Comparisons and conditions",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`is more than` / `is greater than`",
+                  "Strictly greater."
+                ],
+                [
+                  "`is at least`",
+                  "Greater than or equal."
+                ],
+                [
+                  "`is less than`",
+                  "Strictly smaller."
+                ],
+                [
+                  "`is at most`",
+                  "Smaller than or equal."
+                ],
+                [
+                  "`is` / `equals` / `is equal to`",
+                  "Equality."
+                ],
+                [
+                  "`is not` / `doesn't equal`",
+                  "Inequality."
+                ],
+                [
+                  "`is between A and B`",
+                  "Inclusive range."
+                ],
+                [
+                  "`is divisible by n`",
+                  "Remainder is zero."
+                ],
+                [
+                  "`is empty` / `is not empty`",
+                  "Collection or text emptiness."
+                ],
+                [
+                  "`and` / `or` / `not`",
+                  "Boolean composition; `and` binds tighter than `or`."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "Control flow",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`If condition, action.`",
+                  "Single-action branch."
+                ],
+                [
+                  "`If condition.`",
+                  "Paragraph or indented branch body."
+                ],
+                [
+                  "`Otherwise, action.`",
+                  "Alternative branch."
+                ],
+                [
+                  "`Otherwise, if condition, action.`",
+                  "Chained branch."
+                ],
+                [
+                  "`Repeat 3 times.`",
+                  "Fixed-count loop."
+                ],
+                [
+                  "`While condition.` / `Repeat while condition.`",
+                  "Pre-tested loop."
+                ],
+                [
+                  "`Repeat until condition.`",
+                  "Loop until the condition becomes true."
+                ],
+                [
+                  "`For every i from 1 to 10.`",
+                  "Inclusive numeric range."
+                ],
+                [
+                  "`For each value in values.`",
+                  "Collection loop."
+                ],
+                [
+                  "`Break.` / `Continue.` / `Stop.`",
+                  "Loop control."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "Lists, maps, and grids",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`The values are a list of 1, 2, and 3.`",
+                  "Create a typed list."
+                ],
+                [
+                  "`an empty list of text`",
+                  "Create an empty typed list."
+                ],
+                [
+                  "`a list of 9 zeros`",
+                  "Nine repeated values."
+                ],
+                [
+                  "`item 0 of values`",
+                  "Zero-based read."
+                ],
+                [
+                  "`Append 5 to values.`",
+                  "Add to a list."
+                ],
+                [
+                  "`Remove item 1 of values.`",
+                  "Remove by position."
+                ],
+                [
+                  "`Sort values.` / `Reverse values.`",
+                  "Reorder in place."
+                ],
+                [
+                  "`Let counts be an empty map.`",
+                  "Create a map."
+                ],
+                [
+                  "`Set entry 2 of counts to 5.` / `entry 2 of counts`",
+                  "Write / read a map entry."
+                ],
+                [
+                  "`counts has entry 2`",
+                  "Presence test."
+                ],
+                [
+                  "`The grid is a 3 by 3 grid of zeros.`",
+                  "Create a grid."
+                ],
+                [
+                  "`cell row, col of grid`",
+                  "Read or write a cell."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "CSV, JSON, and assertions",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`csv row count of source`",
+                  "CSV row count."
+                ],
+                [
+                  "`csv cell row, column of source`",
+                  "CSV cell text."
+                ],
+                [
+                  "`csv column 1 sum of source`",
+                  "Column sum, header skipped."
+                ],
+                [
+                  "`json text \"name\" of source`",
+                  "JSON string field."
+                ],
+                [
+                  "`json number \"age\" of source`",
+                  "JSON number field."
+                ],
+                [
+                  "`json flag \"active\" of source`",
+                  "JSON Boolean field."
+                ],
+                [
+                  "`json item 1 of source`",
+                  "JSON array item."
+                ],
+                [
+                  "`format json number \"age\" as 42`",
+                  "Formatted JSON fragment."
+                ],
+                [
+                  "`Expect expression to be value.`",
+                  "Equality assertion."
+                ],
+                [
+                  "`Check that condition.`",
+                  "Condition assertion."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: a phrase is a typed contract",
+              "text": "A phrase is not matched by fuzzy similarity. It is selected by literal words, parameter count, and type-directed overload resolution. When two candidates tie on both specificity and types, the compiler fails loudly instead of choosing by declaration order."
+            },
+            {
+              "type": "example",
+              "id": "reference-combined",
+              "title": "A reference page that runs",
+              "caption": "Declarations, grids, maps, and arithmetic in one short passage.",
+              "code": "The rows are 2.\nThe columns are 2.\nThe grid is a rows by columns grid of zeros.\nSet cell 1, 1 of grid to 9.\nLet counts be an empty map.\nSet entry 4 of counts to cell 1, 1 of grid.\nShow entry 4 of counts.\nShow the absolute value of (3 minus 9).\n",
+              "expectedOutput": "9\n6\n"
+            }
+          ]
+        },
+        {
+          "id": "limits",
+          "number": 21,
+          "title": "Honest Boundaries",
+          "summary": "What TC handles reliably today, what it refuses by design, and how to read the edge of the map.",
+          "keywords": [
+            "limits",
+            "boundaries",
+            "convergence",
+            "narrative",
+            "oop",
+            "threads",
+            "network",
+            "sandbox",
+            "diagnostics"
+          ],
+          "intro": "Every language draws a boundary. A trustworthy compiler draws it in public, marks it clearly, and refuses to pretend the edge is somewhere else.",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "TC is a general-purpose English compiler with a deliberately finite executable surface. It handles prose-style algorithms, typed values, collections, records, functions, recursion, CSV, JSON, and native I/O. It does not promise unrestricted literary understanding, object-oriented dispatch, threads, or network programming."
+            },
+            {
+              "type": "table",
+              "caption": "The map, honestly drawn",
+              "headers": [
+                "Area",
+                "Today"
+              ],
+              "rows": [
+                [
+                  "Algorithms and data structures",
+                  "Reliable, including the 1,000 eligible MBT programs."
+                ],
+                [
+                  "Prose narrative",
+                  "Deliberately omitted when grammar and tense mark it as narrative."
+                ],
+                [
+                  "Gendered pronouns (`he`, `she`, `they`)",
+                  "Out of scope for anaphora; such sentences are narrative prose."
+                ],
+                [
+                  "Object-oriented dispatch",
+                  "Not a TC feature by design."
+                ],
+                [
+                  "Threads, windows, and networking",
+                  "Outside the current native surface; never silently emulated."
+                ],
+                [
+                  "Browser file and keyboard access",
+                  "Unavailable in the WASM sandbox."
+                ],
+                [
+                  "Deeply nested conditions",
+                  "Capped at 32 levels with a clean diagnostic."
+                ],
+                [
+                  "Long, ambiguous sentences",
+                  "May be classified as prose or rejected; never guessed."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "limits-narrative",
+              "title": "Narrative and action in one scene",
+              "caption": "The gendered narrative sentence is omitted; the two directives execute.",
+              "code": "The book is \"closed\".\nShow \"The reader keeps going.\"\nShe closed the book.\nShow \"The story continues.\".\n",
+              "expectedOutput": "The reader keeps going.\nThe story continues.\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Narrative is not an error; a failed directive is",
+              "text": "A past-tense scene-setting sentence is intentionally omitted. A sentence that looks like a computational instruction but cannot be lowered is an error. That distinction is the intent gate doing its job, not the compiler giving up."
+            },
+            {
+              "type": "note",
+              "variant": "truth",
+              "title": "Compiler truth: no whole-program evaluation",
+              "text": "TC does not run your algorithm at compile time and paste in the answer. Loops and branches remain runtime control flow. A fast compile-time result for one program shape would be a regression, because it would stop proving that the emitted program actually computes."
+            },
+            {
+              "type": "prose",
+              "text": "The authoritative boundary catalog lives in [`docs/CORE_LIMITS.md`](https://github.com/PonvasanthPon/TransCompilator/blob/main/docs/CORE_LIMITS.md), and the executable language surface is described in [`docs/TC_ENGLISH_SPEC.md`](https://github.com/PonvasanthPon/TransCompilator/blob/main/docs/TC_ENGLISH_SPEC.md). When an example here fails outside this page, those documents are the source of truth."
+            },
+            {
+              "type": "prose",
+              "text": "The boundary will move as the compiler grows. What will not move is the rule that every accepted sentence has a reason: a grammar, a type, a lowering, and a test. That is the difference between a language and a guess."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="Ponvasanth">
+  <meta name="description" content="Learn The TransCompilator from first sentence to static ELF64. Twenty-one interactive chapters, live English examples, exercises, and a filterable language reference, all running locally through WebAssembly.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://ponvasanthpon.github.io/TransCompilator/learn.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="The TransCompilator Project">
+  <meta property="og:title" content="The TransCompilator — Interactive Learning &amp; Reference Hub">
+  <meta property="og:description" content="Twenty-one interactive chapters on deterministic natural-English compilation, with live examples, exercises, and a filterable phrase reference.">
+  <meta property="og:url" content="https://ponvasanthpon.github.io/TransCompilator/learn.html">
+  <meta property="og:image" content="https://ponvasanthpon.github.io/TransCompilator/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The TransCompilator — deterministic natural-English compiler">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The TransCompilator — Interactive Learning &amp; Reference Hub">
+  <meta name="twitter:description" content="Twenty-one interactive chapters on deterministic natural-English compilation, with live examples, exercises, and a filterable phrase reference.">
+  <meta name="twitter:image" content="https://ponvasanthpon.github.io/TransCompilator/og-card.png">
+  <meta name="twitter:image:alt" content="The TransCompilator — deterministic natural-English compiler">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TC Learn">
+  <title>The TransCompilator — Interactive Learning &amp; Reference Hub</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="alternate" type="text/markdown" href="./llms.txt" title="LLM Index of All 1,000 Solved Programs">
+  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./learn.css?v=1">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Course",
+        "@id": "https://ponvasanthpon.github.io/TransCompilator/learn.html#course",
+        "name": "The TransCompilator Learning & Reference Hub",
+        "description": "A twenty-one-chapter interactive course in deterministic natural-English compilation, from first sentences to Core-7 IR, static ELF64, and a filterable language reference.",
+        "url": "https://ponvasanthpon.github.io/TransCompilator/learn.html",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "provider": {"@type": "Person", "name": "Ponvasanth", "url": "https://github.com/PonvasanthPon"},
+        "about": ["Natural-language programming", "Compiler design", "Core-7 IR", "WebAssembly"],
+        "hasPart": [
+          {"@type": "CreativeWork", "name": "Part I — First Pages"},
+          {"@type": "CreativeWork", "name": "Part II — The Grammar of Computation"},
+          {"@type": "CreativeWork", "name": "Part III — The Standard Library"},
+          {"@type": "CreativeWork", "name": "Part IV — Testing, Diagnostics & Native Compilation"},
+          {"@type": "CreativeWork", "name": "Part V — Reference & Honest Boundaries"}
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "@id": "https://ponvasanthpon.github.io/TransCompilator/learn.html#reference",
+        "headline": "TransCompilator Phrase & Language Reference",
+        "description": "A filterable reference for declarations, arithmetic, comparisons, control flow, collections, CSV, JSON, assertions, and the honest limits of tc_r1.",
+        "url": "https://ponvasanthpon.github.io/TransCompilator/learn.html",
+        "inLanguage": "en",
+        "isPartOf": {"@id": "https://ponvasanthpon.github.io/TransCompilator/learn.html#course"},
+        "author": {"@type": "Person", "name": "Ponvasanth", "url": "https://github.com/PonvasanthPon"}
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="learn-page">
+  <noscript>
+    <p class="noscript-note">
+      The interactive examples need JavaScript and WebAssembly. You can still read the
+      <a href="./about.html">origin essay</a>, browse the
+      <a href="./problems/">static catalog of all 1,000 solved programs</a>, or read the
+      <a href="./llms.txt">LLM index</a>.
+    </p>
+  </noscript>
+
+  <header class="topbar learn-topbar">
+    <div class="brand">
+      <button id="learn-menu" class="menu-button" type="button" aria-label="Open chapter list" aria-expanded="false" aria-controls="learn-sidebar">
+        <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="M3 4.5h8.5A1.5 1.5 0 0 1 13 6v7H4.5A1.5 1.5 0 0 1 3 11.5v-7Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M5 7h5M5 9.5h5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <a class="brand-name" href="./index.html">The TransCompilator</a>
+      <span class="brand-version">v0.2.0-alpha-preview</span>
+      <span class="brand-tag">Learn</span>
+    </div>
+    <nav class="topnav" aria-label="Project links">
+      <a href="./index.html">Playground</a>
+      <a href="./about.html">About</a>
+    </nav>
+  </header>
+
+  <div class="learn-shell">
+    <div id="learn-backdrop" class="learn-backdrop" hidden></div>
+
+    <aside id="learn-sidebar" class="learn-sidebar" aria-label="Learning chapters">
+      <div class="sidebar-intro">
+        <p class="sidebar-kicker">The TransCompilator</p>
+        <h1 class="sidebar-heading">Learning &amp; Reference</h1>
+        <p class="sidebar-blurb">A book you can execute. Read a chapter, change an example, and run it in your browser.</p>
+        <div class="progress-line">
+          <span id="progress-count">0 / 21</span>
+          <span>chapters begun</span>
+        </div>
+        <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
+        <label class="sidebar-search">
+          <span class="visually-hidden">Filter chapters and phrases</span>
+          <input id="chapter-filter" type="search" placeholder="Filter chapters &amp; phrases..." autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <nav id="chapter-nav" class="chapter-nav" aria-label="Chapters"></nav>
+      <p id="filter-empty" class="filter-empty" hidden>No chapters match that phrase.</p>
+      <div class="sidebar-foot">
+        <a href="./index.html">Open Playground</a>
+        <a href="./about.html">About the project</a>
+      </div>
+    </aside>
+
+    <main id="learn-content" class="learn-content" tabindex="-1">
+      <div id="learn-loading" class="loading-card" role="status">
+        <p class="loading-kicker">The TransCompilator</p>
+        <p class="loading-title">Opening the book…</p>
+        <p class="loading-text">Loading the curriculum and the WebAssembly interpreter.</p>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar learn-footer">
+    <div class="status-left">
+      <span>© 2026 Ponvasanth · All Rights Reserved · WebAssembly Core-7 Interpreter</span>
+    </div>
+    <div class="status-right">
+      <a href="./problems/">Catalog</a>
+      <span class="status-sep">·</span>
+      <a href="./llms.txt">llms.txt</a>
+      <span class="status-sep">·</span>
+      <a href="https://github.com/PonvasanthPon/TransCompilator/blob/main/docs/TC_ENGLISH_SPEC.md">Language spec</a>
+    </div>
+  </footer>
+
+  <script src="./learn.js" defer></script>
+</body>
+</html>

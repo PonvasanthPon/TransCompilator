@@ -17,7 +17,7 @@ shared middle-end, and static x86_64 ELF64 as its first target. The long-term
 architecture is many natural languages in, one Core-7 IR, and many native or
 portable targets out; see [MANIFEST.md](MANIFEST.md).
 
-**Try it in your browser:** [Online Playground (WebAssembly)](https://ponvasanthpon.github.io/TransCompilator/)
+**Read and run it in your browser:** [Interactive Learning & Reference Hub](https://ponvasanthpon.github.io/TransCompilator/learn.html) · [Online Playground (WebAssembly)](https://ponvasanthpon.github.io/TransCompilator/)
 
 ## What is tc_r1?
 
@@ -91,6 +91,9 @@ writer's language and the project becomes a complete public artifact.
   It runs the verified Core-7 interpreter in `tc_wasm.wasm`, renders
   novel-style semantic typography with `tc_highlight`, remains offline-capable
   through a Service Worker, and uses the strict seven-color editorial palette.
+- **Interactive Learning & Reference Hub:** [learn.html](https://ponvasanthpon.github.io/TransCompilator/learn.html).
+  Twenty-one chapters, 38 live examples, 13 exercises, and a filterable phrase
+  sheet, all executed on the same `tc_wasm.wasm` engine.
 - **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
   chunk bundles, a JavaScript-free catalog, 1,000 problem pages, and JSON-LD.
 - **Broader writer prose:** unindented prose loops, `Otherwise, if`

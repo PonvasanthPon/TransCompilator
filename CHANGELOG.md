@@ -30,8 +30,7 @@ human-readable version history; release tags are SemVer-compatible.
   non-blocking stdin writes.
 - `#![forbid(unsafe_code)]` across the seven non-FFI crates, with the Link
   Grammar and terminal-ioctl boundaries remaining explicitly documented.
-- CSV/JSON playground preset and a dedicated structured `TC-E###` code badge;
-  Service Worker cache bumped to `tc-playground-v10`.
+- CSV/JSON playground preset and a dedicated structured `TC-E###` code badge.
 - Cargo target caching and explicit `PT_INTERP`/`PT_DYNAMIC` checks in CI.
 - Plural `are` agreement across writer declarations, conditions, `where`
   bindings, and paraphrase lowering.
@@ -42,6 +41,13 @@ human-readable version history; release tags are SemVer-compatible.
   `Import io.` dispatch still resolves those names directly.
 - Native Link Grammar vs. closed-class fallback equivalence suite covering 27
   representative programs, including all eight README samples.
+- Interactive Learning & Reference Hub at `web/site/learn.html`: five parts,
+  21 chapters, 38 live examples, 13 exercises, filterable phrase tables,
+  `localStorage` progress, and a Playground handoff. Every example and
+  exercise solution is executed on `tc_wasm.wasm` by
+  `scripts/verify_learn_examples.py`.
+- Service Worker cache bumped to `tc-playground-v11` with the Learn Hub assets
+  precached for offline reading and execution.
 - Native suite expanded to **1,158 tests**.
 
 ### Changed

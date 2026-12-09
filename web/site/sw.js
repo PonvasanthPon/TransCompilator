@@ -3,16 +3,21 @@
    under GitHub Pages (/TransCompilator/) and a local server (/). */
 "use strict";
 
-const CACHE_NAME = "tc-playground-v10";
+const CACHE_NAME = "tc-playground-v11";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./about.html",
-  "./style.css?v=8",
+  "./learn.html",
+  "./style.css?v=9",
   "./style.css",
+  "./learn.css?v=1",
+  "./learn.css",
   "./app.js",
   "./worker.js",
   "./examples.js",
+  "./learn.js",
+  "./learn-data.json",
   "./leetcode_problems.json",
   "./favicon.svg",
   "./manifest.webmanifest",

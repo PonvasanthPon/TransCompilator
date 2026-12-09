@@ -901,6 +901,19 @@
     }
   }
 
+  function takeLearnHandoff() {
+    try {
+      var code = window.sessionStorage.getItem("tc_playground_handoff");
+      if (code !== null) {
+        window.sessionStorage.removeItem("tc_playground_handoff");
+        return code;
+      }
+    } catch (error) {
+      return null;
+    }
+    return null;
+  }
+
   function hashProblemId() {
     var match = window.location.hash.match(/^#problem=(\d{1,4})$/);
     if (!match) {
@@ -1304,12 +1317,18 @@
 
   function initialize() {
     populateExamples();
+    var handedOff = takeLearnHandoff();
     var shared = hashCode();
     var problemId = hashProblemId();
     var defaultExample = findExample("fibonacci") || examples[0] || null;
     activeExampleId = defaultExample ? defaultExample.id : null;
 
-    if (shared !== null) {
+    if (handedOff !== null) {
+      editorInput.value = handedOff;
+      examplesSelect.value = "custom";
+      setCaption("From the Learn hub");
+      clearResult("Learn program loaded. Press Run to execute it.");
+    } else if (shared !== null) {
       editorInput.value = shared;
       examplesSelect.value = "custom";
       setCaption("Shared program");
