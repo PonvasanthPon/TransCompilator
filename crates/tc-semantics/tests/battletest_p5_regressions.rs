@@ -17,7 +17,7 @@ fn assignment_verbs_accept_phrase_expressions() {
     let result = run_elf_with_parity(source, None, "");
     assert!(result.ok, "{}", result.summary);
     assert!(
-        result.lines.iter().any(|line| line == "1.5000"),
+        result.lines.iter().any(|line| line == "1.5"),
         "{:?}",
         result.lines
     );

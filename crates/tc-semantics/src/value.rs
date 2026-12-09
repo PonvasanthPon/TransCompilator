@@ -697,7 +697,15 @@ impl<C: ValueContext> NpParser<'_, '_, C> {
         if self.eat("absolute") {
             self.expect("value")?;
             self.expect("of")?;
-            return Ok(numeric_abs(self.parse_prefix()?));
+            let grouped = self
+                .peek()
+                .is_some_and(|token| token.kind == TokenKind::Symbol && token.text == "(");
+            let value = if grouped {
+                self.parse_prefix()?
+            } else {
+                self.parse_additive()?
+            };
+            return Ok(numeric_abs(value));
         }
         if self.eat("magnitude") {
             self.expect("of")?;

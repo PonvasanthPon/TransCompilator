@@ -24,3 +24,4 @@ tc-semantics = { path = "../tc-semantics" }
 
 [dev-dependencies]
 tc-editor = { path = "../tc-editor" }
+tc-lsp = { path = "../tc-lsp" }

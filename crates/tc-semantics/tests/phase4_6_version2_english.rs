@@ -712,12 +712,12 @@ const FLOWING_USER_PROGRAM: &str = concat!(
 
 #[test]
 fn flowing_user_program_imports_io_and_math() {
-    assert_program("v2-user-io-math", FLOWING_USER_PROGRAM, 0, b"5.0000\n575\n");
+    assert_program("v2-user-io-math", FLOWING_USER_PROGRAM, 0, b"5.0\n575\n");
 }
 
 #[test]
 fn flowing_user_program_builds_static_zero_libc_elf() {
-    let run = assert_program("v2-user-static", FLOWING_USER_PROGRAM, 0, b"5.0000\n575\n");
+    let run = assert_program("v2-user-static", FLOWING_USER_PROGRAM, 0, b"5.0\n575\n");
     let ldd = Command::new("ldd")
         .arg(&run.elf_path)
         .output()

@@ -614,7 +614,7 @@ fn fluency_list_average() {
         "list_average",
         "Let p be a list of 10, 20, and 30.\nPrint the average of p.\n",
         "Let p be a list of 10, 20, 30.\nPrint the average of p.\n",
-        &["20.0000"],
+        &["20.0"],
     );
 }
 
@@ -704,7 +704,7 @@ fn fluency_list_decimals() {
         "list_decimals",
         "Let r be a list of 1.5, 2.5, and 3.5.\nPrint the sum of r.\n",
         "Let r be a list of 1.5, 2.5, 3.5.\nPrint the sum of r.\n",
-        &["7.5000"],
+        &["7.5"],
     );
 }
 
@@ -914,7 +914,7 @@ fn fluency_int_all() {
         "int_all",
         "Let p be a list of 10, 20, and 30.\nPrint the sum of p.\nPrint the number of items in p.\nPrint the average of p.\n",
         "Please let p be a list of ten, twenty, and thirty.\nSum up p.\nPrint the size of p.\nShow the average of p.\n",
-        &["60", "3", "20.0000"],
+        &["60", "3", "20.0"],
     );
 }
 
@@ -926,7 +926,7 @@ fn fluency_combined_program_is_static_elf64_with_ir_parity() {
         "Print the average of prices.\n",
         "Print the count of \"abcd\".\n",
     );
-    let expected = ["60", "20.0000", "4"];
+    let expected = ["60", "20.0", "4"];
     let result = run_checked("combined/static", source);
     assert_eq!(stdout_lines(&result), expected);
 

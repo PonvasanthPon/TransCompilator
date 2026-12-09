@@ -161,7 +161,7 @@ pub fn canonicalize_statement(text: &str) -> String {
             }
         }
     }
-    for keyword in ["is", "becomes", "equals"] {
+    for keyword in ["is", "are", "becomes", "equals"] {
         if let Some((start, end)) = crate::textutil::find_top_level_word(trimmed, keyword) {
             let target = trimmed[..start].trim();
             let value = trimmed[end..].trim();

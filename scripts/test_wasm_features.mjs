@@ -51,6 +51,17 @@ const cases = {
     source: "Printt 5.\n",
     code: "TC-E201",
   },
+  floats: {
+    source: [
+      "Say 2.0.",
+      "Say 3.14.",
+      "Say 3.1623.",
+      "Say -0.5.",
+      "Say 0.0.",
+      "",
+    ].join("\n"),
+    stdout: "2.0\n3.14\n3.1623\n-0.5\n0.0\n",
+  },
 };
 
 let failed = false;

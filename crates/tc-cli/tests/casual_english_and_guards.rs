@@ -166,25 +166,17 @@ fn halve_its_field_anaphor() {
 
 #[test]
 fn square_decimal() {
-    assert_program(
-        "square-f64",
-        "Let x be 1.5. Square x. Say x.\n",
-        &["2.2500"],
-    );
+    assert_program("square-f64", "Let x be 1.5. Square x. Say x.\n", &["2.25"]);
 }
 
 #[test]
 fn double_decimal() {
-    assert_program(
-        "double-f64",
-        "Let x be 1.5. Double x. Say x.\n",
-        &["3.0000"],
-    );
+    assert_program("double-f64", "Let x be 1.5. Double x. Say x.\n", &["3.0"]);
 }
 
 #[test]
 fn halve_decimal() {
-    assert_program("halve-f64", "Let x be 2.5. Halve x. Say x.\n", &["1.2500"]);
+    assert_program("halve-f64", "Let x be 2.5. Halve x. Say x.\n", &["1.25"]);
 }
 
 #[test]
@@ -291,7 +283,7 @@ fn for_each_list_decimal() {
             "Say total.\n",
             "Free list address of values.\n",
         ),
-        &["4.0000"],
+        &["4.0"],
     );
 }
 

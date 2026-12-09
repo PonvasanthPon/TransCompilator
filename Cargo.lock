@@ -10,6 +10,7 @@ dependencies = [
  "tc-editor",
  "tc-ir",
  "tc-lexicon",
+ "tc-lsp",
  "tc-semantics",
  "tc-syntax",
  "tc-typeck",

@@ -1175,7 +1175,7 @@ impl Lowerer<'_> {
                 }
             }
         }
-        for keyword in ["is", "becomes", "equals"] {
+        for keyword in ["is", "are", "becomes", "equals"] {
             if let Some((start, end)) = find_top_level_word(text, keyword) {
                 let left = canonical_assignment_target(text[..start].trim());
                 let right = text[end..].trim();
@@ -2679,13 +2679,16 @@ impl Lowerer<'_> {
             if binding.is_empty() {
                 continue;
             }
-            let Some((start, end)) =
-                find_top_level_word(binding, "is").or_else(|| find_top_level_symbol(binding, "="))
+            let Some((start, end)) = find_top_level_word(binding, "is")
+                .or_else(|| find_top_level_word(binding, "are"))
+                .or_else(|| find_top_level_symbol(binding, "="))
             else {
                 return Err(self.error(
                     span,
                     SemanticErrorKind::Lowering,
-                    format!("`where` binding `{binding}` must use `<name> is <expression>`"),
+                    format!(
+                        "`where` binding `{binding}` must use `<name> is <expression>` or `<name> are <expression>`"
+                    ),
                 ));
             };
             let name = lower_name(binding[..start].trim());

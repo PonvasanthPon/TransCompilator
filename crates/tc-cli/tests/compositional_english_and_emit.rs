@@ -108,7 +108,7 @@ fn emit_print_text_literal() {
 
 #[test]
 fn emit_print_decimal_literal() {
-    assert_program("print-decimal", "Print 3.5.\n", &["3.5000"]);
+    assert_program("print-decimal", "Print 3.5.\n", &["3.5"]);
 }
 
 #[test]
@@ -196,7 +196,7 @@ fn recursive_decimal_sum() {
     assert_program(
         "decimal-sum",
         "Print the sum of a and b, where a is 1.5 and b is 2.25.\n",
-        &["3.7500"],
+        &["3.75"],
     );
 }
 
@@ -439,7 +439,7 @@ fn list_average_phrase_preserved() {
             "Print average.\n",
             "Free list address of nums.\n",
         ),
-        &["6.5000"],
+        &["6.5"],
     );
 }
 
@@ -569,7 +569,7 @@ fn emit_assuming_keeps_main_declaration_visible() {
 
 #[test]
 fn emit_show_decimal_literal() {
-    assert_program("show-decimal", "Show 3.14.\n", &["3.1400"]);
+    assert_program("show-decimal", "Show 3.14.\n", &["3.14"]);
 }
 
 #[test]
@@ -614,6 +614,6 @@ fn recursive_nested_decimal_product() {
     assert_program(
         "decimal-nested",
         "Print the product of the sum of a and b and 2.0, where a is 1.5 and b is 2.5.\n",
-        &["8.0000"],
+        &["8.0"],
     );
 }

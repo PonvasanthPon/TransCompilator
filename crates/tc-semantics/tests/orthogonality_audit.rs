@@ -49,11 +49,7 @@ Show diagonal.
 
 Give back 0.
 "#;
-    assert_program(
-        "live-test-1",
-        source,
-        &["1640", "Good profit today", "5.0000"],
-    );
+    assert_program("live-test-1", source, &["1640", "Good profit today", "5.0"]);
 }
 
 #[test]

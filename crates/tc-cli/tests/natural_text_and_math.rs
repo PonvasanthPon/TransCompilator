@@ -42,7 +42,7 @@ fn zero_boilerplate_trim_starts_with_and_square_root() {
             "If clean starts with \"4\", print \"starts with four\".\n",
             "Print the square root of 81.0.\n",
         ),
-        &["2", "starts with four", "9.0000"],
+        &["2", "starts with four", "9.0"],
     );
 }
 
@@ -144,12 +144,12 @@ fn list_does_not_contain_predicate() {
 
 #[test]
 fn square_root_of_whole_number_promotes_to_decimal() {
-    assert_program("sqrt-i64", "Print the square root of 81.\n", &["9.0000"]);
+    assert_program("sqrt-i64", "Print the square root of 81.\n", &["9.0"]);
 }
 
 #[test]
 fn square_root_of_decimal_without_article() {
-    assert_program("sqrt-f64", "Print square root of 81.0.\n", &["9.0000"]);
+    assert_program("sqrt-f64", "Print square root of 81.0.\n", &["9.0"]);
 }
 
 #[test]
@@ -163,7 +163,7 @@ fn explicit_use_string_and_math_remain_idempotent() {
             "If clean starts with \"4\", print \"starts\".\n",
             "Print the square root of 81.\n",
         ),
-        &["starts", "9.0000"],
+        &["starts", "9.0"],
     );
 }
 

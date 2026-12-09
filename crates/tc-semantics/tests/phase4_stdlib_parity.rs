@@ -460,16 +460,16 @@ fn std_io_say_u64_max() {
 }
 
 #[test]
-fn std_io_say_f64_exact_4_decimals() {
+fn std_io_say_f64_trims_trailing_fractional_zeros() {
     assert_program(
         "io-f64",
         concat!(
             "Import io.\n",
-            "Say 4.75.\nSay 19.635.\nSay 1.4142.\nSay 3.0.\nSay -0.0.\n",
-            "Say -4.75.\nSay 0.99999.\nReturn 0.\n",
+            "Say 2.0.\nSay 9.0.\nSay 3.14.\nSay 3.1623.\nSay -0.5.\nSay 0.0.\n",
+            "Say 4.75.\nSay 19.635.\nSay 1.4142.\nSay 0.99999.\nReturn 0.\n",
         ),
         0,
-        b"4.7500\n19.6350\n1.4142\n3.0000\n0.0000\n-4.7500\n1.0000\n",
+        b"2.0\n9.0\n3.14\n3.1623\n-0.5\n0.0\n4.75\n19.635\n1.4142\n1.0\n",
     );
 }
 
@@ -489,7 +489,7 @@ fn std_io_phrase_overload_i64_f64_bool_in_same_program() {
         "io-overload",
         "Import io.\nSay 42.\nSay 3.5.\nSay true.\nReturn 0.\n",
         0,
-        b"42\n3.5000\ntrue\n",
+        b"42\n3.5\ntrue\n",
     );
 }
 
@@ -518,7 +518,7 @@ fn std_io_read_f64_stdin() {
         ),
         b"3.1416\n-2.5\n",
         0,
-        b"3.1416\n-2.5000\n",
+        b"3.1416\n-2.5\n",
     );
 }
 
@@ -533,12 +533,22 @@ fn std_io_print_bytes_phrase() {
 }
 
 #[test]
+fn std_io_explicit_import_keeps_typed_show_print_display_wrappers() {
+    assert_program(
+        "io-explicit-synonyms",
+        "Import io.\nShow 5.\nPrint 3.14.\nDisplay true.\nReturn 0.\n",
+        0,
+        b"5\n3.14\ntrue\n",
+    );
+}
+
+#[test]
 fn std_io_format_f64_rounding_and_carry() {
     assert_program(
         "io-round",
         "Import io.\nSay 0.99999.\nSay 9.99999.\nSay -0.00001.\nReturn 0.\n",
         0,
-        b"1.0000\n10.0000\n0.0000\n",
+        b"1.0\n10.0\n0.0\n",
     );
 }
 
@@ -694,7 +704,7 @@ fn std_list_f64_push_sum_and_print() {
             "Say total.\nlist_free(address of values).\nReturn 0.\n",
         ),
         0,
-        b"3.7500\n",
+        b"3.75\n",
     );
 }
 
@@ -834,9 +844,9 @@ fn std_fs_save_and_display_string_i64_f64() {
         ),
         b"",
         0,
-        b"3.5000\n",
+        b"3.5\n",
         b"",
-        &[("data.txt", b"3.5000")],
+        &[("data.txt", b"3.5")],
     );
 }
 
@@ -960,7 +970,7 @@ fn std_fs_append_mode() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn std_math_sqrt_exact_4_decimals() {
+fn std_math_sqrt_trimmed_decimals() {
     assert_program(
         "math-sqrt",
         concat!(
@@ -969,7 +979,7 @@ fn std_math_sqrt_exact_4_decimals() {
             "Say sqrt(0.25).\nSay sqrt(10000.0).\nReturn 0.\n",
         ),
         0,
-        b"1.4142\n3.0000\n0.0000\n0.5000\n100.0000\n",
+        b"1.4142\n3.0\n0.0\n0.5\n100.0\n",
     );
 }
 
@@ -994,7 +1004,7 @@ fn std_math_abs_min_max_pow_clamp() {
             "Say pow_i64(2, 10).\nSay clamp_i64(150, 1, 100).\nReturn 0.\n",
         ),
         0,
-        b"9\n2.5000\n4\n7\n1.5000\n2.5000\n1024\n100\n",
+        b"9\n2.5\n4\n7\n1.5\n2.5\n1024\n100\n",
     );
 }
 
@@ -1205,7 +1215,7 @@ fn std_io_format_i64_into_and_f64_into_helpers() {
             "say bytes address of buf[0] of length m.\nReturn 0.\n",
         ),
         0,
-        b"-123\n7.2500\n",
+        b"-123\n7.25\n",
     );
 }
 
@@ -1397,7 +1407,7 @@ fn std_math_sqrt_tiny_and_large() {
             "Say sqrt(0.0001).\nSay sqrt(1.0).\nSay sqrt(1000000.0).\nReturn 0.\n",
         ),
         0,
-        b"0.0100\n1.0000\n1000.0000\n",
+        b"0.01\n1.0\n1000.0\n",
     );
 }
 
@@ -1412,7 +1422,7 @@ fn std_math_pow_and_clamp_edges() {
             "Say abs_f64(-0.0).\nReturn 0.\n",
         ),
         0,
-        b"1\n0\n1\n0\n5\n10\n0.0000\n",
+        b"1\n0\n1\n0\n5\n10\n0.0\n",
     );
 }
 

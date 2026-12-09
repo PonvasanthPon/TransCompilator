@@ -648,7 +648,7 @@ const POLISHED_USER_PROGRAM: &str = concat!(
 
 #[test]
 fn polished_user_program_imports_io_and_math() {
-    assert_program("v47-user-io-math", POLISHED_USER_PROGRAM, 0, b"5.0000\n");
+    assert_program("v47-user-io-math", POLISHED_USER_PROGRAM, 0, b"5.0\n");
 }
 
 #[test]

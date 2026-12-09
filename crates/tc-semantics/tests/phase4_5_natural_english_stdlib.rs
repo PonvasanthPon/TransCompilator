@@ -142,7 +142,7 @@ fn natural_use_of_multiple_modules() {
         "use-multi",
         "Use core, io, and math.\nSay sqrt(9.0).\nReturn 0.\n",
         0,
-        b"3.0000\n",
+        b"3.0\n",
     );
 }
 

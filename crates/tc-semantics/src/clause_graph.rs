@@ -377,6 +377,7 @@ fn next_segment(text: &str) -> &str {
 
 fn binding_operator(text: &str) -> Option<(usize, usize)> {
     find_top_level_word(text, "is")
+        .or_else(|| find_top_level_word(text, "are"))
         .or_else(|| find_top_level_word(text, "equals"))
         .or_else(|| find_top_level_word(text, "be"))
         .or_else(|| find_top_level_word(text, "to"))

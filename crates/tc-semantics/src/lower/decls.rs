@@ -144,7 +144,7 @@ pub(super) fn split_condition_comparison(text: &str) -> Option<(String, tc_ir::B
                 .filter(|token| token.is_word())
                 .map(|token| token.lower.as_str())
         };
-        let (operator, words) = if token.is("is") {
+        let (operator, words) = if token.is("is") || token.is("are") {
             match (following(1), following(2)) {
                 (Some("greater" | "more"), Some("than")) => (Some(tc_ir::BinOp::Gt), 2),
                 (Some("less"), Some("than")) => (Some(tc_ir::BinOp::Lt), 2),
@@ -988,6 +988,7 @@ pub(super) fn extract_embedded_parameters(
                         .next()
                         .is_some_and(char::is_uppercase))
                 || candidate.is("is")
+                || candidate.is("are")
                 || (index != start && matches!(candidate.lower.as_str(), "a" | "an" | "the"))
             {
                 break;
@@ -2684,7 +2685,7 @@ impl NamePhrases {
             return;
         }
         if lower.starts_with("the ") || lower.starts_with("a ") || lower.starts_with("an ") {
-            for marker in ["is", "holds", "has"] {
+            for marker in ["is", "are", "holds", "has"] {
                 if let Some((before, _)) = find_top_level_word(trimmed, marker) {
                     let name_text = trimmed[..before].trim();
                     let name = name_text

@@ -1,6 +1,6 @@
 A small collection of everyday arithmetic helpers for whole numbers and decimals.
 
-Negative exponents quietly return zero, and square roots reject negative input.
+Whole-number integer power covers non-negative exponents; negative exponents are zero in whole-number division. Negative square-root inputs are rejected.
 
 Use core.
 

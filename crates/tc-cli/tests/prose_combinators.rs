@@ -198,6 +198,6 @@ Set factor to factor times factor.\n\
 Set power to power divided by 2.\n\
 \n\
 Print result.\n",
-        &["1024.0000"],
+        &["1024.0"],
     );
 }

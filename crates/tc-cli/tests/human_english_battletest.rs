@@ -865,7 +865,7 @@ Print the length of s.
         name: "b7-sqrt",
         source: r#"Print the square root of 16.
 "#,
-        expect: Expect::Output(&["4.0000"]),
+        expect: Expect::Output(&["4.0"]),
     },
     Case {
         band: 7,

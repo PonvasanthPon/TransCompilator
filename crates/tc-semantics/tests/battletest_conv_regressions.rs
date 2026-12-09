@@ -65,7 +65,7 @@ fn output_synonyms_resolve_across_standard_types() {
         result.lines
     );
     assert!(
-        result.lines.iter().any(|line| line == "4.5000"),
+        result.lines.iter().any(|line| line == "4.5"),
         "{:?}",
         result.lines
     );

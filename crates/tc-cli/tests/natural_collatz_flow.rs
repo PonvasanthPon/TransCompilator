@@ -104,7 +104,7 @@ fn trim_text_accepts_ptr_u8_bytes() {
             "If clean starts with \"4\", print \"starts with four\".\n",
             "Print square root of 81.0.\n",
         ),
-        &["2", "starts with four", "9.0000"],
+        &["2", "starts with four", "9.0"],
     );
 }
 

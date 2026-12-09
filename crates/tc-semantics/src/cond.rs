@@ -383,9 +383,36 @@ fn parse_atom(text: &str, depth: usize) -> Result<CondAst, String> {
     Ok(CondAst::Atom(trimmed.to_string()))
 }
 
+/// Normalizes plural copulas to the singular forms the atom lowerer accepts.
+///
+/// Writer prose uses `the values are empty` and `rows are more than 0`; the
+/// condition lowerer canonicalizes those to `is`/`is not` without changing the
+/// source span or the surrounding sentence.
+fn singularize_plural_copula(text: &str) -> String {
+    let tokens = tokenize(text);
+    if !tokens
+        .iter()
+        .any(|token| token.is_word() && token.is("are"))
+    {
+        return text.to_string();
+    }
+    let mut output = String::with_capacity(text.len());
+    let mut cursor = 0;
+    for token in &tokens {
+        if token.kind == TokenKind::Word && token.is("are") {
+            output.push_str(&text[cursor..token.start]);
+            output.push_str("is");
+            cursor = token.end;
+        }
+    }
+    output.push_str(&text[cursor..]);
+    output
+}
+
 /// Parses a complete boolean condition.
 pub(crate) fn parse_condition(text: &str) -> Result<CondAst, String> {
-    parse_comma_or(text.trim(), 0)
+    let normalized = singularize_plural_copula(text.trim());
+    parse_comma_or(&normalized, 0)
 }
 
 /// Splits the text after `If` / `Unless` / `While` into condition and body.

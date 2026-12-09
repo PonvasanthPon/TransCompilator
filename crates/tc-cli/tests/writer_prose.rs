@@ -172,3 +172,39 @@ Show 3 spaces.\n",
         &["letter", "open", "letter", "same", "before", "   "],
     );
 }
+
+fn assert_lsp_clean(name: &str, source: &str) {
+    let analysis = tc_lsp::analysis::analyze(&format!("file:///{name}.eng"), source);
+    assert!(
+        analysis.diagnostics.is_empty(),
+        "{name}: {:?}",
+        analysis.diagnostics
+    );
+}
+
+#[test]
+fn plural_are_declarations_and_predicates_are_clean() {
+    let source = concat!(
+        "The rows are 3.\n",
+        "The columns are 4.\n",
+        "The values are a list of 1, 2, 3, 4, and 5.\n",
+        "The numbers are 2, 7, 11, and 15.\n",
+        "If the values are empty, show 0.\n",
+        "If rows are more than 0, show 1.\n",
+        "Show item 4 of values.\n",
+        "Show item 2 of numbers.\n",
+        "Give back 0.\n",
+    );
+    assert_program("plural-are-declarations", source, &["1", "5", "11"]);
+    assert_lsp_clean("plural-are-declarations", source);
+}
+
+#[test]
+fn plural_are_where_bindings_are_clean() {
+    let source = concat!(
+        "The total is the sum of rows and columns, where rows are 3 and columns are 4.\n",
+        "Show total.\n",
+    );
+    assert_program("plural-are-where", source, &["7"]);
+    assert_lsp_clean("plural-are-where", source);
+}

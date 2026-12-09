@@ -265,7 +265,7 @@ fn assignment_shape(text: &str) -> bool {
             }
         }
     }
-    for keyword in ["is", "becomes", "equals"] {
+    for keyword in ["is", "are", "becomes", "equals"] {
         if let Some((start, end)) = find_top_level_word(&core, keyword) {
             let lhs = canonical_assignment_target(core[..start].trim());
             let rhs = core[end..].trim();

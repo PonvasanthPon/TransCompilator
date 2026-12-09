@@ -89,6 +89,7 @@ fn writer_declaration_clause(clause: &str) -> Option<(String, String)> {
         " begins as ",
         " begin as ",
         " is ",
+        " are ",
         " holds ",
         " has ",
     ] {
@@ -177,7 +178,8 @@ pub(crate) fn is_writer_declaration_text(text: &str) -> bool {
             || lower.contains(" begins as ")
             || lower.contains(" begin as ")
             || lower.contains(" has ")
-            || lower.contains(" is "))
+            || lower.contains(" is ")
+            || lower.contains(" are "))
     {
         return true;
     }
@@ -2889,7 +2891,7 @@ impl Lowerer<'_> {
                 return Ok(Some(assigned?));
             }
         }
-        for keyword in ["is", "becomes", "equals"] {
+        for keyword in ["is", "are", "becomes", "equals"] {
             if let Some((start, end)) = find_top_level_word(text, keyword) {
                 let canonical_target = canonical_assignment_target(text[..start].trim());
                 let target = canonical_target.as_str();

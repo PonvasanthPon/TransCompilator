@@ -273,7 +273,7 @@ fn list_sum_f64_populated() {
             "Say total.\n",
             "Free list address of nums.\n",
         )),
-        &["4.0000"],
+        &["4.0"],
     );
 }
 
@@ -287,7 +287,7 @@ fn list_sum_f64_empty() {
             "Say total.\n",
             "Free list address of nums.\n",
         )),
-        &["0.0000"],
+        &["0.0"],
     );
 }
 
@@ -318,7 +318,7 @@ fn list_average_i64_empty() {
             "Say average.\n",
             "Free list address of nums.\n",
         )),
-        &["0.0000"],
+        &["0.0"],
     );
 }
 
@@ -334,7 +334,7 @@ fn list_average_f64_populated() {
             "Say average.\n",
             "Free list address of nums.\n",
         )),
-        &["2.0000"],
+        &["2.0"],
     );
 }
 
@@ -348,7 +348,7 @@ fn list_average_f64_empty() {
             "Say average.\n",
             "Free list address of nums.\n",
         )),
-        &["0.0000"],
+        &["0.0"],
     );
 }
 
