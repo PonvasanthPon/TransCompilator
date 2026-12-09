@@ -32,7 +32,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="alternate" type="text/markdown" href="./llms.txt" title="LLM Index of All 1,000 Solved Programs">
   <link rel="stylesheet" href="./style.css?v=9">
-  <link rel="stylesheet" href="./learn.css?v=1">
+  <link rel="stylesheet" href="./learn.css?v=2">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -106,8 +106,8 @@
         <h1 class="sidebar-heading">Learning &amp; Reference</h1>
         <p class="sidebar-blurb">A book you can execute. Read a chapter, change an example, and run it in your browser.</p>
         <div class="progress-line">
-          <span id="progress-count">0 / 21</span>
-          <span>chapters begun</span>
+          <span class="progress-label"><span id="progress-count">0 / 21</span> chapters begun</span>
+          <button id="progress-reset" class="progress-reset" type="button" hidden>Reset progress</button>
         </div>
         <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
         <label class="sidebar-search">
@@ -145,6 +145,6 @@
     </div>
   </footer>
 
-  <script src="./learn.js" defer></script>
+  <script src="./learn.js?v=2" defer></script>
 </body>
 </html>

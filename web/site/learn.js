@@ -7,6 +7,7 @@
   var WALL_LIMIT_MS = 5000;
   var HIGHLIGHT_DELAY_MS = 180;
   var STORAGE_KEY = "tc_learn_progress_v1";
+  var STORAGE_VERSION = 2;
   var HANDOFF_KEY = "tc_playground_handoff";
 
   var DIAGNOSTIC_HELP = {
@@ -140,8 +141,29 @@
   function readProgress() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
-      var parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === "object" ? parsed : {};
+      if (!raw) {
+        return {};
+      }
+      var parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        parsed.version !== STORAGE_VERSION ||
+        !parsed.chapters ||
+        typeof parsed.chapters !== "object"
+      ) {
+        /* The pre-versioned key could contain a stale all-true map. Treat it
+           as legacy data and start from a clean page instead of reporting a
+           false 21 / 21. */
+        window.localStorage.removeItem(STORAGE_KEY);
+        return {};
+      }
+      var progress = {};
+      Object.keys(parsed.chapters).forEach(function (id) {
+        if (parsed.chapters[id]) {
+          progress[id] = true;
+        }
+      });
+      return progress;
     } catch (error) {
       return {};
     }
@@ -149,7 +171,16 @@
 
   function writeProgress() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+      var chapters = {};
+      Object.keys(state.progress).forEach(function (id) {
+        if (state.progress[id]) {
+          chapters[id] = new Date().toISOString();
+        }
+      });
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ version: STORAGE_VERSION, chapters: chapters })
+      );
     } catch (error) {
       /* Private mode or a full quota: progress simply stays in memory. */
     }
@@ -161,6 +192,16 @@
     }
     state.progress[id] = true;
     writeProgress();
+    updateProgressUI();
+  }
+
+  function resetProgress() {
+    state.progress = {};
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      /* The in-memory reset still works when storage is unavailable. */
+    }
     updateProgressUI();
   }
 
@@ -179,6 +220,9 @@
     if (dom.progressBar) {
       dom.progressBar.style.width = (total ? (done / total) * 100 : 0) + "%";
     }
+    if (dom.progressReset) {
+      dom.progressReset.hidden = done === 0;
+    }
     Array.prototype.forEach.call(
       document.querySelectorAll(".chapter-link"),
       function (link) {
@@ -186,7 +230,6 @@
         var dot = link.querySelector(".chapter-status");
         if (dot) {
           dot.classList.toggle("is-done", doneNow);
-          dot.setAttribute("aria-label", doneNow ? "Chapter begun" : "Not started");
         }
         link.dataset.done = doneNow ? "true" : "false";
       }
@@ -258,7 +301,7 @@
         var label = el("span", "chapter-label");
         label.textContent = chapter.title;
         var status = el("span", "chapter-status");
-        status.setAttribute("aria-label", "Not started");
+        status.setAttribute("aria-hidden", "true");
         link.appendChild(index);
         link.appendChild(label);
         link.appendChild(status);
@@ -325,18 +368,57 @@
     closeDrawer();
   }
 
-  function pagerFor(chapter, position) {
+  function chapterNeighbours(chapter) {
     var index = state.chapters.findIndex(function (candidate) {
       return candidate.id === chapter.id;
     });
-    var previous = index > 0 ? state.chapters[index - 1] : null;
-    var next = index >= 0 && index < state.chapters.length - 1
-      ? state.chapters[index + 1]
-      : null;
-    var nav = el("nav", "chapter-pager " + position);
-    nav.setAttribute("aria-label", position === "top" ? "Chapter navigation" : "Continue reading");
-    nav.appendChild(pagerLink(previous, "Previous", "previous"));
-    nav.appendChild(pagerLink(next, "Next", "next"));
+    return {
+      previous: index > 0 ? state.chapters[index - 1] : null,
+      next: index >= 0 && index < state.chapters.length - 1
+        ? state.chapters[index + 1]
+        : null
+    };
+  }
+
+  function topChapterNav(chapter) {
+    var neighbours = chapterNeighbours(chapter);
+    var nav = el("nav", "chapter-topnav");
+    nav.setAttribute("aria-label", "Chapter navigation");
+    if (neighbours.previous) {
+      var previous = el("a");
+      previous.href = "#" + neighbours.previous.id;
+      previous.textContent = "← Prev";
+      previous.setAttribute(
+        "aria-label",
+        "Previous chapter: " + neighbours.previous.title
+      );
+      nav.appendChild(previous);
+    }
+    if (neighbours.previous && neighbours.next) {
+      var separator = el("span", "chapter-topnav-sep");
+      separator.textContent = "·";
+      separator.setAttribute("aria-hidden", "true");
+      nav.appendChild(separator);
+    }
+    if (neighbours.next) {
+      var next = el("a");
+      next.href = "#" + neighbours.next.id;
+      next.textContent = "Next →";
+      next.setAttribute(
+        "aria-label",
+        "Next chapter: " + neighbours.next.title
+      );
+      nav.appendChild(next);
+    }
+    return nav;
+  }
+
+  function pagerFor(chapter) {
+    var neighbours = chapterNeighbours(chapter);
+    var nav = el("nav", "chapter-pager bottom");
+    nav.setAttribute("aria-label", "Continue reading");
+    nav.appendChild(pagerLink(neighbours.previous, "Previous", "previous"));
+    nav.appendChild(pagerLink(neighbours.next, "Next", "next"));
     return nav;
   }
 
@@ -371,11 +453,14 @@
       article.appendChild(alert);
     }
 
+    var breadcrumbRow = el("div", "breadcrumb-row");
     var breadcrumb = el("div", "breadcrumb");
     breadcrumb.appendChild(text("Part " + part.number + " · " + part.title));
     breadcrumb.appendChild(el("span", "breadcrumb-sep")).textContent = "·";
     breadcrumb.appendChild(text("Chapter " + chapter.number));
-    article.appendChild(breadcrumb);
+    breadcrumbRow.appendChild(breadcrumb);
+    breadcrumbRow.appendChild(topChapterNav(chapter));
+    article.appendChild(breadcrumbRow);
 
     var titleRow = el("div", "chapter-title-row");
     var number = el("span", "chapter-number");
@@ -392,7 +477,6 @@
     while (blocks.length && blocks[0].type === "epigraph") {
       article.appendChild(renderBlock(blocks.shift(), chapter));
     }
-    article.appendChild(pagerFor(chapter, "top"));
 
     blocks.forEach(function (block) {
       var rendered = renderBlock(block, chapter);
@@ -405,10 +489,11 @@
       article.appendChild(renderExercise(chapter.exercise, chapter));
     }
 
-    article.appendChild(pagerFor(chapter, "bottom"));
+    article.appendChild(pagerFor(chapter));
     dom.content.textContent = "";
     dom.content.appendChild(article);
     applyReferenceFilter();
+    resizeEditors();
 
     document.title = chapter.title + " — The TransCompilator Learn";
     var description = document.querySelector('meta[name="description"]');
@@ -613,10 +698,26 @@
     );
   }
 
+  function editorSource(code) {
+    return String(code || "").replace(/\n$/, "");
+  }
+
   function sizeEditor(editor) {
-    var lines = editor.value.split("\n").length;
-    var height = Math.min(300, Math.max(132, lines * 27 + 30));
-    editor.parentNode.style.height = height + "px";
+    var wrapper = editor.parentNode;
+    var width = wrapper.clientWidth || 620;
+    var charactersPerLine = Math.max(32, Math.floor((width - 40) / 8.2));
+    var visualLines = 0;
+    editorSource(editor.value).split("\n").forEach(function (line) {
+      visualLines += Math.max(1, Math.ceil(line.length / charactersPerLine));
+    });
+    var height = Math.min(480, Math.max(86, Math.max(2, visualLines) * 27 + 34));
+    wrapper.style.height = height + "px";
+  }
+
+  function resizeEditors() {
+    state.cards.concat(state.exercises).forEach(function (cardState) {
+      sizeEditor(cardState.editor);
+    });
   }
 
   function editorParts(code, label) {
@@ -625,7 +726,7 @@
     highlight.setAttribute("aria-hidden", "true");
     var editor = document.createElement("textarea");
     editor.className = "learn-input";
-    editor.value = code;
+    editor.value = editorSource(code);
     editor.spellcheck = false;
     editor.autocapitalize = "off";
     editor.autocomplete = "off";
@@ -641,62 +742,25 @@
     var tray = el("div", "try-output");
     tray.hidden = true;
     var head = el("div", "output-head");
-    var tabs = el("div", "output-tabs");
-    tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "Compiler output");
+    var heading = el("span", "output-label");
+    heading.textContent = "Output";
     var status = el("span", "output-status");
     status.setAttribute("aria-live", "polite");
     status.textContent = "IDLE";
-    var panels = {};
-    var buttons = [];
-    [
-      ["output", "Output"],
-      ["diagnostics", "Diagnostics"],
-      ["paraphrase", "Paraphrase"],
-      ["ir", "Core-7 IR"]
-    ].forEach(function (entry, index) {
-      var button = el("button", "output-tab");
-      button.type = "button";
-      button.textContent = entry[1];
-      button.dataset.panel = entry[0];
-      button.setAttribute("role", "tab");
-      button.setAttribute("aria-selected", index === 0 ? "true" : "false");
-      button.tabIndex = index === 0 ? 0 : -1;
-      button.addEventListener("click", function () {
-        selectOutputTab(button, buttons, panels);
-      });
-      button.addEventListener("keydown", function (event) {
-        var direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-        if (!direction) {
-          return;
-        }
-        event.preventDefault();
-        var current = buttons.indexOf(button);
-        var next = buttons[(current + direction + buttons.length) % buttons.length];
-        selectOutputTab(next, buttons, panels);
-        next.focus();
-      });
-      tabs.appendChild(button);
-      buttons.push(button);
-    });
-    head.appendChild(tabs);
+    head.appendChild(heading);
     head.appendChild(status);
     tray.appendChild(head);
+
     var body = el("div", "output-body");
     var outputPanel = el("div", "output-panel");
     outputPanel.dataset.panel = "output";
     var stdout = el("pre");
     var empty = el("p", "output-empty");
+    var diagnostics = el("div", "output-diagnostics");
     outputPanel.appendChild(stdout);
     outputPanel.appendChild(empty);
+    outputPanel.appendChild(diagnostics);
     body.appendChild(outputPanel);
-    panels.output = outputPanel;
-
-    var diagnosticsPanel = el("div", "output-panel");
-    diagnosticsPanel.dataset.panel = "diagnostics";
-    diagnosticsPanel.hidden = true;
-    body.appendChild(diagnosticsPanel);
-    panels.diagnostics = diagnosticsPanel;
 
     var paraphrasePanel = el("div", "output-panel");
     paraphrasePanel.dataset.panel = "paraphrase";
@@ -704,7 +768,6 @@
     var paraphrase = el("pre");
     paraphrasePanel.appendChild(paraphrase);
     body.appendChild(paraphrasePanel);
-    panels.paraphrase = paraphrasePanel;
 
     var irPanel = el("div", "output-panel");
     irPanel.dataset.panel = "ir";
@@ -712,7 +775,6 @@
     var ir = el("pre");
     irPanel.appendChild(ir);
     body.appendChild(irPanel);
-    panels.ir = irPanel;
 
     tray.appendChild(body);
     return {
@@ -720,21 +782,32 @@
       status: status,
       stdout: stdout,
       empty: empty,
-      diagnostics: diagnosticsPanel,
+      diagnostics: diagnostics,
       paraphrase: paraphrase,
       ir: ir,
-      buttons: buttons,
-      panels: panels
+      panels: {
+        output: outputPanel,
+        paraphrase: paraphrasePanel,
+        ir: irPanel
+      }
     };
   }
 
-  function selectOutputTab(button, buttons, panels) {
-    buttons.forEach(function (candidate) {
-      var selected = candidate === button;
-      candidate.setAttribute("aria-selected", selected ? "true" : "false");
-      candidate.tabIndex = selected ? 0 : -1;
-      panels[candidate.dataset.panel].hidden = !selected;
-    });
+  function setOutputView(cardState, view) {
+    var next = view === "paraphrase" || view === "ir" ? view : "output";
+    cardState.view = next;
+    cardState.output.panels.output.hidden = next !== "output";
+    cardState.output.panels.paraphrase.hidden = next !== "paraphrase";
+    cardState.output.panels.ir.hidden = next !== "ir";
+    if (cardState.paraphraseButton) {
+      cardState.paraphraseButton.setAttribute(
+        "aria-pressed",
+        next === "paraphrase" ? "true" : "false"
+      );
+    }
+    if (cardState.irButton) {
+      cardState.irButton.setAttribute("aria-pressed", next === "ir" ? "true" : "false");
+    }
   }
 
   function renderTryCard(block, chapter) {
@@ -773,6 +846,27 @@
 
     var parts = editorParts(block.code, (block.title || "Example") + " natural-English source");
     card.appendChild(parts.wrapper);
+
+    var foot = el("div", "try-foot");
+    var hint = el("span", "try-hint");
+    hint.textContent = "Press Run or Ctrl+Enter";
+    var toggles = el("div", "try-toggles");
+    var paraphraseButton = el("button", "toggle-button");
+    paraphraseButton.type = "button";
+    paraphraseButton.textContent = "Paraphrase";
+    paraphraseButton.disabled = true;
+    paraphraseButton.setAttribute("aria-pressed", "false");
+    var irButton = el("button", "toggle-button");
+    irButton.type = "button";
+    irButton.textContent = "Core-7 IR";
+    irButton.disabled = true;
+    irButton.setAttribute("aria-pressed", "false");
+    toggles.appendChild(paraphraseButton);
+    toggles.appendChild(irButton);
+    foot.appendChild(hint);
+    foot.appendChild(toggles);
+    card.appendChild(foot);
+
     var output = outputParts();
     card.appendChild(output.tray);
 
@@ -787,6 +881,10 @@
       runButton: runButton,
       resetButton: resetButton,
       openButton: openButton,
+      paraphraseButton: paraphraseButton,
+      irButton: irButton,
+      view: "output",
+      hasResult: false,
       busy: false,
       highlightTimer: null,
       highlightSequence: 0
@@ -797,16 +895,29 @@
       runExample(cardState);
     });
     resetButton.addEventListener("click", function () {
-      cardState.editor.value = block.code;
+      cardState.editor.value = editorSource(block.code);
       sizeEditor(cardState.editor);
       output.tray.hidden = true;
       output.status.className = "output-status";
       output.status.textContent = "IDLE";
+      cardState.hasResult = false;
+      cardState.paraphraseButton.disabled = true;
+      cardState.irButton.disabled = true;
+      setOutputView(cardState, "output");
       cardState.editor.focus();
       scheduleHighlight(cardState, true);
     });
     openButton.addEventListener("click", function () {
       openInPlayground(cardState.editor.value);
+    });
+    paraphraseButton.addEventListener("click", function () {
+      setOutputView(
+        cardState,
+        cardState.view === "paraphrase" ? "output" : "paraphrase"
+      );
+    });
+    irButton.addEventListener("click", function () {
+      setOutputView(cardState, cardState.view === "ir" ? "output" : "ir");
     });
     bindEditorEvents(cardState, function () {
       runExample(cardState);
@@ -939,9 +1050,6 @@
       });
     }
     if (!items.length) {
-      var empty = el("p", "output-empty");
-      empty.textContent = "No diagnostics.";
-      container.appendChild(empty);
       return;
     }
     items.forEach(function (diagnostic) {
@@ -991,13 +1099,26 @@
     var timedOut = errors.some(function (diagnostic) {
       return diagnostic.category === "TIMEOUT";
     });
+    var firstCode = errors.reduce(function (found, diagnostic) {
+      return found || diagnostic.code || "";
+    }, "");
     output.tray.hidden = false;
     output.status.className = "output-status " + (failed ? "fail" : "pass");
     output.status.textContent = timedOut
       ? "TIMEOUT"
-      : failed
-        ? (payload.exit_code !== 0 && payload.exit_code !== undefined ? "EXIT " + payload.exit_code : "FAIL")
-        : "PASS";
+      : firstCode
+        ? firstCode
+        : failed
+          ? (payload.exit_code !== 0 && payload.exit_code !== undefined ? "EXIT " + payload.exit_code : "FAIL")
+          : "PASS";
+    cardState.hasResult = true;
+    if (cardState.paraphraseButton) {
+      cardState.paraphraseButton.disabled = false;
+    }
+    if (cardState.irButton) {
+      cardState.irButton.disabled = false;
+    }
+    setOutputView(cardState, "output");
 
     var stdout = payload.stdout || "";
     var stderr = !diagnostics.length ? (payload.stderr || "") : "";
@@ -1059,7 +1180,10 @@
     output.stdout.hidden = true;
     output.empty.hidden = false;
     output.empty.textContent = "Running…";
-    selectOutputTab(output.buttons[0], output.buttons, output.panels);
+    output.diagnostics.textContent = "";
+    cardState.paraphraseButton.disabled = true;
+    cardState.irButton.disabled = true;
+    setOutputView(cardState, "output");
     var code = cardState.editor.value;
     runner.run(code, function (payload, elapsed) {
       cardState.busy = false;
@@ -1080,8 +1204,8 @@
     title.textContent = "Check your passage";
     heading.appendChild(kicker);
     heading.appendChild(title);
-    var chapterTag = el("span", "output-status");
-    chapterTag.textContent = "CHAPTER " + chapter.number;
+    var chapterTag = el("span", "chapter-tag");
+    chapterTag.textContent = "Chapter " + chapter.number;
     head.appendChild(heading);
     head.appendChild(chapterTag);
     card.appendChild(head);
@@ -1092,6 +1216,9 @@
     var parts = editorParts(item.starter, "Exercise source for chapter " + chapter.number);
     card.appendChild(parts.wrapper);
 
+    var foot = el("div", "exercise-foot");
+    var footHint = el("span", "try-hint");
+    footHint.textContent = "Press Check Answer or Ctrl+Enter";
     var actions = el("div", "exercise-actions");
     var checkButton = el("button", "learn-button primary");
     checkButton.type = "button";
@@ -1109,7 +1236,9 @@
     actions.appendChild(hintButton);
     actions.appendChild(revealButton);
     actions.appendChild(resetButton);
-    card.appendChild(actions);
+    foot.appendChild(footHint);
+    foot.appendChild(actions);
+    card.appendChild(foot);
 
     var hint = paragraph(item.hint, "exercise-hint");
     hint.hidden = true;
@@ -1146,14 +1275,14 @@
       hintButton.textContent = hint.hidden ? "Show Hint" : "Hide Hint";
     });
     revealButton.addEventListener("click", function () {
-      cardState.editor.value = item.solution;
+      cardState.editor.value = editorSource(item.solution);
       sizeEditor(cardState.editor);
       result.hidden = true;
       cardState.editor.focus();
       scheduleHighlight(cardState, true);
     });
     resetButton.addEventListener("click", function () {
-      cardState.editor.value = item.starter;
+      cardState.editor.value = editorSource(item.starter);
       sizeEditor(cardState.editor);
       result.hidden = true;
       result.className = "exercise-result";
@@ -1294,6 +1423,9 @@
     });
     dom.backdrop.addEventListener("click", closeDrawer);
     dom.filter.addEventListener("input", applyFilter);
+    if (dom.progressReset) {
+      dom.progressReset.addEventListener("click", resetProgress);
+    }
     dom.nav.addEventListener("click", function (event) {
       if (event.target.closest("a[href^=\"#\"]")) {
         closeDrawer();
@@ -1305,10 +1437,18 @@
       }
     });
     window.addEventListener("hashchange", renderFromLocation);
+    var resizeFrame = null;
     window.addEventListener("resize", function () {
       if (window.innerWidth > 900) {
         closeDrawer();
       }
+      if (resizeFrame !== null) {
+        window.cancelAnimationFrame(resizeFrame);
+      }
+      resizeFrame = window.requestAnimationFrame(function () {
+        resizeFrame = null;
+        resizeEditors();
+      });
     });
   }
 
@@ -1585,6 +1725,7 @@
     dom.content = document.getElementById("learn-content");
     dom.progressCount = document.getElementById("progress-count");
     dom.progressBar = document.getElementById("progress-bar");
+    dom.progressReset = document.getElementById("progress-reset");
 
     state.progress = readProgress();
     bindGlobalEvents();
@@ -1619,6 +1760,13 @@
             state.byId[chapter.id] = chapter;
           });
         });
+        var knownProgress = {};
+        state.chapters.forEach(function (chapter) {
+          if (state.progress[chapter.id]) {
+            knownProgress[chapter.id] = true;
+          }
+        });
+        state.progress = knownProgress;
         renderSidebar();
         renderFromLocation();
       })
