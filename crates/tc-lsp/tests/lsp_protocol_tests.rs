@@ -1638,6 +1638,69 @@ fn lsp_local_sibling_imports_have_no_diagnostics() {
 }
 
 #[test]
+fn lsp_subfolder_imports_resolve_and_reject_escape() {
+    let root =
+        std::env::temp_dir().join(format!("tc_lsp_subfolder_modules_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let src = root.join("src");
+    let repl = src.join("repl");
+    fs::create_dir_all(&repl).expect("repl dir");
+    fs::write(
+        repl.join("basic.eng"),
+        concat!(
+            "Use core.\n\n",
+            "Publicly, to get basic value, named basic_value, giving a whole number.\n",
+            "Call this as \"basic value\".\n",
+            "Give back 7.\n",
+        ),
+    )
+    .expect("basic");
+    fs::write(
+        repl.join("loop.eng"),
+        concat!(
+            "Use repl/basic.\n\n",
+            "Publicly, to get loop value, named loop_value, giving a whole number.\n",
+            "Call this as \"loop value\".\n",
+            "Give back basic value.\n",
+        ),
+    )
+    .expect("loop");
+    let main = src.join("main.eng");
+    let text = "Use repl/loop.\n\nShow loop value.\n";
+    fs::write(&main, text).expect("main");
+    let uri = format!("file://{}", main.display());
+    let (_, responses) = run(vec![
+        request(1, "initialize", object([])),
+        open(&uri, text),
+        shutdown(),
+        exit(),
+    ]);
+    let batches = diagnostics_after(&responses, &uri);
+    assert_eq!(batches.len(), 1);
+    assert!(batches[0].is_empty(), "{:?}", batches[0]);
+
+    let escape = src.join("escape.eng");
+    let escape_text = "Use ../outside.\n\nShow outside value.\n";
+    fs::write(&escape, escape_text).expect("escape");
+    let escape_uri = format!("file://{}", escape.display());
+    let (_, responses) = run(vec![
+        request(1, "initialize", object([])),
+        open(&escape_uri, escape_text),
+        shutdown(),
+        exit(),
+    ]);
+    let batches = diagnostics_after(&responses, &escape_uri);
+    let messages = diagnostic_messages(batches[0]);
+    assert!(messages.contains("escapes"), "{messages}");
+    let codes = batches[0]
+        .iter()
+        .filter_map(|diagnostic| diagnostic.get("code").and_then(Json::as_str))
+        .collect::<Vec<_>>();
+    assert!(codes.contains(&"TC-E304"), "{codes:?}");
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn lsp_variable_tokens_survive_a_later_lowering_error() {
     let text = concat!(
         "Let raw be \"  42  \".\n",

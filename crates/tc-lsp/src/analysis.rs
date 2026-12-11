@@ -5,8 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use tc_semantics::{
-    IntentVerdict, LoweredProject, RawItem, SemanticError, SentenceTrace, SourceFile, Token,
-    find_std_dir, lower_project_outcome, segment_source, tokenize,
+    IntentVerdict, LoweredProject, SemanticError, SentenceTrace, SourceFile, Token, find_std_dir,
+    lower_project_outcome, tokenize,
 };
 use tc_typeck::{AstExpr, AstModule, AstStmt, AstType, Program};
 
@@ -171,6 +171,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
     let mut sources = vec![SourceFile::new(format!("{stem}.tc"), text.to_string())];
     let mut diagnostics = Vec::new();
     let std_dir = find_std_dir();
+    let root = path.parent().map(Path::to_path_buf);
     let mut seen = HashSet::from([entry.clone()]);
     let mut queue = VecDeque::from([(path, text.to_string())]);
     while let Some((current_path, current_text)) = queue.pop_front() {
@@ -188,8 +189,23 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
             if !seen.insert(import.clone()) {
                 continue;
             }
-            let Some(import_path) = find_import(&import, current_path.parent(), std_dir.as_deref())
-            else {
+            if !tc_syntax::is_safe_import_path(&import) {
+                diagnostics.push(Diagnostic {
+                    line: 0,
+                    character: 0,
+                    severity: 1,
+                    message: format!("import path `{import}` escapes the importing directory"),
+                    source: "tc-lsp".to_string(),
+                    code: "TC-E304".to_string(),
+                });
+                continue;
+            }
+            let import_path = find_import(&import, current_path.parent(), std_dir.as_deref())
+                .or_else(|| {
+                    root.as_deref()
+                        .and_then(|root| find_import(&import, Some(root), std_dir.as_deref()))
+                });
+            let Some(import_path) = import_path else {
                 diagnostics.push(Diagnostic {
                     line: 0,
                     character: 0,
@@ -291,29 +307,7 @@ pub fn analyze(uri: &str, text: &str) -> Analysis {
 }
 
 fn imports_of(source: &SourceFile) -> Vec<String> {
-    let document = segment_source(source);
-    let mut imports = Vec::new();
-    for item in document.items {
-        let RawItem::Sentence(sentence) = item else {
-            continue;
-        };
-        let tokens = tokenize(&sentence.text);
-        let Some(first) = tokens.first() else {
-            continue;
-        };
-        if !first.is("import") && !first.is("use") {
-            continue;
-        }
-        for token in tokens.iter().skip(1) {
-            if token.is("as") {
-                break;
-            }
-            if token.is_word() && !token.is("and") && !token.is("module") {
-                imports.push(token.lower.clone());
-            }
-        }
-    }
-    imports
+    tc_syntax::import_paths(source)
 }
 
 fn find_import(module: &str, current: Option<&Path>, std_dir: Option<&Path>) -> Option<PathBuf> {

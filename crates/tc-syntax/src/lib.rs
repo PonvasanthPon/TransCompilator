@@ -16,8 +16,8 @@ pub mod token;
 pub use clause::{ClauseTree, PrepPhrase, VerbHead, Voice, analyze_clause};
 pub use lg_ffi::{LgLink, LgParse, LinkGrammarParser, SyntaxError};
 pub use segment::{
-    RawBlock, RawDocument, RawItem, RawSentence, SourceFile, segment_source, sentence_tokens,
-    split_sentences,
+    RawBlock, RawDocument, RawItem, RawSentence, SourceFile, import_paths, is_safe_import_path,
+    parse_import_path, segment_source, sentence_tokens, split_sentences,
 };
 pub use token::{Token, TokenKind, decode_string_token, tokenize};
 

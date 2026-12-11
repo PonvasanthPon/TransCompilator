@@ -7,7 +7,7 @@
 
 use tc_lexicon::{ClosedClass, lookup_closed_class};
 
-use crate::{Span, tokenize};
+use crate::{Span, Token, TokenKind, tokenize};
 
 /// One natural-language sentence with its original source location.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -208,6 +208,127 @@ fn split_at_header_colon(text: &str) -> Option<(String, Option<String>, usize)> 
         }
     }
     None
+}
+
+/// Returns true when a module import path is relative and stays inside the
+/// importing directory.  Empty, absolute, parent-directory, and backslash
+/// paths are rejected.
+#[must_use]
+pub fn is_safe_import_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains('\\')
+        && path
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
+fn import_path_at(tokens: &[Token], start: usize) -> Option<(String, usize)> {
+    let token = tokens.get(start)?;
+    if token.kind == TokenKind::String {
+        let bytes = crate::token::decode_string_token(&token.text)?;
+        let path = String::from_utf8(bytes).ok()?;
+        return Some((path.to_ascii_lowercase(), start + 1));
+    }
+    if token.kind != TokenKind::Word && token.text != "." && token.text != "/" {
+        return None;
+    }
+    if token.kind == TokenKind::Word
+        && matches!(
+            token.lower.as_str(),
+            "as" | "and" | "module" | "import" | "use"
+        )
+    {
+        return None;
+    }
+    let mut path = if token.kind == TokenKind::Word {
+        token.lower.clone()
+    } else {
+        token.text.clone()
+    };
+    let mut index = start + 1;
+    while let Some(next) = tokens.get(index) {
+        if next.kind == TokenKind::Word {
+            if matches!(next.lower.as_str(), "as" | "and" | "module") {
+                break;
+            }
+            path.push_str(&next.lower);
+            index += 1;
+            continue;
+        }
+        if next.text == "/" {
+            path.push('/');
+            index += 1;
+            continue;
+        }
+        if next.text == "." {
+            let has_path_after = tokens
+                .get(index + 1)
+                .is_some_and(|after| after.is_word() || after.text == "/" || after.text == ".");
+            if !has_path_after {
+                break;
+            }
+            path.push('.');
+            index += 1;
+            continue;
+        }
+        break;
+    }
+    Some((path, index))
+}
+
+fn collect_import_paths(text: &str, imports: &mut Vec<String>) {
+    let tokens = tokenize(text);
+    let Some(first) = tokens.first() else {
+        return;
+    };
+    if !first.is("import") && !first.is("use") {
+        return;
+    }
+    let mut index = 1;
+    while index < tokens.len() {
+        let token = &tokens[index];
+        if token.is("as") {
+            break;
+        }
+        if token.text == "."
+            && !tokens
+                .get(index + 1)
+                .is_some_and(|next| next.is_word() || next.text == "/" || next.text == ".")
+        {
+            break;
+        }
+        if let Some((path, next)) = import_path_at(&tokens, index) {
+            imports.push(path);
+            index = next;
+            continue;
+        }
+        index += 1;
+    }
+}
+
+/// Returns every module path declared by top-level `Use` / `Import`
+/// sentences.  Paths may contain relative `/` components (`repl/loop`) or be
+/// quoted (`"repl/loop"`).  Aliases, commas, and `and` separators are handled.
+#[must_use]
+pub fn import_paths(source: &SourceFile) -> Vec<String> {
+    let document = segment_source(source);
+    let mut imports = Vec::new();
+    for item in document.items {
+        let RawItem::Sentence(sentence) = item else {
+            continue;
+        };
+        collect_import_paths(&sentence.text, &mut imports);
+    }
+    imports
+}
+
+/// Returns the first module path declared by one import sentence.
+#[must_use]
+pub fn parse_import_path(text: &str) -> Option<String> {
+    let mut imports = Vec::new();
+    collect_import_paths(text, &mut imports);
+    imports.into_iter().next()
 }
 
 /// Splits text at top-level sentence terminators while preserving quoted

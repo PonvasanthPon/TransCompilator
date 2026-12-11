@@ -215,24 +215,26 @@ pub(super) fn parse_visibility(text: &str) -> Visibility {
 
 pub(super) fn parse_import(text: &str, module: &str, span: Span) -> Result<Import, SemanticError> {
     let tokens = tokenize(text);
-    let mut index = 1;
-    let module_name = tokens
-        .get(index)
-        .filter(|token| token.is_word())
-        .map(|token| token.lower.clone())
-        .ok_or_else(|| {
-            semantic_error(
-                module,
-                span,
-                SemanticErrorKind::Declaration,
-                "import requires a module name",
-            )
-        })?;
-    index += 1;
-    let alias = if tokens.get(index).is_some_and(|token| token.is("as")) {
-        index += 1;
+    let path = tc_syntax::parse_import_path(text).ok_or_else(|| {
+        semantic_error(
+            module,
+            span,
+            SemanticErrorKind::Declaration,
+            "import requires a module name",
+        )
+    })?;
+    if !tc_syntax::is_safe_import_path(&path) {
+        return Err(semantic_error(
+            module,
+            span,
+            SemanticErrorKind::Declaration,
+            format!("import path `{path}` escapes the importing directory"),
+        ));
+    }
+    let module_name = path.rsplit('/').next().unwrap_or(path.as_str()).to_string();
+    let alias = if let Some(as_index) = tokens.iter().position(|token| token.is("as")) {
         let alias = tokens
-            .get(index)
+            .get(as_index + 1)
             .filter(|token| token.is_word())
             .map(|token| token.lower.clone())
             .ok_or_else(|| {

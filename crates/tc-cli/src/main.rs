@@ -129,29 +129,7 @@ fn parse_command_line(args: Vec<String>, allow_output: bool) -> Result<CommandLi
 }
 
 fn module_imports(source: &SourceFile) -> Vec<String> {
-    let document = tc_syntax::segment_source(source);
-    let mut imports = Vec::new();
-    for item in document.items {
-        let tc_syntax::RawItem::Sentence(sentence) = item else {
-            continue;
-        };
-        let tokens = tc_syntax::tokenize(&sentence.text);
-        let Some(first) = tokens.first() else {
-            continue;
-        };
-        if !first.is("import") && !first.is("use") {
-            continue;
-        }
-        for token in tokens.iter().skip(1) {
-            if token.is("as") {
-                break;
-            }
-            if token.is_word() && !token.is("and") && !token.is("module") {
-                imports.push(token.lower.clone());
-            }
-        }
-    }
-    imports
+    tc_syntax::import_paths(source)
 }
 
 fn find_import(
@@ -226,6 +204,11 @@ fn load_sources(entry: &Path, includes: &[PathBuf]) -> Result<(Vec<SourceFile>, 
             if seen.contains_key(&import) {
                 continue;
             }
+            if !tc_syntax::is_safe_import_path(&import) {
+                return Err(format!(
+                    "error[TC-E304]: import path `{import}` escapes the importing directory"
+                ));
+            }
             let import_path = find_import(
                 &import,
                 path.parent(),
@@ -235,7 +218,7 @@ fn load_sources(entry: &Path, includes: &[PathBuf]) -> Result<(Vec<SourceFile>, 
             )
             .ok_or_else(|| {
                 format!(
-                    "imported module `{import}` was not found in the source directory, -I paths, or std/"
+                    "error[TC-E304]: imported module `{import}` was not found in the source directory, -I paths, or std/"
                 )
             })?;
             seen.insert(import, import_path.clone());

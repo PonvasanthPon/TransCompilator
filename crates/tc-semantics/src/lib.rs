@@ -439,29 +439,7 @@ fn load_std_module(module: &str) -> Option<String> {
 }
 
 fn module_imports(source: &SourceFile) -> Vec<String> {
-    let document = tc_syntax::segment_source(source);
-    let mut imports = Vec::new();
-    for item in document.items {
-        let tc_syntax::RawItem::Sentence(sentence) = item else {
-            continue;
-        };
-        let tokens = tc_syntax::tokenize(&sentence.text);
-        let Some(first) = tokens.first() else {
-            continue;
-        };
-        if !first.is("import") && !first.is("use") {
-            continue;
-        }
-        for token in tokens.iter().skip(1) {
-            if token.is("as") {
-                break;
-            }
-            if token.is_word() && !token.is("and") && !token.is("module") {
-                imports.push(token.lower.clone());
-            }
-        }
-    }
-    imports
+    tc_syntax::import_paths(source)
 }
 
 fn augmented_sources(

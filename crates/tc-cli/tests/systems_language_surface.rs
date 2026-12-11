@@ -603,6 +603,98 @@ fn pipeline_connects_stages_and_redirects_on_interp_and_elf() {
 }
 
 #[test]
+fn subfolder_modules_resolve_relative_paths_and_reject_escape() {
+    let root = temp_root("subfolder-modules");
+    let src = root.join("src");
+    let repl = src.join("repl");
+    fs::create_dir_all(&repl).expect("repl dir");
+    fs::write(
+        repl.join("basic.eng"),
+        concat!(
+            "Use core.\n\n",
+            "Publicly, to get basic value, named basic_value, giving a whole number.\n",
+            "Call this as \"basic value\".\n",
+            "Give back 7.\n",
+        ),
+    )
+    .expect("basic");
+    fs::write(
+        repl.join("loop.eng"),
+        concat!(
+            "Use repl/basic.\n\n",
+            "Publicly, to get loop value, named loop_value, giving a whole number.\n",
+            "Call this as \"loop value\".\n",
+            "Give back basic value.\n",
+        ),
+    )
+    .expect("loop");
+    let main = src.join("main.eng");
+    fs::write(&main, "Use repl/loop.\n\nShow loop value.\n").expect("main");
+    let checked = check_program(&main);
+    assert!(
+        checked.status.success(),
+        "subfolder check: {}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+    let interp = run_interp(&root, &main, &[], &[], None);
+    assert_eq!(interp.status.code(), Some(0), "subfolder interp exit");
+    assert_eq!(String::from_utf8_lossy(&interp.stdout), "7\n");
+    let elf_path = build_elf(&root, &main);
+    let elf = run_elf(&root, &elf_path, &[], &[], None);
+    assert_eq!(elf.status.code(), Some(0), "subfolder elf exit");
+    assert_eq!(String::from_utf8_lossy(&elf.stdout), "7\n");
+
+    let quoted = src.join("quoted.eng");
+    fs::write(&quoted, "Use \"repl/loop\".\n\nShow loop value.\n").expect("quoted");
+    let quoted_check = check_program(&quoted);
+    assert!(
+        quoted_check.status.success(),
+        "quoted subfolder check: {}",
+        String::from_utf8_lossy(&quoted_check.stderr)
+    );
+
+    let escape = src.join("escape.eng");
+    fs::write(&escape, "Use ../outside.\n\nShow outside value.\n").expect("escape");
+    let escaped = check_program(&escape);
+    assert!(!escaped.status.success(), "escape import passed");
+    let stderr = String::from_utf8_lossy(&escaped.stderr);
+    assert!(stderr.contains("TC-E304"), "{stderr}");
+    assert!(stderr.contains("escapes"), "{stderr}");
+
+    let quoted_escape = src.join("quoted_escape.eng");
+    fs::write(
+        &quoted_escape,
+        "Use \"repl/../../outside\".\n\nShow outside value.\n",
+    )
+    .expect("quoted escape");
+    let quoted_escaped = check_program(&quoted_escape);
+    assert!(!quoted_escaped.status.success(), "quoted escape passed");
+    let stderr = String::from_utf8_lossy(&quoted_escaped.stderr);
+    assert!(stderr.contains("TC-E304"), "{stderr}");
+    assert!(stderr.contains("escapes"), "{stderr}");
+
+    let cycle = src.join("cycle");
+    fs::create_dir_all(&cycle).expect("cycle dir");
+    fs::write(cycle.join("a.eng"), "Use b.\nShow b value.\n").expect("cycle a");
+    fs::write(
+        cycle.join("b.eng"),
+        concat!(
+            "Use a.\n",
+            "Publicly, to get b value, named b_value, giving a whole number.\n",
+            "Call this as \"b value\".\n",
+            "Give back 7.\n",
+        ),
+    )
+    .expect("cycle b");
+    let cycled = check_program(&cycle.join("a.eng"));
+    assert!(!cycled.status.success(), "subfolder cycle passed");
+    let stderr = String::from_utf8_lossy(&cycled.stderr);
+    assert!(stderr.contains("TC-E304"), "{stderr}");
+    assert!(stderr.contains("circular import"), "{stderr}");
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn signal_control_returns_zero_on_interp_and_elf() {
     assert_parity(
         "signals",
