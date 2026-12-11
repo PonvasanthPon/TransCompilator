@@ -92,7 +92,11 @@ human-readable version history; release tags are SemVer-compatible.
   operators, conditions, loops, lists, maps, grids, input, functions,
   recursion, modules, files, CSV, JSON, and testing. Compiler-architecture
   chapters and epigraphs were removed.
-- Native suite expanded to **1,184 tests**.
+- Native suite expanded to **1,191 tests**.
+- Natural prose ergonomics: `text` is accepted as a public function type,
+  public headers can omit `named` and `Call this as`, auto-derived phrase
+  patterns preserve literal articles, `is empty` / `is not empty` work on
+  tracked text, and `the rest of <text> after <n>` slices to the text end.
 - Narrative-prose lowering: post-nominal `left`/`remaining` and transitive
   `break <noun>` no longer masquerade as computational keywords; possessive
   and existential quantities bind to ordinary locals; `As each`/`With every`/
