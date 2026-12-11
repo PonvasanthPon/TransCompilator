@@ -414,6 +414,31 @@ impl Lowerer<'_> {
         let trimmed = rewritten.trim();
         let lower = trimmed.to_ascii_lowercase();
         if let Some(rest) = lower
+            .strip_prefix("the rest of ")
+            .or_else(|| lower.strip_prefix("rest of "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            if let Some((after_start, after_end)) = find_top_level_word(rest, "after") {
+                let text_part = rest[..after_start].trim();
+                let start_text = rest[after_end..].trim();
+                if !text_part.is_empty() && !start_text.is_empty() {
+                    let text_value = self.parse_value(text_part, span)?;
+                    let (pointer, length) = self.text_parts(text_value, span)?;
+                    let start = self.parse_value(start_text, span)?;
+                    let finish = AstExpr::Cast {
+                        val: Box::new(length.clone()),
+                        to: AstType::I64,
+                    };
+                    return Ok(AstExpr::Call {
+                        module: None,
+                        name: "str_slice".to_string(),
+                        type_args: Vec::new(),
+                        args: vec![pointer, length, start, finish],
+                    });
+                }
+            }
+        }
+        if let Some(rest) = lower
             .strip_prefix("the slice of ")
             .or_else(|| lower.strip_prefix("slice of "))
         {

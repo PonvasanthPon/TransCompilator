@@ -1428,6 +1428,14 @@ impl<'a> Parser<'a> {
             self.position += 1;
             return Ok(AstType::Void);
         }
+        if self.words_are(&["text"]) {
+            self.position += 1;
+            return Ok(AstType::Named {
+                module: None,
+                name: "tcstring".to_string(),
+                type_args: Vec::new(),
+            });
+        }
         if self.words_are(&["pointer", "to"]) || self.words_are(&["address", "of"]) {
             self.position += 2;
             let inner = self.parse_type()?;
@@ -1787,6 +1795,7 @@ mod tests {
             "an unsigned number",
             "a truth value",
             "a pointer to byte",
+            "text",
             "Result of T and E",
             "Option of T",
             "List of T",

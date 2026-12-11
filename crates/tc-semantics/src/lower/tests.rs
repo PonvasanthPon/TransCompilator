@@ -16,6 +16,43 @@ fn natural_header_with_given_parameters() {
 }
 
 #[test]
+fn natural_text_function_header_derives_phrase() {
+    let (normalized, _) = normalize_natural_source(
+        "Publicly, to greet reader (text), giving text.\nGive back reader.\n",
+    );
+    assert!(normalized.contains("taking reader as text"), "{normalized}");
+    assert!(normalized.contains("returning text"), "{normalized}");
+    assert!(
+        normalized.contains("Phrase: \"greet <reader>\"."),
+        "{normalized}"
+    );
+}
+
+#[test]
+fn natural_shell_phrase_from_parameter() {
+    let (normalized, _) = normalize_natural_source(
+        "Publicly, to run the shell for title (text), giving a whole number.\nGive back 4.\n",
+    );
+    println!("{normalized}");
+    assert!(
+        normalized.contains("Phrase: \"run the shell for <title>\"."),
+        "{normalized}"
+    );
+}
+
+#[test]
+fn natural_parameterless_function_derives_public_phrase() {
+    let (normalized, _) = normalize_natural_source(
+        "Publicly, to greet the reader, giving a whole number.\nGive back 4.\n",
+    );
+    println!("{normalized}");
+    assert!(
+        normalized.contains("Phrase: \"greet the reader\"."),
+        "{normalized}"
+    );
+}
+
+#[test]
 fn paragraph_function_ends_at_blank_line() {
     let (normalized, _) = normalize_natural_source(
         "Use core.\nTo twice given value as a whole number, named twice, returning a whole number.\nGive back value plus value.\n\nReturn twice 5.\n",

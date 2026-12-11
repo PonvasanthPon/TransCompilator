@@ -191,6 +191,44 @@ fn narrative_false_positives_are_omitted_on_interp_and_elf() {
 }
 
 #[test]
+fn natural_text_function_forms_run_on_interp_and_elf() {
+    assert_scene(
+        "natural-text-forms",
+        concat!(
+            "Use core, io, string.\n",
+            "\n",
+            "Publicly, to answer line (text), giving a whole number.\n",
+            "If line is empty, show \"empty\" and give back 0.\n",
+            "If line is not empty, show the rest of line after 5 and give back 0.\n",
+            "Give back 3.\n",
+            "\n",
+            "Show answer \"echo hello from grade 12\".\n",
+            "Show answer \"echo \".\n",
+        ),
+        "hello from grade 12\n0\n\n0\n",
+    );
+}
+
+#[test]
+fn clean_paragraph_loop_without_a_closing_line_runs_on_interp_and_elf() {
+    assert_scene(
+        "clean-loop",
+        concat!(
+            "Use core.\n",
+            "\n",
+            "Publicly, to run the shell, giving a whole number.\n",
+            "Let status start at 0.\n",
+            "Repeat while true.\n",
+            "If status is 2, give back status.\n",
+            "Set status to status plus 1.\n",
+            "\n",
+            "Show run the shell.\n",
+        ),
+        "2\n",
+    );
+}
+
+#[test]
 fn dialogue_without_a_comma_and_answer_verb_runs_on_interp_and_elf() {
     assert_scene(
         "dialogue-forms",

@@ -2405,6 +2405,22 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
         return Vec::new();
     }
     let mut patterns = vec![pattern_parts_to_text(&parts)];
+    let without_articles = parts
+        .iter()
+        .filter(|part| {
+            !matches!(
+                part,
+                PhrasePart::Word(word) if matches!(word.as_str(), "the" | "a" | "an")
+            )
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    if without_articles != parts && auto_phrase_has_safe_prefix(&without_articles) {
+        let alias = pattern_parts_to_text(&without_articles);
+        if !patterns.contains(&alias) {
+            patterns.push(alias);
+        }
+    }
     if parts
         .first()
         .is_some_and(|part| matches!(part, PhrasePart::Word(word) if word == "find"))
