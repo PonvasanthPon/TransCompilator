@@ -1599,7 +1599,7 @@
               "type": "example",
               "id": "grids-paths",
               "title": "Counting monotone paths",
-              "caption": "A 3×3 table counts six monotone paths.",
+              "caption": "A 3\u00d73 table counts six monotone paths.",
               "code": "The rows are 3.\nThe columns are 3.\nThe grid is a rows by columns grid of zeros.\nSet cell 0, 0 of grid to 1.\nFor every row from 0 to rows minus 1.\nFor every col from 0 to columns minus 1.\nIf row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.\nIf col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.\n\nShow cell 2, 2 of grid.\n",
               "expectedOutput": "6\n"
             },
@@ -1613,7 +1613,7 @@
           "exercise": {
             "type": "exercise",
             "id": "exercise-grids",
-            "goal": "Set the diagonal of a 3×3 grid and sum all nine cells.",
+            "goal": "Set the diagonal of a 3\u00d73 grid and sum all nine cells.",
             "starter": "The grid is a 3 by 3 grid of zeros.\n",
             "solution": "The grid is a 3 by 3 grid of zeros.\nFor every spot from 0 to 2.\nSet cell spot, spot of grid to 1.\n\nThe total is 0.\nFor every row from 0 to 2.\nFor every col from 0 to 2.\nIncrease total by cell row, col of grid.\n\nShow total.\n",
             "expectedOutput": "3\n",
@@ -1708,6 +1708,117 @@
               "Show"
             ]
           }
+        },
+        {
+          "id": "narrative",
+          "number": 18,
+          "title": "TC Narrative Prose",
+          "summary": "Blend story narration with live quantities, story-paced loops, ordinal branches, and spoken dialogue.",
+          "keywords": [
+            "narrative",
+            "prose",
+            "story",
+            "novel",
+            "dialogue",
+            "whispered",
+            "said",
+            "ordinal",
+            "first",
+            "last",
+            "quantity",
+            "there were",
+            "had left",
+            "story loop"
+          ],
+          "intro": "TC can read a literary scene as a program: quantities in the prose become live values, while loops and ordinal branches follow the story's own pacing. Pure description stays as narration, and quoted dialogue is printed exactly as written.",
+          "blocks": [
+            {
+              "type": "example",
+              "id": "narrative-airport",
+              "title": "A five-minute countdown",
+              "caption": "`five minutes` becomes a live value; `the last` resolves to it, and the spoken line is printed on the final pass.",
+              "code": "They had five minutes left before boarding.\n\nAs each minute slipped by, from the first down to the last, the terminal lights dimmed. For the first four, she watched the glass doors. When the fifth finally arrived, she whispered, \"Text me the second you land.\"\n",
+              "expectedOutput": "Text me the second you land.\n"
+            },
+            {
+              "type": "table",
+              "caption": "Narrative prose forms",
+              "headers": [
+                "Form",
+                "What it does"
+              ],
+              "rows": [
+                [
+                  "`They had five minutes left.`",
+                  "Creates `minutes` and stores 5."
+                ],
+                [
+                  "`There were 4 lanterns along the pier.`",
+                  "Creates `lanterns` and stores 4."
+                ],
+                [
+                  "`He carried 6 tickets.`",
+                  "Creates `tickets` and stores 6."
+                ],
+                [
+                  "`As each minute slipped by, from the first down to the last, ...`",
+                  "Runs a loop from 1 to the matching quantity."
+                ],
+                [
+                  "`With every station from the first to the last, ...`",
+                  "Another story-paced loop form."
+                ],
+                [
+                  "`For the first four, ...`",
+                  "Runs while the loop value is at most 4."
+                ],
+                [
+                  "`For the remaining two, ...`",
+                  "Runs while the loop value is above the first two."
+                ],
+                [
+                  "`When the fifth finally arrived, ...`",
+                  "Runs only on loop value 5."
+                ],
+                [
+                  "`When the last arrived, ...`",
+                  "Runs only on the loop's final value."
+                ],
+                [
+                  "`she whispered, \"Text me the second you land.\"`",
+                  "Prints the quoted text exactly."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "example",
+              "id": "narrative-lighthouse",
+              "title": "A lighthouse keeper's round",
+              "caption": "The third and final lanterns speak on different passes.",
+              "code": "There were 4 lanterns along the stone pier.\n\nAs each lantern flickered from the first to the last, the keeper counted the waves. When the third arrived, he called, \"Harbor clear.\" When the last arrived, he whispered, \"All lights home.\"\n",
+              "expectedOutput": "Harbor clear.\nAll lights home.\n"
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Note",
+              "text": "Sentences without a quantity, loop, branch, or spoken quotation stay pure narration and produce no output. The loop body continues to the end of its paragraph, so leave a blank line before the next scene beat."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-narrative",
+            "goal": "Complete a three-candle scene so the second candle speaks and the last candle closes the evening.",
+            "starter": "There were 3 candles in the window.\n",
+            "solution": "There were 3 candles in the window.\n\nAs each candle burned from the first to the last, the room warmed. When the second arrived, she said, \"Almost ready.\" When the last arrived, she whispered, \"Come to the table.\"\n",
+            "expectedOutput": "Almost ready.\nCome to the table.\n",
+            "hint": "Use `As each ... from the first to the last`, then two `When` sentences. `the last` resolves to the number of candles.",
+            "requiredPatterns": [
+              "As each",
+              "whispered"
+            ]
+          }
         }
       ]
     },
@@ -1719,7 +1830,7 @@
       "chapters": [
         {
           "id": "functions",
-          "number": 18,
+          "number": 19,
           "title": "TC Functions",
           "summary": "Define a reusable operation and call it by name.",
           "keywords": [
@@ -1801,7 +1912,7 @@
         },
         {
           "id": "parameters",
-          "number": 19,
+          "number": 20,
           "title": "TC Parameters & Return Values",
           "summary": "Pass one or more typed parameters and use the returned value.",
           "keywords": [
@@ -1882,7 +1993,7 @@
         },
         {
           "id": "recursion",
-          "number": 20,
+          "number": 21,
           "title": "TC Recursion",
           "summary": "A base case and a recursive step solve problems that repeat themselves.",
           "keywords": [
@@ -1967,7 +2078,7 @@
       "chapters": [
         {
           "id": "modules",
-          "number": 21,
+          "number": 22,
           "title": "TC Modules & Imports",
           "summary": "The eleven standard modules, local sibling `.eng` modules, and when to import them explicitly.",
           "keywords": [
@@ -2110,7 +2221,7 @@
         },
         {
           "id": "files",
-          "number": 22,
+          "number": 23,
           "title": "TC Files",
           "summary": "Read and write files in native programs, with a clear browser boundary.",
           "keywords": [
@@ -2205,7 +2316,7 @@
         },
         {
           "id": "os",
-          "number": 23,
+          "number": 24,
           "title": "TC OS & Processes",
           "summary": "Resolve commands, spawn processes, capture output, wire pipelines, and control interrupts in native programs.",
           "keywords": [
@@ -2381,7 +2492,7 @@
         },
         {
           "id": "csv",
-          "number": 24,
+          "number": 25,
           "title": "TC CSV",
           "summary": "Count rows, read cells, and sum columns from CSV text.",
           "keywords": [
@@ -2465,7 +2576,7 @@
         },
         {
           "id": "json",
-          "number": 25,
+          "number": 26,
           "title": "TC JSON",
           "summary": "Read text, numbers, flags, and items from JSON, and format a fragment.",
           "keywords": [
@@ -2553,7 +2664,7 @@
         },
         {
           "id": "testing",
-          "number": 26,
+          "number": 27,
           "title": "TC Testing",
           "summary": "Write Expect and Check assertions and run them with tc test.",
           "keywords": [
@@ -2648,9 +2759,9 @@
       "chapters": [
         {
           "id": "reference",
-          "number": 27,
+          "number": 28,
           "title": "TC Phrase & Operator Reference",
-          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, processes, pipelines, signals, local modules, and assertions.",
+          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, processes, pipelines, signals, local modules, narrative prose, and assertions.",
           "keywords": [
             "reference",
             "cheat sheet",
@@ -2680,7 +2791,11 @@
             "signals",
             "local modules",
             "find executable",
-            "capture output"
+            "capture output",
+            "narrative",
+            "dialogue",
+            "ordinal",
+            "story loop"
           ],
           "intro": "This chapter is a quick reference for the language. Filter the tables to find a phrase.",
           "blocks": [
@@ -3377,6 +3492,65 @@
               "caption": "Declarations, grids, maps, and arithmetic in one passage.",
               "code": "The rows are 2.\nThe columns are 2.\nThe grid is a rows by columns grid of zeros.\nSet cell 1, 1 of grid to 9.\nLet counts be an empty map.\nSet entry 4 of counts to cell 1, 1 of grid.\nShow entry 4 of counts.\nShow the absolute value of (3 minus 9).\n",
               "expectedOutput": "9\n6\n"
+            },
+            {
+              "type": "table",
+              "caption": "Narrative prose",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`They had five minutes left.`",
+                  "Bind a story quantity."
+                ],
+                [
+                  "`There were 4 lanterns along the pier.`",
+                  "Bind an existential quantity."
+                ],
+                [
+                  "`He carried 6 tickets.`",
+                  "Bind a carried quantity."
+                ],
+                [
+                  "`As each minute slipped by, from the first down to the last, ...`",
+                  "Story-paced inclusive loop."
+                ],
+                [
+                  "`With every station from the first to the last, ...`",
+                  "Alternative story loop."
+                ],
+                [
+                  "`Through every candle from the first to the last, ...`",
+                  "Alternative story loop."
+                ],
+                [
+                  "`For the first four, ...`",
+                  "Branch when the loop value is at most four."
+                ],
+                [
+                  "`For the remaining two, ...`",
+                  "Branch after the first two."
+                ],
+                [
+                  "`After the first two, ...`",
+                  "Another form of the remaining branch."
+                ],
+                [
+                  "`When the fifth finally arrived, ...`",
+                  "Branch on loop value five."
+                ],
+                [
+                  "`When the last arrived, ...`",
+                  "Branch on the final loop value."
+                ],
+                [
+                  "`she whispered, \"...\"`",
+                  "Print quoted dialogue verbatim."
+                ]
+              ],
+              "filterable": true
             }
           ]
         }

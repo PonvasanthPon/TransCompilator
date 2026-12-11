@@ -7,7 +7,7 @@
   var WALL_LIMIT_MS = 5000;
   var HIGHLIGHT_DELAY_MS = 180;
   var STORAGE_KEY = "tc_learn_progress_v1";
-  var STORAGE_VERSION = 4;
+  var STORAGE_VERSION = 5;
   var HANDOFF_KEY = "tc_playground_handoff";
 
   var DIAGNOSTIC_HELP = {
@@ -153,7 +153,7 @@
       ) {
         /* The pre-versioned key could contain a stale all-true map. Treat it
            as legacy data and start from a clean page instead of reporting a
-           false 27 / 27. */
+           false 28 / 28. */
         window.localStorage.removeItem(STORAGE_KEY);
         return {};
       }
@@ -212,7 +212,7 @@
   }
 
   function updateProgressUI() {
-    var total = state.chapters.length || 27;
+    var total = state.chapters.length || 28;
     var done = completedCount();
     if (dom.progressCount) {
       dom.progressCount.textContent = done + " / " + total;
@@ -500,7 +500,7 @@
     if (description) {
       description.setAttribute(
         "content",
-        chapter.summary + " Part of the twenty-seven-chapter TransCompilator language tutorial and reference."
+        chapter.summary + " Part of the twenty-eight-chapter TransCompilator language tutorial and reference."
       );
     }
 
@@ -1753,7 +1753,7 @@
     };
     runner.start();
 
-    fetch("./learn-data.json?v=5", { cache: "no-cache" })
+    fetch("./learn-data.json?v=6", { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) {
           throw new Error("HTTP " + response.status);

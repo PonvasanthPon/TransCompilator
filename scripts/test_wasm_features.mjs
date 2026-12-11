@@ -111,7 +111,93 @@ const cases = {
     ].join("\n"),
     stdout: "\n-1\n\n-1\n0\n0\n",
   },
+  narrative_airport: {
+    source: [
+      "Gate 14 glowed pale under the midnight glass.",
+      "",
+      "They had five minutes left before boarding, and neither of them had found the courage to break the silence.",
+      "",
+      'As each minute slipped by, from the first down to the last, the departure board took another piece of the night away. For the first four, he could only look at her hands folding and smoothing his boarding pass, quietly counting each minute that was still theirs. When the fifth finally arrived, the overhead chime echoed through the terminal, and she whispered, "Text me the second you land."',
+      "",
+      "He lifted his backpack onto one shoulder, carried all five minutes past the glass, and didn't look back until the corridor turned.",
+      "",
+    ].join("\n"),
+    stdout: "Text me the second you land.\n",
+  },
+  narrative_library: {
+    source: [
+      "She had 3 letters left on the oak desk. Dust moved slowly through the lamplight.",
+      "",
+      'As each letter opened from 1 to 3, the room held its breath. For the first two, she murmured, "Keep." When the third finally arrived, she whispered, "Burn."',
+      "",
+      "The drawer closed with a soft click.",
+      "",
+    ].join("\n"),
+    stdout: "Keep.\nKeep.\nBurn.\n",
+  },
+  narrative_false_positives: {
+    source: [
+      "The old lantern hummed against the wind. Three coins left on the table caught the light.",
+      "He did not dare to break the glass.",
+      "There were two pages remaining in the book.",
+      'Show "clean".',
+      "",
+    ].join("\n"),
+    stdout: "clean\n",
+  },
+  narrative_lighthouse: {
+    source: [
+      "There were 4 lanterns along the stone pier. The sea was quiet.",
+      "",
+      'As each lantern flickered from the first to the last, the keeper counted the waves against the rocks. When the third arrived, he called, "Harbor clear." When the last arrived, he whispered, "All lights home."',
+      "",
+      "The wind carried the sound out to sea.",
+      "",
+    ].join("\n"),
+    stdout: "Harbor clear.\nAll lights home.\n",
+  },
+  narrative_train: {
+    source: [
+      "He carried 6 tickets in his coat pocket. The corridor swayed under the night lamps.",
+      "",
+      "Neither of them dared to break the quiet.",
+      "",
+      'With every station from the first to the last, the train slowed and the platform lights slid past. When the second arrived, he said, "Tickets, please." When the last arrived, he whispered, "This is my stop."',
+      "",
+      "He stepped down into the cold air.",
+      "",
+    ].join("\n"),
+    stdout: "Tickets, please.\nThis is my stop.\n",
+  },
+  narrative_kitchen: {
+    source: [
+      "There were 3 candles in the window. Snow gathered on the sill.",
+      "",
+      'Through every candle from the first to the last, the kitchen warmed by one small degree. For the remaining two, she stirred the pot and hummed to herself. When the second arrived, she said, "Almost ready." When the last arrived, she whispered, "Come to the table."',
+      "",
+      "The door opened on a gust of snow.",
+      "",
+    ].join("\n"),
+    stdout: "Almost ready.\nCome to the table.\n",
+  },
 };
+
+function callHighlight(source) {
+  const bytes = encoder.encode(source);
+  const pointer = api.tc_alloc(bytes.length);
+  new Uint8Array(api.memory.buffer, pointer, bytes.length).set(bytes);
+  let packed;
+  try {
+    packed = api.tc_highlight(pointer, bytes.length);
+  } finally {
+    api.tc_dealloc(pointer, bytes.length);
+  }
+  const resultPointer = Number(packed >> 32n);
+  const resultLength = Number(packed & 0xffffffffn);
+  const copy = new Uint8Array(api.memory.buffer, resultPointer, resultLength).slice();
+  api.tc_dealloc(resultPointer, resultLength);
+  return JSON.parse(decoder.decode(copy));
+}
 
 let failed = false;
 for (const [name, expected] of Object.entries(cases)) {
@@ -133,6 +219,33 @@ for (const [name, expected] of Object.entries(cases)) {
     failed ||= !ok;
   }
 }
+const highlightSource = [
+  "There were 2 bells above the door.",
+  "Gate 14 glowed pale under the midnight glass.",
+  'As each bell rang from the first to the last, the shopkeeper looked up. When the second finally arrived, she whispered, "Go."',
+  "",
+].join("\n");
+const highlight = callHighlight(highlightSource).tokens ?? [];
+const sceneLine = "Gate 14 glowed pale under the midnight glass.";
+const sceneMarks = highlight.filter((token) => token.line === 1 && token.kind === "comment");
+const punctuation = highlightSource.split("\n").map((line) => line.split(""));
+const orphanPunctuation = highlight.some(
+  (token) =>
+    token.kind === "comment" &&
+    token.len === 1 &&
+    [".", "?", "!"].includes(punctuation[token.line]?.[token.start]),
+);
+const highlightOk =
+  sceneMarks.length === 1 &&
+  sceneMarks[0].len === sceneLine.length &&
+  !orphanPunctuation &&
+  highlight.some((token) => token.line === 2 && token.kind === "string") &&
+  highlight.some((token) => token.line === 2 && token.kind === "comment" && token.len > 1);
+console.log(
+  `narrative_highlight: ${highlightOk ? "PASS" : "FAIL"} ` +
+    JSON.stringify({ sceneMarks, orphanPunctuation }),
+);
+failed ||= !highlightOk;
 if (failed) {
   process.exit(1);
 }
