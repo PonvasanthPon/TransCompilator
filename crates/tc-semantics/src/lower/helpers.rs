@@ -508,7 +508,16 @@ pub(super) fn raw_item_end_line(item: &RawItem) -> u32 {
 pub(super) fn starts_control(text: &str) -> bool {
     matches!(
         first_word(text).as_str(),
-        "if" | "unless" | "while" | "repeat" | "loop" | "for"
+        "if" | "unless"
+            | "while"
+            | "repeat"
+            | "loop"
+            | "for"
+            | "assuming"
+            | "given"
+            | "suppose"
+            | "imagine"
+            | "consider"
     )
 }
 
@@ -526,6 +535,12 @@ pub(super) fn starts_action(text: &str) -> bool {
     }
     if matches!(
         word.as_str(),
+        "followed" | "then" | "and" | "or" | "but" | "by" | "with" | "including" | "plus"
+    ) {
+        return false;
+    }
+    if matches!(
+        word.as_str(),
         "let"
             | "return"
             | "break"
@@ -538,8 +553,19 @@ pub(super) fn starts_action(text: &str) -> bool {
             | "while"
             | "repeat"
             | "loop"
+            | "show"
+            | "print"
+            | "write"
+            | "display"
+            | "say"
+            | "give"
+            | "place"
+            | "put"
     ) {
         return true;
+    }
+    if tokenize(text).len() < 2 {
+        return false;
     }
     classify_verb(&word, None).is_some()
 }

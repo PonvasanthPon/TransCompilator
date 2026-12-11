@@ -10,6 +10,7 @@ use tc_ir::{BinOp, UnOp};
 use tc_typeck::{AstExpr, AstStmt, AstType};
 
 use crate::quantifier::{LocalQuantSpec, parse_local_quantifier};
+use crate::textutil::find_top_level_word;
 use crate::token::{Token, TokenKind, tokenize};
 
 const MAX_CONDITION_DEPTH: usize = 32;
@@ -409,10 +410,96 @@ fn singularize_plural_copula(text: &str) -> String {
     output
 }
 
+fn is_simple_condition_literal(text: &str) -> bool {
+    let tokens = tokenize(text);
+    if tokens.len() != 1 {
+        return false;
+    }
+    match tokens[0].kind {
+        TokenKind::String | TokenKind::Number => true,
+        TokenKind::Word => matches!(tokens[0].lower.as_str(), "true" | "false" | "null"),
+        TokenKind::Symbol => false,
+    }
+}
+
+fn split_value_series(text: &str) -> Vec<String> {
+    let tokens = tokenize(text);
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    let mut depth = 0_i32;
+    for token in &tokens {
+        if token.kind == TokenKind::Symbol {
+            match token.text.as_str() {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                "," if depth == 0 => {
+                    let piece = text[start..token.start].trim();
+                    if !piece.is_empty() {
+                        pieces.push(piece.to_string());
+                    }
+                    start = token.end;
+                    continue;
+                }
+                _ => {}
+            }
+            continue;
+        }
+        if depth == 0
+            && token.kind == TokenKind::Word
+            && matches!(token.lower.as_str(), "or" | "and")
+        {
+            let piece = text[start..token.start].trim();
+            if !piece.is_empty() {
+                pieces.push(piece.to_string());
+            }
+            start = token.end;
+        }
+    }
+    let tail = text[start..].trim();
+    if !tail.is_empty() {
+        pieces.push(tail.to_string());
+    }
+    pieces
+}
+
+/// Rewrites `x is "a", "b", or "c"` into repeated equality comparisons.
+fn expand_multi_value_equality(text: &str) -> String {
+    let Some((op_start, op_end)) = find_top_level_word(text, "is")
+        .or_else(|| find_top_level_word(text, "are"))
+        .or_else(|| find_top_level_word(text, "equals"))
+    else {
+        return text.to_string();
+    };
+    let subject = text[..op_start].trim();
+    let operator = &text[op_start..op_end].trim();
+    if subject.is_empty() {
+        return text.to_string();
+    }
+    let values = split_value_series(text[op_end..].trim());
+    if values.len() < 2
+        || !values
+            .iter()
+            .all(|value| is_simple_condition_literal(value))
+    {
+        return text.to_string();
+    }
+    let mut expanded = format!("{subject} {operator} {}", values[0]);
+    for value in &values[1..] {
+        expanded.push_str(" or ");
+        expanded.push_str(subject);
+        expanded.push(' ');
+        expanded.push_str(operator);
+        expanded.push(' ');
+        expanded.push_str(value);
+    }
+    expanded
+}
+
 /// Parses a complete boolean condition.
 pub(crate) fn parse_condition(text: &str) -> Result<CondAst, String> {
     let normalized = singularize_plural_copula(text.trim());
-    parse_comma_or(&normalized, 0)
+    let expanded = expand_multi_value_equality(&normalized);
+    parse_comma_or(&expanded, 0)
 }
 
 /// Splits the text after `If` / `Unless` / `While` into condition and body.
@@ -441,6 +528,14 @@ pub(crate) fn split_header_condition(text: &str) -> (String, String) {
                     .is_some_and(|value| token_is_word(value, "and") || token_is_word(value, "or"))
                 {
                     index += 2;
+                    continue;
+                }
+                if next.is_some_and(|value| {
+                    matches!(value.kind, TokenKind::String | TokenKind::Number)
+                        || (value.kind == TokenKind::Word
+                            && matches!(value.lower.as_str(), "true" | "false" | "null"))
+                }) {
+                    index += 1;
                     continue;
                 }
                 let condition = text[..token.start].trim();

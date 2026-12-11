@@ -1226,6 +1226,58 @@ pub(super) fn parenthetical_parameters(text: &str) -> Vec<ParentheticalParam> {
     params
 }
 
+#[derive(Debug, Clone)]
+pub(super) struct OfTypeParameter {
+    name: String,
+    start: usize,
+    end: usize,
+}
+
+/// Parses natural declarations such as `to answer a line of text`, where the
+/// parameter name precedes `of` and the type follows it.
+pub(super) fn of_type_parameters(text: &str) -> Vec<OfTypeParameter> {
+    let tokens = tokenize(text);
+    let Some(to_index) = tokens.iter().position(|token| token.is("to")) else {
+        return Vec::new();
+    };
+    let mut params = Vec::new();
+    let mut index = to_index + 2;
+    while index + 2 < tokens.len() {
+        if tokens[index].is("of") && tokens.get(index + 1).is_some_and(|token| token.is_word()) {
+            let type_text = tokens[index + 1..]
+                .iter()
+                .take_while(|token| token.is_word())
+                .map(|token| token.lower.as_str())
+                .collect::<Vec<_>>()
+                .join(" ");
+            let normalized = type_text
+                .strip_prefix("a ")
+                .or_else(|| type_text.strip_prefix("an "))
+                .unwrap_or(&type_text);
+            if normalized == "text" {
+                if let Some(name_token) = tokens.get(index - 1).filter(|token| token.is_word()) {
+                    let article = index.checked_sub(2).and_then(|value| tokens.get(value));
+                    if article.is_some_and(|token| token.is("a") || token.is("an")) {
+                        let end = index
+                            + 1
+                            + tokens[index + 1..]
+                                .iter()
+                                .take_while(|token| token.is_word())
+                                .count();
+                        params.push(OfTypeParameter {
+                            name: lower_name(&name_token.text),
+                            start: index - 2,
+                            end,
+                        });
+                    }
+                }
+            }
+        }
+        index += 1;
+    }
+    params
+}
+
 pub(super) fn derive_function_name(text: &str, params: &[ParentheticalParam]) -> Option<String> {
     let tokens = tokenize(text);
     let to_index = tokens.iter().position(|token| token.is("to"))?;
@@ -1373,6 +1425,11 @@ pub(super) fn normalize_function_header(
             .map_or(text.len(), |token| token.start);
         let phrase_tokens = tokenize(&text[phrase_start..phrase_end]);
         params = extract_embedded_parameters(&phrase_tokens, &type_params);
+    }
+    if params.is_empty() {
+        for param in of_type_parameters(text) {
+            params.push((param.name, "text".to_string()));
+        }
     }
     let mut ret = "nothing".to_string();
     if let Some(position) = outer_returning {
@@ -2345,11 +2402,12 @@ pub(super) fn auto_phrase_has_safe_prefix(parts: &[PhrasePart]) -> bool {
 
 pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<String> {
     let params = parenthetical_parameters(text);
+    let of_params = of_type_parameters(text);
     let tokens = tokenize(text);
     let Some(to_index) = tokens.iter().position(|token| token.is("to")) else {
         return Vec::new();
     };
-    if params.is_empty() && canonical_header.contains(" taking ") {
+    if params.is_empty() && of_params.is_empty() && canonical_header.contains(" taking ") {
         return Vec::new();
     }
     let end = tokens
@@ -2362,6 +2420,10 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
     for param in &params {
         by_start.insert(param.replace_start, param);
     }
+    let mut of_by_start = std::collections::HashMap::new();
+    for param in &of_params {
+        of_by_start.insert(param.start, param);
+    }
     let type_span = type_parameter_span(&tokens, to_index);
     let mut parts = Vec::new();
     let mut index = to_index + 1;
@@ -2371,6 +2433,11 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
                 index = span_end;
                 continue;
             }
+        }
+        if let Some(param) = of_by_start.get(&index) {
+            parts.push(PhrasePart::Param(param.name.clone()));
+            index = param.end;
+            continue;
         }
         if let Some(param) = by_start.get(&index) {
             if param.plural {
@@ -3097,6 +3164,132 @@ pub(super) fn remap_span_line(span: &mut Span, line_map: &[u32]) {
     }
 }
 
+fn item_starts_declaration(item: &RawItem) -> bool {
+    match item {
+        RawItem::Sentence(sentence) => {
+            let first = first_word(&sentence.text);
+            matches!(
+                first.as_str(),
+                "use" | "import" | "global" | "function" | "public" | "publicly" | "private"
+            ) || declaration_kind(&sentence.text).is_some()
+        }
+        RawItem::Block(block) => block
+            .header
+            .as_ref()
+            .is_some_and(|header| declaration_kind(&header.text).is_some()),
+    }
+}
+
+fn item_starts_computational(item: &RawItem) -> bool {
+    let RawItem::Sentence(sentence) = item else {
+        return false;
+    };
+    let first = first_word(&sentence.text);
+    matches!(
+        first.as_str(),
+        "show"
+            | "print"
+            | "write"
+            | "display"
+            | "say"
+            | "let"
+            | "set"
+            | "add"
+            | "remove"
+            | "place"
+            | "put"
+            | "update"
+            | "create"
+            | "keep"
+            | "store"
+            | "move"
+            | "copy"
+            | "call"
+            | "run"
+            | "trim"
+            | "read"
+            | "give"
+            | "return"
+            | "if"
+            | "unless"
+            | "while"
+            | "repeat"
+            | "for"
+    )
+}
+
+fn block_has_infinite_loop(block: &crate::RawBlock) -> bool {
+    block.items.iter().any(|item| {
+        let RawItem::Sentence(sentence) = item else {
+            return false;
+        };
+        let lower = sentence.text.trim().to_ascii_lowercase();
+        matches!(
+            lower.trim_end_matches(['.', ',']).trim(),
+            "repeat while true" | "while true" | "loop"
+        )
+    })
+}
+
+fn function_body_has_top_level_return(block: &crate::RawBlock) -> bool {
+    block.items.iter().any(|item| {
+        let RawItem::Sentence(sentence) = item else {
+            return false;
+        };
+        let lower = sentence.text.trim().to_ascii_lowercase();
+        lower.starts_with("return")
+            || lower.starts_with("give back")
+            || lower.starts_with("exit with code")
+    })
+}
+
+fn function_returns_value(block: &crate::RawBlock) -> bool {
+    block.header.as_ref().is_some_and(|header| {
+        let lower = header.text.to_ascii_lowercase();
+        (lower.contains(" giving ") || lower.contains(" returning "))
+            && !lower.contains("nothing")
+            && !lower.contains("void")
+    })
+}
+
+/// A function whose final paragraph has not produced an unconditional return,
+/// or that enters `Repeat while true`, can continue in the next prose
+/// paragraph. This preserves the writer's multi-paragraph function voice
+/// without changing ordinary functions that end at a blank line.
+fn merge_function_continuations(items: &mut Vec<RawItem>) {
+    let original = std::mem::take(items);
+    let mut merged = Vec::with_capacity(original.len());
+    let mut iterator = original.into_iter().peekable();
+    while let Some(mut item) = iterator.next() {
+        if let RawItem::Block(block) = &mut item {
+            let is_function = block
+                .header
+                .as_ref()
+                .is_some_and(|header| declaration_kind(&header.text) == Some("function"));
+            let continues = is_function
+                && (block_has_infinite_loop(block)
+                    || (function_returns_value(block)
+                        && !function_body_has_top_level_return(block)));
+            let first_continuation = iterator.peek();
+            let can_continue = first_continuation.is_some_and(|next| {
+                !item_starts_declaration(next) && !item_starts_computational(next)
+            });
+            if continues && can_continue {
+                while let Some(next) = iterator.peek() {
+                    if item_starts_declaration(next) {
+                        break;
+                    }
+                    if let Some(next) = iterator.next() {
+                        block.items.push(next);
+                    }
+                }
+            }
+        }
+        merged.push(item);
+    }
+    *items = merged;
+}
+
 /// Runs the declaration pass over one segmented module.
 pub(crate) fn parse_module(source: &SourceFile) -> Result<ModuleJob, Vec<SemanticError>> {
     let module_name = source.module_name();
@@ -3104,6 +3297,7 @@ pub(crate) fn parse_module(source: &SourceFile) -> Result<ModuleJob, Vec<Semanti
     let normalized = SourceFile::new(source.name.clone(), normalized_source);
     let mut document = segment_source(&normalized);
     remap_document_lines(&mut document, &line_map);
+    merge_function_continuations(&mut document.items);
     let mut ast = AstModule {
         name: module_name.clone(),
         imports: Vec::new(),

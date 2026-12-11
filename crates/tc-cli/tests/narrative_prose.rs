@@ -229,6 +229,24 @@ fn clean_paragraph_loop_without_a_closing_line_runs_on_interp_and_elf() {
 }
 
 #[test]
+fn natural_prose_step1_forms_run_on_interp_and_elf() {
+    assert_scene(
+        "prose-step1-forms",
+        concat!(
+            "Start with total as 0 and bonus as 5.\n",
+            "Add 5 to total.\n",
+            "If total is 4, 5, or 6, show \"small\".\n",
+            "Trim \"  ok  \" into clean.\n",
+            "Show clean.\n",
+            "For every number from 1 to 4.\n",
+            "If number is 2, continue.\n",
+            "Show number.\n",
+        ),
+        "small\nok\n1\n3\n4\n",
+    );
+}
+
+#[test]
 fn dialogue_without_a_comma_and_answer_verb_runs_on_interp_and_elf() {
     assert_scene(
         "dialogue-forms",

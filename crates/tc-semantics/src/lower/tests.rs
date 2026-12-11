@@ -16,6 +16,19 @@ fn natural_header_with_given_parameters() {
 }
 
 #[test]
+fn natural_of_text_parameter_header_derives_phrase() {
+    let (normalized, _) = normalize_natural_source(
+        "Publicly, to greet a reader of text, giving text.\nGive back reader.\n",
+    );
+    assert!(normalized.contains("taking reader as text"), "{normalized}");
+    assert!(normalized.contains("returning text"), "{normalized}");
+    assert!(
+        normalized.contains("Phrase: \"greet <reader>\"."),
+        "{normalized}"
+    );
+}
+
+#[test]
 fn natural_text_function_header_derives_phrase() {
     let (normalized, _) = normalize_natural_source(
         "Publicly, to greet reader (text), giving text.\nGive back reader.\n",

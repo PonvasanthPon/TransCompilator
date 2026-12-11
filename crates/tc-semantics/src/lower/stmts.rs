@@ -13,14 +13,28 @@ use super::{
     strip_leading_word, tokenize, transform_operator, zero_like,
 };
 
+use super::split_actions;
+
 use crate::value::ValueContext;
 
 fn writer_starts_declaration(text: &str) -> bool {
     let text = text.trim_start();
-    text.starts_with("a ")
+    if text.starts_with("a ")
         || text.starts_with("an ")
         || text.starts_with("the ")
         || text.starts_with("empty ")
+    {
+        return true;
+    }
+    let prefix = find_top_level_symbol(text, ",").map_or(text, |(start, _)| &text[..start]);
+    [
+        "as", "is", "holds", "has", "starts", "start", "begins", "begin",
+    ]
+    .iter()
+    .any(|marker| {
+        find_top_level_word(prefix, marker).is_some()
+            || crate::textutil::find_top_level_phrase(prefix, &format!(" {marker} ")).is_some()
+    })
 }
 
 fn writer_clause_split(text: &str) -> Vec<String> {
@@ -1654,6 +1668,35 @@ impl Lowerer<'_> {
         Ok(None)
     }
 
+    pub(super) fn try_into_binding(
+        &mut self,
+        text: &str,
+        span: Span,
+    ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
+        let Some((into_start, into_end)) = find_top_level_word(text, "into") else {
+            return Ok(None);
+        };
+        let source = text[..into_start].trim();
+        let target = text[into_end..].trim().trim_end_matches('.').trim();
+        if source.is_empty() || target.is_empty() {
+            return Ok(None);
+        }
+        if matches!(
+            first_word(source).as_str(),
+            "place" | "put" | "move" | "transfer" | "add" | "remove" | "record" | "collect"
+        ) {
+            return Ok(None);
+        }
+        let target = canonical_assignment_target(target);
+        if !is_lvalue_text(&target) {
+            return Ok(None);
+        }
+        let Ok(value) = self.parse_value(source, span) else {
+            return Ok(None);
+        };
+        Ok(Some(self.assign_text(&target, value, span, true)?))
+    }
+
     pub(super) fn lower_core(
         &mut self,
         text: &str,
@@ -1673,6 +1716,27 @@ impl Lowerer<'_> {
             return Ok(statements);
         }
         if let Some(statements) = self.try_item_arithmetic(original, span)? {
+            return Ok(statements);
+        }
+        if let Some(statements) = self.try_into_binding(original, span)? {
+            return Ok(statements);
+        }
+        let actions = if find_top_level_word(original, "where").is_some() {
+            Vec::new()
+        } else {
+            split_actions(original)
+        };
+        if actions.len() > 1 {
+            let mut statements = Vec::new();
+            for action in actions {
+                statements.extend(self.lower_core(
+                    &action,
+                    span,
+                    then_items,
+                    else_items,
+                    depth + 1,
+                )?);
+            }
             return Ok(statements);
         }
         if original_lower == "end" {
@@ -1933,6 +1997,25 @@ impl Lowerer<'_> {
                 statements.push(update);
             }
             return Ok(statements);
+        }
+        if starts_with_word(&lower, "give")
+            && lower
+                .strip_prefix("give")
+                .is_some_and(|rest| rest.trim_start().starts_with("back"))
+        {
+            let rest = trimmed
+                .strip_prefix("give")
+                .unwrap_or_default()
+                .trim_start()
+                .strip_prefix("back")
+                .unwrap_or_default()
+                .trim();
+            let value = if rest.is_empty() {
+                None
+            } else {
+                Some(self.parse_value(rest, span)?)
+            };
+            return Ok(vec![AstStmt::Return(value, self.span(span))]);
         }
         if starts_with_word(&lower, "return") {
             let rest = strip_leading_word(trimmed, "return").trim();

@@ -490,13 +490,18 @@ impl Lowerer<'_> {
                     None
                 };
                 if let Some(header) = paragraph_header {
+                    let header_lower = header.to_ascii_lowercase();
+                    let infinite = matches!(
+                        header_lower.trim(),
+                        "repeat while true" | "while true" | "loop"
+                    );
                     let mut body = Vec::new();
                     let mut cursor = index + 1;
                     let mut last_line = raw_item_end_line(&items[index]);
                     let mut saw_closer = false;
                     while cursor < items.len() {
                         let start_line = raw_item_start_line(&items[cursor]);
-                        if start_line > last_line.saturating_add(1) {
+                        if !infinite && start_line > last_line.saturating_add(1) {
                             break;
                         }
                         if let RawItem::Sentence(next) = &items[cursor] {
@@ -719,6 +724,13 @@ impl Lowerer<'_> {
                         None
                     };
                     let base = classify(&sentence.text, &clause, phrase.as_ref());
+                    let prose_omitted = matches!(
+                        &base,
+                        IntentVerdict::CommentOmitted { reason }
+                            if reason.contains("narrative")
+                                || reason.contains("explanatory")
+                                || reason.contains("post-nominal")
+                    );
                     let mut verdict = if writer_declaration {
                         IntentVerdict::Exec
                     } else {
@@ -740,12 +752,10 @@ impl Lowerer<'_> {
                         first_text.as_str(),
                         "i" | "we" | "he" | "she" | "it" | "they" | "you" | "my" | "our" | "their"
                     );
-                    if graph.is_some()
-                        && !(narrative_pronoun
-                            && clause.voice == tc_syntax::Voice::Active
-                            && clause.verb.as_ref().is_some_and(|verb| verb.is_past))
-                        && !verdict.is_exec()
-                    {
+                    let narrative_past = narrative_pronoun
+                        && clause.voice == tc_syntax::Voice::Active
+                        && clause.verb.as_ref().is_some_and(|verb| verb.is_past);
+                    if !(graph.is_none() || prose_omitted || narrative_past || verdict.is_exec()) {
                         verdict = IntentVerdict::Exec;
                     }
                     let _ =
@@ -1928,6 +1938,23 @@ impl Lowerer<'_> {
                             self.parse_value(left_text, span),
                             self.parse_value(right_text, span),
                         ) {
+                            if let Some(expr) = self.lower_text_comparison(
+                                left_value.clone(),
+                                right_value.clone(),
+                                if negated {
+                                    tc_ir::BinOp::Ne
+                                } else {
+                                    tc_ir::BinOp::Eq
+                                },
+                                span,
+                            )? {
+                                let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                                return Ok(LoweredCond {
+                                    prelude: Vec::new(),
+                                    expr,
+                                    paraphrase,
+                                });
+                            }
                             match &right_value {
                                 AstExpr::BytesLit(bytes)
                                     if bytes.len() == 1

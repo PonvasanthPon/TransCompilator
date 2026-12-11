@@ -247,6 +247,40 @@ fn core_or_trimmed_lower(text: &str) -> String {
         .to_ascii_lowercase()
 }
 
+fn lvalue_contains_explanatory_word(text: &str) -> bool {
+    tokenize(text).iter().any(|token| {
+        token.kind == TokenKind::Word
+            && matches!(
+                token.lower.as_str(),
+                "there" | "here" | "anything" | "something" | "everything" | "nothing" | "else"
+            )
+    })
+}
+
+fn is_explanatory_prose(text: &str) -> bool {
+    let first = first_word(text);
+    if !matches!(
+        first.as_str(),
+        "anything"
+            | "something"
+            | "everything"
+            | "nothing"
+            | "right"
+            | "there"
+            | "here"
+            | "welcome"
+    ) {
+        return false;
+    }
+    tokenize(text).iter().any(|token| {
+        token.kind == TokenKind::Word
+            && matches!(
+                token.lower.as_str(),
+                "is" | "are" | "was" | "were" | "means" | "refers"
+            )
+    })
+}
+
 fn assignment_shape(text: &str) -> bool {
     let (core, _) = split_where(text);
     for symbol in ["+=", "-=", "*=", "/="] {
@@ -273,6 +307,9 @@ fn assignment_shape(text: &str) -> bool {
                 continue;
             }
             if !is_lvalue_text(&lhs) {
+                continue;
+            }
+            if lvalue_contains_explanatory_word(&lhs) {
                 continue;
             }
             let left_lower = first_word(&lhs);
@@ -626,6 +663,28 @@ fn clause_verb_word(text: &str) -> Option<String> {
     Some(first.lower.clone())
 }
 
+fn is_value_binding_statement(text: &str) -> bool {
+    let first = first_word(text);
+    if !matches!(
+        first.as_str(),
+        "trim"
+            | "trimmed"
+            | "uppercase"
+            | "lowercase"
+            | "copy"
+            | "format"
+            | "round"
+            | "rounded"
+            | "floor"
+            | "ceiling"
+    ) {
+        return false;
+    }
+    find_top_level_word(text, "into").is_some_and(|(start, end)| {
+        !text[..start].trim().is_empty() && !text[end..].trim().is_empty()
+    })
+}
+
 fn is_natural_systems_statement(text: &str) -> bool {
     let tokens = tokenize(text);
     let words = tokens
@@ -855,7 +914,13 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
     }
     let narrative_core = crate::narrative::strip_leading_narrative_adverb(trimmed);
     let narrative_first = first_word(narrative_core);
-    if narrative_first.ends_with("ing") && narrative_first.len() > 4 {
+    if narrative_first.ends_with("ing")
+        && narrative_first.len() > 4
+        && !matches!(
+            narrative_first.as_str(),
+            "assuming" | "including" | "excluding" | "regarding" | "concerning" | "according"
+        )
+    {
         return IntentVerdict::CommentOmitted {
             reason: "participial narrative prose".to_string(),
         };
@@ -888,7 +953,7 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
     {
         return IntentVerdict::Exec;
     }
-    if is_natural_systems_statement(trimmed) {
+    if is_natural_systems_statement(trimmed) || is_value_binding_statement(trimmed) {
         return IntentVerdict::Exec;
     }
     if phrase.is_some() {
@@ -943,6 +1008,11 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
     }
     if assignment_shape(core) {
         return IntentVerdict::Exec;
+    }
+    if is_explanatory_prose(core) {
+        return IntentVerdict::CommentOmitted {
+            reason: "explanatory prose without a computational directive".to_string(),
+        };
     }
     if clause.voice == Voice::Active && narrative(clause) {
         return IntentVerdict::CommentOmitted {
@@ -1035,6 +1105,12 @@ mod tests {
         };
         let clause = analyze_clause(&parser, &sentence);
         super::classify(text, &clause, None)
+    }
+
+    #[test]
+    fn explanatory_build_prose_is_omitted() {
+        assert!(verdict("Right now there is no lexer, no parser, and no pipes, just a clean entry point that refuses to die when you hit Ctrl C").is_comment());
+        assert!(verdict("Anything else is an unknown command for now, so send it to stderr and return 127 like a real POSIX shell").is_comment());
     }
 
     #[test]
