@@ -441,6 +441,34 @@ fn best_wordnet_verb(lemma: &str) -> Option<&'static WordNetEntry> {
         .min_by_key(|entry| (concept_priority(entry.concept), entry.synset_id))
 }
 
+/// Returns true when a word is an OEWN verb lemma.
+#[must_use]
+pub fn is_verb_lemma(word: &str) -> bool {
+    generated::morphology::VERB_LEMMAS
+        .binary_search(&word)
+        .is_ok()
+}
+
+/// Returns true when any generated VerbNet frame or WordNet sense marks the
+/// verb as an emission/communication verb.  This keeps speech attribution
+/// compositional even when the best single frame is a non-speech sense.
+#[must_use]
+pub fn is_emission_verb(raw_word: &str) -> bool {
+    let lemma_cow = lemmatize(raw_word);
+    let lemma = lemma_cow.as_ref();
+    if lookup_verbnet(lemma, None)
+        .iter()
+        .any(|frame| frame.predicate == VerbPredicate::Emit)
+    {
+        return true;
+    }
+    lookup_verbnet(lemma, Some(""))
+        .iter()
+        .any(|frame| frame.predicate == VerbPredicate::Emit)
+        || best_wordnet_verb(lemma).and_then(|entry| concept_predicate(entry.concept))
+            == Some(VerbPredicate::Emit)
+}
+
 /// Resolves a raw English verb, including inflection, to a closed semantic
 /// predicate/concept with provenance.  Non-computational prose verbs return
 /// `None`.

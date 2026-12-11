@@ -53,6 +53,7 @@ mod control;
 mod decls;
 mod grid;
 mod helpers;
+mod narrative;
 mod sequences;
 mod stmts;
 
@@ -190,6 +191,8 @@ pub(crate) struct Lowerer<'a> {
     last_iteration_var: Option<String>,
     last_list: Option<String>,
     adjacent: Option<AdjacentContext>,
+    narrative_quantities: Vec<(String, i64)>,
+    narrative_loop_end: Option<String>,
 }
 
 impl<'a> Lowerer<'a> {
@@ -234,6 +237,8 @@ impl<'a> Lowerer<'a> {
             last_iteration_var: None,
             last_list: None,
             adjacent: None,
+            narrative_quantities: Vec::new(),
+            narrative_loop_end: None,
         }
     }
 
@@ -1059,6 +1064,8 @@ pub(crate) fn lower_module(
         lowerer.scopes = vec![Scope::new()];
         lowerer.bytes_lengths.clear();
         lowerer.discourse = DiscourseStack::new();
+        lowerer.narrative_quantities.clear();
+        lowerer.narrative_loop_end = None;
         lowerer.push_scope(ScopeKind::Function);
         for (name, ty) in &function.params {
             lowerer.declare(name, ty.clone());
@@ -1086,6 +1093,8 @@ pub(crate) fn lower_module(
         } else {
             lowerer.scopes = vec![Scope::new()];
             lowerer.discourse = DiscourseStack::new();
+            lowerer.narrative_quantities.clear();
+            lowerer.narrative_loop_end = None;
             lowerer.push_scope(ScopeKind::ModuleTopLevel);
             let mut body = lowerer
                 .lower_items(&module.executable, 0)

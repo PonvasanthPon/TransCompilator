@@ -283,6 +283,16 @@ fn omitted_spans(
         if end > line.len() {
             end = line.trim_end().len();
         }
+        while end < line.len() {
+            let Some(character) = line[end..].chars().next() else {
+                break;
+            };
+            if matches!(character, '.' | '?' | '!') {
+                end += character.len_utf8();
+            } else {
+                break;
+            }
+        }
         let remainder = &line[end..];
         if remainder
             .chars()

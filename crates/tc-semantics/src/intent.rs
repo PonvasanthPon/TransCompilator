@@ -7,7 +7,7 @@ use std::fmt;
 
 use tc_lexicon::{
     ClosedClass, SemanticConcept, VERBNET_FRAMES, VerbPredicate, VerbResolution, WORDNET_ENTRIES,
-    classify_verb, lookup_closed_class, prep_role,
+    classify_verb, lemmatize, lookup_closed_class, prep_role,
 };
 
 use crate::phrases::PhraseMatch;
@@ -661,6 +661,70 @@ fn begins_with_determiner(text: &str) -> bool {
     )
 }
 
+fn computational_starter(word: &str) -> bool {
+    is_control_anchor(word)
+        || matches!(
+            word,
+            "let"
+                | "set"
+                | "put"
+                | "add"
+                | "remove"
+                | "update"
+                | "create"
+                | "keep"
+                | "store"
+                | "move"
+                | "copy"
+                | "show"
+                | "print"
+                | "say"
+                | "write"
+                | "display"
+                | "ask"
+                | "expect"
+                | "check"
+                | "return"
+                | "give"
+                | "call"
+        )
+}
+
+fn has_numbered_subject_past(text: &str) -> bool {
+    let tokens = tokenize(text);
+    let Some(first) = tokens.first() else {
+        return false;
+    };
+    if first.kind != TokenKind::Word
+        || tokens
+            .get(1)
+            .is_none_or(|token| token.kind != TokenKind::Number)
+    {
+        return false;
+    }
+    tokens.iter().skip(2).any(|token| {
+        token.kind == TokenKind::Word && token.lower.len() >= 4 && token.lower.ends_with("ed") && {
+            let lemma = lemmatize(&token.lower);
+            lemma.as_ref() != token.lower && tc_lexicon::is_verb_lemma(lemma.as_ref())
+        }
+    })
+}
+
+fn has_copular_narrative(text: &str) -> bool {
+    let tokens = tokenize(text);
+    tokens.iter().enumerate().any(|(index, token)| {
+        index > 0
+            && token.is_word()
+            && matches!(token.lower.as_str(), "was" | "were")
+            && tokens[index + 1..]
+                .iter()
+                .any(|next| next.kind == TokenKind::Word)
+            && !tokens[index + 1..]
+                .iter()
+                .any(|next| matches!(next.kind, TokenKind::Number | TokenKind::String))
+    })
+}
+
 pub(crate) fn is_call_expression(text: &str) -> bool {
     let tokens = tokenize(text);
     let Some(open) = tokens.iter().position(|token| token.text == "(") else {
@@ -744,7 +808,38 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
         };
     }
     let first = first_word(trimmed);
-    if matches!(first.as_str(), "break" | "continue" | "trap") {
+    if !computational_starter(&first) && crate::narrative::is_post_nominal_quantity_prose(trimmed) {
+        return IntentVerdict::CommentOmitted {
+            reason: "post-nominal quantity prose (`left`/`remaining`)".to_string(),
+        };
+    }
+    if !computational_starter(&first) && has_numbered_subject_past(trimmed) {
+        return IntentVerdict::CommentOmitted {
+            reason: "past-tense narrative prose".to_string(),
+        };
+    }
+    if !computational_starter(&first) && has_copular_narrative(trimmed) {
+        return IntentVerdict::CommentOmitted {
+            reason: "copular narrative prose".to_string(),
+        };
+    }
+    if first == "break" {
+        let tokens = tokenize(trimmed);
+        let operands = tokens
+            .iter()
+            .skip(1)
+            .filter(|token| token.kind == TokenKind::Word)
+            .map(|token| token.lower.as_str())
+            .collect::<Vec<_>>();
+        let loop_control =
+            operands.is_empty() || operands == ["out"] || operands == ["out", "of", "the", "loop"];
+        if !loop_control {
+            return IntentVerdict::CommentOmitted {
+                reason: "idiomatic transitive `break` narrative prose".to_string(),
+            };
+        }
+    }
+    if matches!(first.as_str(), "continue" | "trap") {
         let tokens = tokenize(trimmed);
         let has_operand = tokens
             .iter()
@@ -757,6 +852,13 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
                 ),
             };
         }
+    }
+    let narrative_core = crate::narrative::strip_leading_narrative_adverb(trimmed);
+    let narrative_first = first_word(narrative_core);
+    if narrative_first.ends_with("ing") && narrative_first.len() > 4 {
+        return IntentVerdict::CommentOmitted {
+            reason: "participial narrative prose".to_string(),
+        };
     }
     if first == "for" {
         let tokens = tokenize(trimmed);

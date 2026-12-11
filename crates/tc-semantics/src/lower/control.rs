@@ -95,6 +95,12 @@ impl Lowerer<'_> {
                     continue;
                 }
             }
+            if matches!(items.get(index), Some(RawItem::Sentence(_))) {
+                if let Some(mut lowered) = self.try_lower_narrative(items, &mut index, depth)? {
+                    statements.append(&mut lowered);
+                    continue;
+                }
+            }
             if let RawItem::Block(block) = &items[index] {
                 if let Some(header) = &block.header {
                     let header_source = if header.fillers.is_empty() {

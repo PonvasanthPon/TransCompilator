@@ -15,6 +15,7 @@ mod discourse_scope;
 mod expr;
 mod frame;
 mod lower;
+mod narrative;
 mod normalize;
 mod number_words;
 mod paraphrase;

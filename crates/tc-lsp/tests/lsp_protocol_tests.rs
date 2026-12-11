@@ -1533,6 +1533,70 @@ fn lsp_systems_surface_has_no_diagnostics() {
 }
 
 #[test]
+fn lsp_narrative_prose_has_no_diagnostics() {
+    let uri = "file:///tmp/tc_lsp_narrative_prose.eng";
+    let text = concat!(
+        "Gate 14 glowed pale under the midnight glass. Outside on the wet tarmac, his flight waited in the drizzle while his passport sat heavy between them on the steel bench.\n",
+        "\n",
+        "They had five minutes left before boarding, and neither of them had found the courage to break the silence.\n",
+        "\n",
+        "As each minute slipped by, from the first down to the last, the departure board took another piece of the night away. For the first four, he could only look at her hands folding and smoothing his boarding pass, quietly counting each minute that was still theirs. When the fifth finally arrived, the overhead chime echoed through the terminal, and she whispered, \"Text me the second you land.\"\n",
+        "\n",
+        "He lifted his backpack onto one shoulder, carried all five minutes past the glass, and didn't look back until the corridor turned.\n",
+    );
+    let (_, responses) = run(vec![
+        request(1, "initialize", object([])),
+        open(uri, text),
+        shutdown(),
+        exit(),
+    ]);
+    let batches = diagnostics_after(&responses, uri);
+    assert_eq!(batches.len(), 1);
+    assert!(batches[0].is_empty(), "{:?}", batches[0]);
+}
+
+#[test]
+fn lsp_narrative_highlight_keeps_punctuation_and_marks_dialogue() {
+    let text = concat!(
+        "They had two minutes left before boarding.\n",
+        "Gate 14 glowed pale under the midnight glass.\n",
+        "As each minute slipped by, from the first down to the last, the board dimmed. For the first one, he watched the board. When the second finally arrived, she whispered, \"Go.\"\n",
+    );
+    let (_, tokens) = semantic_tokens_for("file:///tmp/tc_lsp_narrative_highlight.eng", text);
+    let scene = tokens
+        .iter()
+        .filter(|token| token.line == 1 && token.token_type == COMMENT)
+        .map(|token| token.text.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        scene,
+        vec!["Gate 14 glowed pale under the midnight glass."],
+        "{tokens:?}"
+    );
+    assert!(
+        tokens
+            .iter()
+            .filter(|token| token.line == 1)
+            .all(|token| token.token_type == COMMENT),
+        "scene line contains action tokens: {tokens:?}"
+    );
+    let range_body = tokens
+        .iter()
+        .filter(|token| token.line == 2 && token.token_type == COMMENT)
+        .map(|token| token.text.as_str())
+        .collect::<Vec<_>>();
+    assert!(range_body.contains(&"he watched the board."), "{tokens:?}");
+    assert!(
+        !tokens
+            .iter()
+            .any(|token| matches!(token.text.as_str(), "." | "?" | "!")),
+        "orphaned punctuation token: {tokens:?}"
+    );
+    assert_eq!(token_named(&tokens, "\"Go.\"").token_type, STRING);
+    assert_eq!(token_named(&tokens, "whispered").token_type, FUNCTION);
+}
+
+#[test]
 fn lsp_local_sibling_imports_have_no_diagnostics() {
     let root = std::env::temp_dir().join(format!("tc_lsp_local_modules_{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
