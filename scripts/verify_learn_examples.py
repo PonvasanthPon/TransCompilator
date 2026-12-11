@@ -218,26 +218,27 @@ def check_service_worker() -> list[str]:
         "tc-playground-v11",
         "tc-playground-v12",
         "tc-playground-v13",
+        "tc-playground-v14",
     }:
         problems.append(f"sw: CACHE_NAME was not bumped ({cache.group(1)})")
     for asset in [
         "./learn.html",
         "./learn.css?v=4",
         "./learn.css",
-        "./learn.js?v=3",
+        "./learn.js?v=4",
         "./learn.js",
-        "./learn-data.json?v=3",
+        "./learn-data.json?v=4",
         "./learn-data.json",
     ]:
         if asset not in sw:
             problems.append(f"sw: precache list is missing {asset}")
     learn_html = (SITE / "learn.html").read_text(encoding="utf-8")
-    for asset in ["./learn.css?v=4", "./learn.js?v=3"]:
+    for asset in ["./learn.css?v=4", "./learn.js?v=4"]:
         if asset not in learn_html:
             problems.append(f"sw: learn.html does not load {asset}")
     learn_js = (SITE / "learn.js").read_text(encoding="utf-8")
-    if "./learn-data.json?v=3" not in learn_js:
-        problems.append("sw: learn.js does not request learn-data.json?v=3")
+    if "./learn-data.json?v=4" not in learn_js:
+        problems.append("sw: learn.js does not request learn-data.json?v=4")
     return problems
 
 
@@ -248,10 +249,10 @@ def main() -> int:
 
     if len(data.get("parts", [])) != 4:
         problems.append(f"data: expected 4 parts, found {len(data.get('parts', []))}")
-    if len(chapters) != 26:
-        problems.append(f"data: expected 26 chapters, found {len(chapters)}")
-    if len(exercises) < 18:
-        problems.append(f"data: expected at least 18 exercises, found {len(exercises)}")
+    if len(chapters) != 27:
+        problems.append(f"data: expected 27 chapters, found {len(chapters)}")
+    if len(exercises) < 24:
+        problems.append(f"data: expected at least 24 exercises, found {len(exercises)}")
     banned_terms = [
         "the path from sentence to silicon",
         "convergence_limits",

@@ -166,7 +166,7 @@
           "id": "output",
           "number": 3,
           "title": "TC Output",
-          "summary": "Show text, numbers, and combined lines with Show, Print, Display, and Say.",
+          "summary": "Show text, numbers, and combined lines, write without a newline, and report errors on standard error.",
           "keywords": [
             "output",
             "show",
@@ -176,7 +176,11 @@
             "text",
             "numbers",
             "decimals",
-            "formatting"
+            "formatting",
+            "write",
+            "error",
+            "stderr",
+            "newline"
           ],
           "intro": "Output sends text and values to the reader. Use `Show`, `Print`, `Display`, or `Say`.",
           "blocks": [
@@ -187,6 +191,14 @@
               "caption": "The four verbs are synonyms at the sentence level.",
               "code": "Show \"Show writes a line.\"\nPrint \"Print writes a line.\"\nDisplay \"Display writes a line.\"\n",
               "expectedOutput": "Show writes a line.\nPrint writes a line.\nDisplay writes a line.\n"
+            },
+            {
+              "type": "example",
+              "id": "output-write",
+              "title": "Prompts and error lines",
+              "caption": "Write leaves the cursor in place; Show error sends a line to standard error.",
+              "code": "Write \"englishell> \".\nShow \"ready\".\nWrite 42.\nWrite \" \".\nShow 3.5.\nShow error \"check the prompt\".\n",
+              "expectedOutput": "englishell> ready\n42 3.5\n"
             },
             {
               "type": "table",
@@ -216,6 +228,21 @@
                   "`Say`",
                   "`Say csv cell 1, 1 of data.`",
                   "A compact synonym used by data examples."
+                ],
+                [
+                  "`Write`",
+                  "`Write \"prompt> \".`",
+                  "Print without a newline."
+                ],
+                [
+                  "`Show error`",
+                  "`Show error \"bad input\".`",
+                  "Print one line to standard error."
+                ],
+                [
+                  "`Write error`",
+                  "`Write error \"warn\".`",
+                  "Print to standard error without a newline."
                 ]
               ],
               "filterable": false
@@ -232,7 +259,7 @@
               "type": "note",
               "variant": "truth",
               "title": "Tip",
-              "text": "Use `with` to place a value inside a line of text: `Show \"Total: \" with total.`"
+              "text": "Use `with` to place a value inside a line of text: `Show \"Total: \" with total.` Use `Write` when the next output should continue on the same line."
             }
           ],
           "exercise": {
@@ -420,7 +447,8 @@
             "its",
             "their",
             "continuity",
-            "discourse"
+            "discourse",
+            "that"
           ],
           "intro": "Pronouns let a passage refer to the previous subject naturally. TC resolves `it`, `that`, and `the result` to the most recent accessible value.",
           "blocks": [
@@ -436,9 +464,9 @@
               "type": "example",
               "id": "pronouns-result",
               "title": "The result of the previous step",
-              "caption": "the result refers to the value produced by the previous calculation.",
-              "code": "The total is 10.\nAdd 5 to total.\nShow the result.\n",
-              "expectedOutput": "15\n"
+              "caption": "the result and that both refer to the value produced by the previous calculation.",
+              "code": "The total is 10.\nAdd 5 to total.\nShow the result.\nShow that.\nIf that is more than 10, show \"large\".\n",
+              "expectedOutput": "15\n15\nlarge\n"
             },
             {
               "type": "table",
@@ -451,6 +479,10 @@
                 [
                   "`it`",
                   "The most recent value."
+                ],
+                [
+                  "`that`",
+                  "The value produced by the previous calculation."
                 ],
                 [
                   "`its <field>`",
@@ -593,7 +625,7 @@
           "id": "numbers-math",
           "number": 8,
           "title": "TC Numbers & Math",
-          "summary": "Whole numbers, decimals, arithmetic, absolute value, powers, square roots, and min/max.",
+          "summary": "Whole numbers, decimals, arithmetic, rounding, powers, square roots, and min/max.",
           "keywords": [
             "numbers",
             "math",
@@ -604,7 +636,11 @@
             "power",
             "square root",
             "min",
-            "max"
+            "max",
+            "round",
+            "floor",
+            "ceiling",
+            "exponent"
           ],
           "intro": "TC uses familiar math words. Whole numbers and decimals are separate types, and arithmetic keeps their types.",
           "blocks": [
@@ -664,6 +700,36 @@
                   "`the square root of`",
                   "Decimal square root",
                   "`the square root of 144`"
+                ],
+                [
+                  "`round x` / `rounded x`",
+                  "Nearest whole number, half away from zero",
+                  "`round 3.6`"
+                ],
+                [
+                  "`floor of x`",
+                  "Largest whole number at or below x",
+                  "`floor of 3.9`"
+                ],
+                [
+                  "`ceiling of x`",
+                  "Smallest whole number at or above x",
+                  "`ceiling of 3.1`"
+                ],
+                [
+                  "`base raised to exponent`",
+                  "Whole-number power",
+                  "`2 raised to 8`"
+                ],
+                [
+                  "`base to the power of exponent`",
+                  "Another power form",
+                  "`3 to the power of 4`"
+                ],
+                [
+                  "`square of x` / `cube of x`",
+                  "Multiply x by itself two or three times",
+                  "`square of 7`"
                 ]
               ],
               "filterable": false
@@ -680,15 +746,15 @@
               "type": "example",
               "id": "math-helpers",
               "title": "A small mathematical toolkit",
-              "caption": "Square root returns a decimal; min, max, and absolute value keep whole numbers whole.",
-              "code": "Show the square root of 144.\nShow the larger of 12 and 27.\nShow the smaller of 12 and 27.\nShow the absolute value of -8.\n",
-              "expectedOutput": "12.0\n27\n12\n8\n"
+              "caption": "Square root returns a decimal; rounding, powers, min, max, and absolute value keep whole numbers whole.",
+              "code": "Show the square root of 144.\nShow the larger of 12 and 27.\nShow the smaller of 12 and 27.\nShow the absolute value of -8.\nShow round 3.6.\nShow floor of 3.9.\nShow ceiling of 3.1.\nShow 2 raised to 8.\nShow 3 to the power of 4.\nShow square of 7.\nShow cube of 3.\n",
+              "expectedOutput": "12.0\n27\n12\n8\n4\n3\n4\n256\n81\n49\n27\n"
             },
             {
               "type": "note",
               "variant": "truth",
               "title": "Tip",
-              "text": "Whole-number division truncates. Write `width divided by 2.0` when you want a fractional result. Rounding is not part of the current standard library."
+              "text": "Whole-number division truncates. Write `width divided by 2.0` when you want a fractional result. `round`, `floor of`, and `ceiling of` turn decimals into whole numbers."
             }
           ],
           "exercise": {
@@ -708,7 +774,7 @@
           "id": "strings",
           "number": 9,
           "title": "TC Strings",
-          "summary": "Measure, trim, search, split, join, and slice text.",
+          "summary": "Measure, trim, search, split, join, slice, and change the case of text.",
           "keywords": [
             "strings",
             "text",
@@ -719,7 +785,10 @@
             "split",
             "join",
             "slice",
-            "character"
+            "character",
+            "uppercase",
+            "lowercase",
+            "case"
           ],
           "intro": "Text is written in double quotes. TC can measure it, clean it, search it, split it, and join it.",
           "blocks": [
@@ -770,6 +839,14 @@
                 [
                   "`the slice of title from 0 to 3`",
                   "Text from the start up to, but not including, the end."
+                ],
+                [
+                  "`uppercase of title`",
+                  "Text with ASCII letters uppercased."
+                ],
+                [
+                  "`lowercase of title`",
+                  "Text with ASCII letters lowercased."
                 ]
               ],
               "filterable": false
@@ -786,15 +863,15 @@
               "type": "example",
               "id": "strings-slice",
               "title": "Characters and slices",
-              "caption": "Positions start at zero.",
-              "code": "The word is \"novel\".\nIf character 0 of word is \"n\", show \"starts with n\".\nShow the slice of word from 0 to 3.\n",
-              "expectedOutput": "starts with n\nnov\n"
+              "caption": "Positions start at zero; the case helpers return new text.",
+              "code": "The word is \"novel\".\nIf character 0 of word is \"n\", show \"starts with n\".\nShow the slice of word from 0 to 3.\nShow uppercase of \"mixed Case\".\nShow lowercase of \"Mixed CASE\".\n",
+              "expectedOutput": "starts with n\nnov\nMIXED CASE\nmixed case\n"
             },
             {
               "type": "note",
               "variant": "truth",
               "title": "Tip",
-              "text": "Text comparisons are exact. TC does not change case automatically."
+              "text": "Text comparisons are exact. Use `uppercase of` and `lowercase of` when you need case conversion."
             }
           ],
           "exercise": {
@@ -1551,7 +1628,7 @@
           "id": "user-input",
           "number": 17,
           "title": "TC User Input",
-          "summary": "Read a line or a value from standard input in a native program.",
+          "summary": "Read a line or a value from standard input and detect the real end of input.",
           "keywords": [
             "input",
             "ask",
@@ -1559,7 +1636,10 @@
             "stdin",
             "terminal",
             "browser",
-            "native"
+            "native",
+            "eof",
+            "end of input",
+            "empty line"
           ],
           "intro": "TC reads input from standard input. Use `Ask` or `Read a line` to store what the reader types.",
           "blocks": [
@@ -1594,8 +1674,20 @@
                 [
                   "`tc run program.eng`",
                   "Run with terminal input."
+                ],
+                [
+                  "`If reached end of input, stop.`",
+                  "Stop only when the last read hit real end of input."
+                ],
+                [
+                  "`If end of input, stop.`",
+                  "A shorter form of the same check."
                 ]
               ]
+            },
+            {
+              "type": "prose",
+              "text": "An empty line is not the end of input. The EOF check becomes true only when a read returns zero bytes before any character was read."
             },
             {
               "type": "note",
@@ -1877,7 +1969,7 @@
           "id": "modules",
           "number": 21,
           "title": "TC Modules & Imports",
-          "summary": "The ten standard modules and when to import them explicitly.",
+          "summary": "The eleven standard modules and when to import them explicitly.",
           "keywords": [
             "modules",
             "imports",
@@ -1891,9 +1983,10 @@
             "map",
             "math",
             "csv",
-            "json"
+            "json",
+            "os"
           ],
-          "intro": "TC includes ten standard modules. Many load automatically when you use their phrases; an explicit import states a dependency.",
+          "intro": "TC includes eleven standard modules. Many load automatically when you use their phrases; an explicit import states a dependency.",
           "blocks": [
             {
               "type": "example",
@@ -1905,7 +1998,7 @@
             },
             {
               "type": "table",
-              "caption": "The ten standard modules",
+              "caption": "The eleven standard modules",
               "headers": [
                 "Module",
                 "What it provides",
@@ -1961,6 +2054,11 @@
                   "`json`",
                   "JSON text, numbers, flags, items, and formatting.",
                   "`json text \"name\"`"
+                ],
+                [
+                  "`os`",
+                  "Arguments, environment, working directory, paths, and exit codes.",
+                  "`argument count`"
                 ]
               ],
               "filterable": false
@@ -2073,8 +2171,116 @@
           ]
         },
         {
-          "id": "csv",
+          "id": "os",
           "number": 23,
+          "title": "TC OS & Environment",
+          "summary": "Read arguments, environment, paths, and directories, and exit with a chosen status in native programs.",
+          "keywords": [
+            "os",
+            "arguments",
+            "environment",
+            "working directory",
+            "paths",
+            "directories",
+            "exit code",
+            "native",
+            "browser"
+          ],
+          "intro": "The `os` module exposes the command line, environment, working directory, paths, and directory listings in native programs. The browser sandbox reports safe empty values and has no host filesystem.",
+          "blocks": [
+            {
+              "type": "example",
+              "id": "os-sandbox",
+              "title": "A safe sandbox check",
+              "caption": "The browser reports one program argument and no host paths; a native binary sees its real arguments and files.",
+              "code": "Show argument count.\nShow path exists \"/tmp\".\n",
+              "expectedOutput": "1\nfalse\n"
+            },
+            {
+              "type": "table",
+              "caption": "Arguments and environment",
+              "headers": [
+                "Phrase",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "`argument count`",
+                  "The number of command-line arguments, including the program name."
+                ],
+                [
+                  "`argument 1`",
+                  "One argument as text, or an empty text when out of range."
+                ],
+                [
+                  "`environment variable \"HOME\"`",
+                  "The value of one environment variable, or empty text."
+                ],
+                [
+                  "`current directory`",
+                  "The process working directory."
+                ],
+                [
+                  "`change directory to \"/tmp\"`",
+                  "Zero on success, a negative error code otherwise."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "table",
+              "caption": "Paths, directories, and exit",
+              "headers": [
+                "Phrase",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "`path exists \"/tmp\"`",
+                  "True when the path exists."
+                ],
+                [
+                  "`is directory \"/tmp\"`",
+                  "True when the path is a directory."
+                ],
+                [
+                  "`is executable \"/bin/sh\"`",
+                  "True when the path is an executable file."
+                ],
+                [
+                  "`list directory \"/tmp\"`",
+                  "A sorted list of entry names."
+                ],
+                [
+                  "`exit with code 7`",
+                  "Stop the program with status 7."
+                ]
+              ],
+              "filterable": false
+            },
+            {
+              "type": "note",
+              "variant": "warning",
+              "title": "Note",
+              "text": "Native `tc` programs and static ELF64 binaries access the host operating system. The browser playground runs in a sandbox with no arguments, environment, or host filesystem."
+            }
+          ],
+          "exercise": {
+            "type": "exercise",
+            "id": "exercise-os",
+            "goal": "Print a prompt without a newline, then show 15.",
+            "starter": "The total is 10.\nAdd 5 to total.\n",
+            "solution": "The total is 10.\nAdd 5 to total.\nWrite \"total> \".\nShow total.\n",
+            "expectedOutput": "total> 15\n",
+            "hint": "`Write` leaves the cursor in place; `Show` finishes the line.",
+            "requiredPatterns": [
+              "Write"
+            ]
+          }
+        },
+        {
+          "id": "csv",
+          "number": 24,
           "title": "TC CSV",
           "summary": "Count rows, read cells, and sum columns from CSV text.",
           "keywords": [
@@ -2158,7 +2364,7 @@
         },
         {
           "id": "json",
-          "number": 24,
+          "number": 25,
           "title": "TC JSON",
           "summary": "Read text, numbers, flags, and items from JSON, and format a fragment.",
           "keywords": [
@@ -2246,7 +2452,7 @@
         },
         {
           "id": "testing",
-          "number": 25,
+          "number": 26,
           "title": "TC Testing",
           "summary": "Write Expect and Check assertions and run them with tc test.",
           "keywords": [
@@ -2341,9 +2547,9 @@
       "chapters": [
         {
           "id": "reference",
-          "number": 26,
+          "number": 27,
           "title": "TC Phrase & Operator Reference",
-          "summary": "A filterable cheat sheet for declarations, output, operators, conditions, loops, collections, data, and assertions.",
+          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, and assertions.",
           "keywords": [
             "reference",
             "cheat sheet",
@@ -2357,7 +2563,16 @@
             "grids",
             "csv",
             "json",
-            "testing"
+            "testing",
+            "pronouns",
+            "that",
+            "terminal",
+            "write",
+            "error",
+            "os",
+            "arguments",
+            "environment",
+            "paths"
           ],
           "intro": "This chapter is a quick reference for the language. Filter the tables to find a phrase.",
           "blocks": [
@@ -2402,6 +2617,33 @@
             },
             {
               "type": "table",
+              "caption": "Pronouns",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`it`",
+                  "The most recent value."
+                ],
+                [
+                  "`that`",
+                  "The value produced by the previous calculation."
+                ],
+                [
+                  "`the result`",
+                  "The value produced by the previous calculation."
+                ],
+                [
+                  "`their sum`",
+                  "A combined value from the current plural pair."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
               "caption": "Output & input",
               "headers": [
                 "Phrase",
@@ -2431,6 +2673,22 @@
                 [
                   "`Read a line into name.`",
                   "Read one line of input."
+                ],
+                [
+                  "`Write value.`",
+                  "Print without a newline."
+                ],
+                [
+                  "`Show error value.`",
+                  "Print one line to standard error."
+                ],
+                [
+                  "`Write error value.`",
+                  "Print to standard error without a newline."
+                ],
+                [
+                  "`If reached end of input, ...`",
+                  "Detect real end of input."
                 ]
               ],
               "filterable": true
@@ -2474,6 +2732,30 @@
                 [
                   "`the larger of` / `the smaller of`",
                   "Two-value choice."
+                ],
+                [
+                  "`round x` / `rounded x`",
+                  "Nearest whole number."
+                ],
+                [
+                  "`floor of x`",
+                  "Round down to a whole number."
+                ],
+                [
+                  "`ceiling of x`",
+                  "Round up to a whole number."
+                ],
+                [
+                  "`base raised to exponent`",
+                  "Whole-number power."
+                ],
+                [
+                  "`base to the power of exponent`",
+                  "Another power form."
+                ],
+                [
+                  "`square of x` / `cube of x`",
+                  "Multiply x by itself two or three times."
                 ]
               ],
               "filterable": true
@@ -2762,6 +3044,14 @@
                 [
                   "`the absolute value of -8`",
                   "Absolute value."
+                ],
+                [
+                  "`uppercase of text`",
+                  "ASCII uppercase."
+                ],
+                [
+                  "`lowercase of text`",
+                  "ASCII lowercase."
                 ]
               ],
               "filterable": true
@@ -2805,6 +3095,57 @@
                 [
                   "`format json number \"age\" as 42`",
                   "JSON fragment."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "Operating system",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`argument count`",
+                  "Number of command-line arguments."
+                ],
+                [
+                  "`argument 1`",
+                  "One command-line argument."
+                ],
+                [
+                  "`environment variable \"HOME\"`",
+                  "One environment value."
+                ],
+                [
+                  "`current directory`",
+                  "Working directory."
+                ],
+                [
+                  "`change directory to path`",
+                  "Change the working directory."
+                ],
+                [
+                  "`path exists path`",
+                  "Existence test."
+                ],
+                [
+                  "`is directory path`",
+                  "Directory test."
+                ],
+                [
+                  "`is executable path`",
+                  "Executable-file test."
+                ],
+                [
+                  "`list directory path`",
+                  "Sorted directory entries."
+                ],
+                [
+                  "`exit with code 7`",
+                  "Exit with a chosen status."
                 ]
               ],
               "filterable": true

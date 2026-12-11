@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Smoke-test CSV, JSON, and structured diagnostics through the wasm bridge.
+// Smoke-test CSV, JSON, the systems-language surface, and structured diagnostics through the wasm bridge.
 import fs from "node:fs";
 
 const wasmPath = process.argv[2] ?? "web/site/tc_wasm.wasm";
@@ -62,6 +62,40 @@ const cases = {
     ].join("\n"),
     stdout: "2.0\n3.14\n3.1623\n-0.5\n0.0\n",
   },
+  systems: {
+    source: [
+      "The total is 10.",
+      "Add 5 to that.",
+      "Show that.",
+      'Show uppercase of "mixed Case".',
+      'Show lowercase of "Mixed CASE".',
+      "Show round 3.6.",
+      "Show floor of 3.9.",
+      "Show ceiling of 3.1.",
+      "Show 2 raised to 8.",
+      "Show 3 to the power of 4.",
+      "Show square of 7.",
+      "Show cube of 3.",
+      'Write "englishell> ".',
+      'Show "ready".',
+      'Show error "warn".',
+      "Show argument count.",
+      'Show path exists "/tmp".',
+      "",
+    ].join("\n"),
+    stdout: "15\nMIXED CASE\nmixed case\n4\n3\n4\n256\n81\n49\n27\nenglishell> ready\n1\nfalse\n",
+    stderr: "warn\n",
+  },
+  os_sandbox: {
+    source: [
+      'Show environment variable "HOME".',
+      "Show current directory.",
+      'The entries are list directory "/tmp".',
+      "Show the number of items in entries.",
+      "",
+    ].join("\n"),
+    stdout: "\n\n0\n",
+  },
 };
 
 let failed = false;
@@ -73,8 +107,14 @@ for (const [name, expected] of Object.entries(cases)) {
     console.log(`${name}: ${ok ? "PASS" : "FAIL"} code=${code}`);
     failed ||= !ok;
   } else {
-    const ok = result.ok === true && result.stdout === expected.stdout;
-    console.log(`${name}: ${ok ? "PASS" : "FAIL"} stdout=${JSON.stringify(result.stdout)}`);
+    const ok =
+      result.ok === true &&
+      result.stdout === expected.stdout &&
+      (expected.stderr === undefined || result.stderr === expected.stderr);
+    console.log(
+      `${name}: ${ok ? "PASS" : "FAIL"} stdout=${JSON.stringify(result.stdout)}` +
+        (expected.stderr === undefined ? "" : ` stderr=${JSON.stringify(result.stderr)}`),
+    );
     failed ||= !ok;
   }
 }

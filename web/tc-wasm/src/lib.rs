@@ -8,7 +8,7 @@
 //! The compiler pipeline is the same five crates used by the native CLI:
 //! `tc-semantics` → `tc-typeck` → `tc-ir::verify` → `tc-ir::interp`.  The
 //! syntax crate's closed-class fallback replaces Link Grammar on wasm32, and
-//! `tc-semantics` embeds the ten `std/*.eng` modules instead of reading the
+//! `tc-semantics` embeds the eleven `std/*.eng` modules instead of reading the
 //! host filesystem.
 
 use std::alloc::{Layout, alloc, alloc_zeroed, dealloc};
