@@ -1,7 +1,7 @@
 # LeetCode Gold-Standard Writer Prose — 1,000 / 1,000 Eligible Problems
 
 **Project:** `tc_r1` `0.2.0-alpha-preview`
-**Current native suite:** **1,191 tests PASS**
+**Current native suite:** **1,194 tests PASS**
 
 **Scope:** `1,000 / 1,000 eligible algorithmic problems in #0001–#1379`.
 The other **379** problems in that range are non-algorithmic or outside the
@@ -12,7 +12,7 @@ interactive-judge, and OOP class-design) and are recorded as skipped in
 > **Archive note:** the intermediate batch tables below preserve the test
 > counts measured when those batches were written (`1,097` and `1,098`). They
 > are historical measurements, not current release claims. The current count
-> is `1,191` and appears in the final verification section.
+> is `1,194` and appears in the final verification section.
 **Batch 1 (`1–50`):** 50 solved, 0 skipped
 **Batch 2 (`51–100`):** 50 solved, 0 skipped
 **Batch 3A (`101–150`):** 49 solved, 1 non-algorithmic skip
@@ -798,7 +798,7 @@ Seek from 0. The at is found. Show item at of cloned.
 | Novel-Page Silhouette Gate | **0 violations** |
 | `tc interp` / static ELF64 / wasm | 1,000 / 1,000 |
 | `tc-lsp` diagnostics | 0 |
-| `make test` | **1,191 tests PASS** |
+| `make test` | **1,194 tests PASS** |
 
 ## Independent differential oracle
 
