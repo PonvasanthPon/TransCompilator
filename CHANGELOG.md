@@ -25,6 +25,16 @@ human-readable version history; release tags are SemVer-compatible.
   arithmetic and `std/math.eng` powers.
 - `tc interp` and `tc run` forward trailing arguments after `--` to
   `argument count` and `argument <index>`, matching static ELF64 behavior.
+- Pure-English process control in `std/os.eng`: PATH command resolution,
+  `run command ... with ...` and custom environments, stdout capture,
+  stdin/stdout redirection with replace or append, multi-stage pipelines over
+  command-line stages, and `ignore interrupt signal` / `restore interrupt
+  signal` through `rt_sigaction`. The interpreter uses safe `std::process`
+  host execution; static ELF64 uses the real syscalls; browser builds return
+  safe no-ops.
+- Local sibling `.eng` module imports are resolved across `tc check`,
+  `tc interp`, `tc run`, `tc build`, `tc test`, and `tc-lsp`, with structured
+  `TC-E304` circular-import diagnostics.
 - Natural `Ask`/`Read a line` stdin prose and zero-boilerplate
   `Write`/`Save`/`Read file` prose with `std/fs` auto-loading.
 - Structured `TC-E###` `Where`/`Why`/`Fix` diagnostics, `tc check`, and
@@ -57,14 +67,16 @@ human-readable version history; release tags are SemVer-compatible.
 - Native Link Grammar vs. closed-class fallback equivalence suite covering 27
   representative programs, including all eight README samples.
 - Interactive Learning & Reference Hub at `web/site/learn.html`: four parts,
-  27 chapters, 56 live examples, 24 exercises, filterable phrase tables,
+  27 chapters, 57 live examples, 24 exercises, filterable phrase tables,
   `localStorage` progress, and a Playground handoff. Every example and
   exercise solution is executed on `tc_wasm.wasm` by
   `scripts/verify_learn_examples.py`.
 - Learn Hub systems chapter and reference coverage for `that`, ASCII case
-  conversion, rounding and powers, `Write`/standard error, EOF detection, and
-  the `os` module.
-- Service Worker cache bumped to `tc-playground-v15` with the Learn Hub assets
+  conversion, rounding and powers, `Write`/standard error, EOF detection, the
+  `os` module, process spawning, stdout capture, redirection, pipelines,
+  signal control, and local sibling modules. `learn-data.json?v=5` accompanies
+  the `tc-playground-v16` cache.
+- Service Worker cache bumped to `tc-playground-v16` with the Learn Hub assets
   precached for offline reading and execution.
 - Learn Hub editorial pass: calm sidebar hierarchy, versioned progress storage
   with a reset control, breadcrumb-level Prev/Next links, light table headers,
@@ -77,7 +89,7 @@ human-readable version history; release tags are SemVer-compatible.
   operators, conditions, loops, lists, maps, grids, input, functions,
   recursion, modules, files, CSV, JSON, and testing. Compiler-architecture
   chapters and epigraphs were removed.
-- Native suite expanded to **1,167 tests**.
+- Native suite expanded to **1,175 tests**.
 
 ### Changed
 

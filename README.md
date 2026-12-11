@@ -92,7 +92,7 @@ writer's language and the project becomes a complete public artifact.
   novel-style semantic typography with `tc_highlight`, remains offline-capable
   through a Service Worker, and uses the strict seven-color editorial palette.
 - **Interactive Learning & Reference Hub:** [learn.html](https://ponvasanthpon.github.io/TransCompilator/learn.html).
-  Twenty-seven chapters, 56 live examples, 24 exercises, and a filterable phrase
+  Twenty-seven chapters, 57 live examples, 24 exercises, and a filterable phrase
   sheet, all executed on the same `tc_wasm.wasm` engine.
 - **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
   chunk bundles, a JavaScript-free catalog, 1,000 problem pages, and JSON-LD.
@@ -124,6 +124,18 @@ writer's language and the project becomes a complete public artifact.
   `is executable`, `list directory`, and `exit with code`. Startup `argc`,
   `argv`, and `envp` are captured without a new Core-7 opcode; browser builds
   report safe empty values.
+- **Processes, pipelines, and signals:** `find executable` / `resolve command`,
+  `run command ... with ...` and custom environments, `capture output of ...`,
+  stdin/stdout redirection with replace or append, multi-stage `run pipeline`
+  over command-line stages, and `ignore interrupt signal` /
+  `restore interrupt signal` through `rt_sigaction`. The interpreter uses safe
+  `std::process` host execution; static ELF64 uses `fork`, `execve`, `wait4`,
+  `pipe`, `dup2`, `openat`, and `rt_sigaction`; browser builds return safe
+  no-ops.
+- **Local sibling modules:** `Use helpers.` and `Import helpers.` resolve
+  `helpers.eng` next to the importing file across `tc check`, `tc interp`,
+  `tc run`, `tc build`, `tc test`, and `tc-lsp`. Circular local imports produce
+  a structured `TC-E304` diagnostic instead of recursing.
 - **Natural-language gaps closed:** `that` resolves as a discourse anaphor,
   `uppercase of` / `lowercase of` convert ASCII text, `round` / `floor of` /
   `ceiling of` convert decimals to whole numbers, and `raised to` / `to the
@@ -141,7 +153,7 @@ writer's language and the project becomes a complete public artifact.
   tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,167** native tests; zero external crates.
+  Link Grammar crash guards; **1,175** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -384,7 +396,7 @@ The project separates three different claims instead of conflating them:
 |---|---|
 | **1,000 eligible algorithmic MBT programs** | Every eligible algorithmic problem in `#0001-#1379` passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. The 379 non-algorithmic or excluded problems in that range are listed in `benchmarks/leetcode/ledger.json`. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,167 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,175 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies
@@ -495,7 +507,7 @@ std/math.eng     sqrt, abs, min, max, pow, round/floor/ceiling, clamp
 std/map.eng      IntMap of V and StrMap of V with linear probing
 std/csv.eng      quoted CSV rows, cells, numbers, and column sums
 std/json.eng     JSON text/number/bool/key/array extraction and formatting
-std/os.eng       CLI arguments, environment, working directory, paths, and directory listing
+std/os.eng       arguments, environment, paths, processes, pipelines, signals, and exit codes
 ```
 
 All eleven modules pass the Version 2 pure-English readability gate. The
