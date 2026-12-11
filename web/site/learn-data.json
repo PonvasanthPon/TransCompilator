@@ -1969,7 +1969,7 @@
           "id": "modules",
           "number": 21,
           "title": "TC Modules & Imports",
-          "summary": "The eleven standard modules and when to import them explicitly.",
+          "summary": "The eleven standard modules, local sibling `.eng` modules, and when to import them explicitly.",
           "keywords": [
             "modules",
             "imports",
@@ -1984,9 +1984,12 @@
             "math",
             "csv",
             "json",
-            "os"
+            "os",
+            "local modules",
+            "sibling modules",
+            "helpers"
           ],
-          "intro": "TC includes eleven standard modules. Many load automatically when you use their phrases; an explicit import states a dependency.",
+          "intro": "TC includes eleven standard modules and any local `.eng` files that live beside the importing source. Many standard modules load automatically when you use their phrases; an explicit import states a dependency.",
           "blocks": [
             {
               "type": "example",
@@ -2066,6 +2069,36 @@
             {
               "type": "prose",
               "text": "Use an explicit `Import` when a file should state its dependencies. For example, `Import io.` makes the console module visible in a standalone source file."
+            },
+            {
+              "type": "prose",
+              "text": "Local modules are plain `.eng` files next to the importing file. `Use helpers.` loads `helpers.eng`, and the same import works in `tc check`, `tc interp`, `tc run`, `tc build`, `tc test`, and `tc-lsp`. Circular local imports fail with a structured `TC-E304` error."
+            },
+            {
+              "type": "cli",
+              "title": "Local module workflow",
+              "rows": [
+                [
+                  "`Use helpers.`",
+                  "Load `helpers.eng` from the same directory."
+                ],
+                [
+                  "`tc check main.eng`",
+                  "Resolve sibling modules without running."
+                ],
+                [
+                  "`tc interp main.eng`",
+                  "Run through the reference interpreter."
+                ],
+                [
+                  "`tc build main.eng -o main.elf`",
+                  "Emit one static executable."
+                ],
+                [
+                  "`tc-lsp`",
+                  "Resolve sibling modules for errors and definitions."
+                ]
+              ]
             },
             {
               "type": "note",
@@ -2173,20 +2206,24 @@
         {
           "id": "os",
           "number": 23,
-          "title": "TC OS & Environment",
-          "summary": "Read arguments, environment, paths, and directories, and exit with a chosen status in native programs.",
+          "title": "TC OS & Processes",
+          "summary": "Resolve commands, spawn processes, capture output, wire pipelines, and control interrupts in native programs.",
           "keywords": [
             "os",
+            "processes",
             "arguments",
             "environment",
-            "working directory",
             "paths",
             "directories",
+            "commands",
+            "pipelines",
+            "redirection",
+            "signals",
             "exit code",
             "native",
             "browser"
           ],
-          "intro": "The `os` module exposes the command line, environment, working directory, paths, and directory listings in native programs. The browser sandbox reports safe empty values and has no host filesystem.",
+          "intro": "The `os` module exposes the command line, environment, working directory, paths, directories, processes, pipelines, and interrupt control. Native `tc` programs and static ELF64 binaries reach the host operating system; the browser sandbox reports safe empty values and no-ops.",
           "blocks": [
             {
               "type": "example",
@@ -2259,10 +2296,74 @@
               "filterable": false
             },
             {
+              "type": "table",
+              "caption": "Processes, pipelines, and signals",
+              "headers": [
+                "Phrase",
+                "Result"
+              ],
+              "rows": [
+                [
+                  "`find executable \"sh\"` / `resolve command \"sh\"`",
+                  "The full executable path, or empty text."
+                ],
+                [
+                  "`run command \"prog\" with args`",
+                  "Runs a program and returns its exit code."
+                ],
+                [
+                  "`run command \"prog\"`",
+                  "Runs a program with no extra arguments."
+                ],
+                [
+                  "`run command \"prog\" with args and environment env`",
+                  "Runs with a custom environment list."
+                ],
+                [
+                  "`capture output of \"prog\" with args`",
+                  "Returns the program stdout as text."
+                ],
+                [
+                  "`run command \"prog\" with args input \"in\" output \"out\" append false`",
+                  "Redirects stdin and stdout."
+                ],
+                [
+                  "`run command \"prog\" with args saving output to \"out\"`",
+                  "Redirects stdout, replacing the file."
+                ],
+                [
+                  "`run command \"prog\" with args appending output to \"out\"`",
+                  "Redirects stdout, appending to the file."
+                ],
+                [
+                  "`run command \"prog\" with args reading input from \"in\"`",
+                  "Redirects stdin from a file."
+                ],
+                [
+                  "`run pipeline stages`",
+                  "Runs a list of command-line stages and returns the last exit code."
+                ],
+                [
+                  "`ignore interrupt signal` / `restore interrupt signal`",
+                  "Set or restore the SIGINT handler; both return 0."
+                ]
+              ],
+              "filterable": false
+            },
+            {
               "type": "note",
               "variant": "warning",
               "title": "Note",
               "text": "Native `tc` programs and static ELF64 binaries access the host operating system. The browser playground runs in a sandbox with no arguments, environment, or host filesystem."
+            },
+            {
+              "type": "example",
+              "id": "os-signals",
+              "title": "Interrupt control",
+              "caption": "The same calls return 0 in the browser sandbox; native programs change the SIGINT handler.",
+              "code": "Show ignore interrupt signal.\nShow restore interrupt signal.\n",
+              "expectedOutput": "0\n0\n",
+              "text": "Native `tc` programs and static ELF64 binaries can resolve PATH commands, spawn processes, capture output, wire pipelines, redirect files, and change the SIGINT handler. The browser sandbox returns -1 or empty text for process calls and 0 for signal no-ops."
             }
           ],
           "exercise": {
@@ -2549,7 +2650,7 @@
           "id": "reference",
           "number": 27,
           "title": "TC Phrase & Operator Reference",
-          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, and assertions.",
+          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, processes, pipelines, signals, local modules, and assertions.",
           "keywords": [
             "reference",
             "cheat sheet",
@@ -2572,7 +2673,14 @@
             "os",
             "arguments",
             "environment",
-            "paths"
+            "paths",
+            "processes",
+            "pipelines",
+            "redirection",
+            "signals",
+            "local modules",
+            "find executable",
+            "capture output"
           ],
           "intro": "This chapter is a quick reference for the language. Filter the tables to find a phrase.",
           "blocks": [
@@ -3101,7 +3209,7 @@
             },
             {
               "type": "table",
-              "caption": "Operating system",
+              "caption": "Operating system & processes",
               "headers": [
                 "Phrase",
                 "Meaning"
@@ -3146,6 +3254,81 @@
                 [
                   "`exit with code 7`",
                   "Exit with a chosen status."
+                ],
+                [
+                  "`find executable \"sh\"` / `resolve command \"sh\"`",
+                  "Resolve a PATH command."
+                ],
+                [
+                  "`run command \"prog\" with args`",
+                  "Spawn and wait for a program."
+                ],
+                [
+                  "`run command \"prog\" with args and environment env`",
+                  "Spawn with a custom environment."
+                ],
+                [
+                  "`capture output of \"prog\" with args`",
+                  "Capture stdout as text."
+                ],
+                [
+                  "`run command ... input ... output ... append ...`",
+                  "Redirect stdin and stdout."
+                ],
+                [
+                  "`run command ... saving output to ...`",
+                  "Redirect stdout, replacing the file."
+                ],
+                [
+                  "`run command ... appending output to ...`",
+                  "Redirect stdout, appending."
+                ],
+                [
+                  "`run command ... reading input from ...`",
+                  "Redirect stdin from a file."
+                ],
+                [
+                  "`run pipeline stages`",
+                  "Run a list of command-line stages."
+                ],
+                [
+                  "`ignore interrupt signal` / `restore interrupt signal`",
+                  "Control SIGINT handling."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
+              "caption": "Local modules",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`Use helpers.`",
+                  "Load `helpers.eng` beside the importing file."
+                ],
+                [
+                  "`Import helpers.`",
+                  "Explicit local module import."
+                ],
+                [
+                  "`tc check main.eng`",
+                  "Check local imports without running."
+                ],
+                [
+                  "`tc interp main.eng`",
+                  "Run local imports in the interpreter."
+                ],
+                [
+                  "`tc build main.eng -o main.elf`",
+                  "Build local imports into one ELF64 binary."
+                ],
+                [
+                  "`tc test main.eng`",
+                  "Run local modules through the test driver."
                 ]
               ],
               "filterable": true

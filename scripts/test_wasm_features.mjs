@@ -96,6 +96,21 @@ const cases = {
     ].join("\n"),
     stdout: "\n\n0\n",
   },
+  os_process_sandbox: {
+    source: [
+      'Show find executable "sh".',
+      'Show run command "/bin/echo".',
+      "Let args be List of TcString.",
+      'Let got be capture output of "/bin/echo" with args.',
+      "Show got.",
+      "Let stages be List of TcString.",
+      "Show run pipeline stages.",
+      "Show ignore interrupt signal.",
+      "Show restore interrupt signal.",
+      "",
+    ].join("\n"),
+    stdout: "\n-1\n\n-1\n0\n0\n",
+  },
 };
 
 let failed = false;

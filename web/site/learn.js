@@ -1753,7 +1753,7 @@
     };
     runner.start();
 
-    fetch("./learn-data.json?v=4", { cache: "no-cache" })
+    fetch("./learn-data.json?v=5", { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) {
           throw new Error("HTTP " + response.status);
