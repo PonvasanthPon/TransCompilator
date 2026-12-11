@@ -35,7 +35,7 @@ ELF64 binary. The reference interpreter executes the same verified IR, and
 parity tests require identical exit status, stdout, stderr, and file effects
 between both paths.
 
-The ten `std/*.eng` modules are written in readable English and provide
+The eleven `std/*.eng` modules are written in readable English and provide
 `Option`/`Result`, a reusable-block allocator, console formatting and input,
 growable text, generic lists, file I/O, integer/text maps, and math helpers.
 They compile to the same static zero-libc target. Two-dimensional tables use
@@ -92,7 +92,7 @@ writer's language and the project becomes a complete public artifact.
   novel-style semantic typography with `tc_highlight`, remains offline-capable
   through a Service Worker, and uses the strict seven-color editorial palette.
 - **Interactive Learning & Reference Hub:** [learn.html](https://ponvasanthpon.github.io/TransCompilator/learn.html).
-  Twenty-six chapters, 54 live examples, 23 exercises, and a filterable phrase
+  Twenty-seven chapters, 56 live examples, 24 exercises, and a filterable phrase
   sheet, all executed on the same `tc_wasm.wasm` engine.
 - **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
   chunk bundles, a JavaScript-free catalog, 1,000 problem pages, and JSON-LD.
@@ -114,6 +114,21 @@ writer's language and the project becomes a complete public artifact.
 - **Readable decimals:** shared `std/io.eng` formatting trims trailing
   fractional zeros while keeping at least one digit (`2.0`, `3.14`, `3.1623`,
   `-0.5`) across `tc interp`, static ELF64, and `tc_wasm.wasm`.
+- **Shell-ready terminal prose:** `Write` without a newline, `Show error` and
+  `Write error` on standard error, and `reached end of input` / `end of input`
+  checks that distinguish an empty line from real EOF across `tc interp`,
+  static ELF64, and the browser playground.
+- **Native operating system module:** pure-English `std/os.eng` exposes
+  `argument count`, `argument <index>`, `environment variable`, `current
+  directory`, `change directory to`, `path exists`, `is directory`,
+  `is executable`, `list directory`, and `exit with code`. Startup `argc`,
+  `argv`, and `envp` are captured without a new Core-7 opcode; browser builds
+  report safe empty values.
+- **Natural-language gaps closed:** `that` resolves as a discourse anaphor,
+  `uppercase of` / `lowercase of` convert ASCII text, `round` / `floor of` /
+  `ceiling of` convert decimals to whole numbers, and `raised to` / `to the
+  power of` / `square of` / `cube of` lower to existing arithmetic and
+  `std/math.eng` powers.
 - **Real-world data formats:** pure-English `std/csv.eng` and `std/json.eng`
   with quoted CSV fields, numeric column sums, typed JSON text/number/bool
   extraction, array items, and fragment formatting. Both auto-load and are
@@ -126,7 +141,7 @@ writer's language and the project becomes a complete public artifact.
   tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,158** native tests; zero external crates.
+  Link Grammar crash guards; **1,167** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -369,7 +384,7 @@ The project separates three different claims instead of conflating them:
 |---|---|
 | **1,000 eligible algorithmic MBT programs** | Every eligible algorithmic problem in `#0001-#1379` passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. The 379 non-algorithmic or excluded problems in that range are listed in `benchmarks/leetcode/ledger.json`. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,158 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,167 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies
@@ -472,20 +487,21 @@ detection.
 ```text
 std/core.eng     Option, Result, panic, assert_true, mem_zero, mem_eq
 std/alloc.eng    reusable-block free-list heap over Linux pages
-std/io.eng       Say/Show/Print/Display formatting and byte-safe stdin
+std/io.eng       Say/Show/Print/Display/Write formatting, stderr, and byte-safe stdin
 std/string.eng   growable TcString with a final zero byte
 std/list.eng     generic List of T: push, pop, get, set, sort, free
 std/fs.eng       File handles plus save/display/delete/exists helpers
-std/math.eng     sqrt, abs, min, max, pow, clamp
+std/math.eng     sqrt, abs, min, max, pow, round/floor/ceiling, clamp
 std/map.eng      IntMap of V and StrMap of V with linear probing
 std/csv.eng      quoted CSV rows, cells, numbers, and column sums
 std/json.eng     JSON text/number/bool/key/array extraction and formatting
+std/os.eng       CLI arguments, environment, working directory, paths, and directory listing
 ```
 
-All ten modules pass the Version 2 pure-English readability gate. The
+All eleven modules pass the Version 2 pure-English readability gate. The
 frontend auto-loads `std/io` as a prelude plus `std/list`, `std/string`,
-`std/math`, `std/fs`, `std/csv`, and `std/json` when their everyday forms are
-used, and lowers every
+`std/math`, `std/fs`, `std/csv`, `std/json`, and `std/os` when their everyday
+forms are used, and lowers every
 WordNet/VerbNet `Emit` concept (`Print`, `Show`, `Display`, `Output`, `Say`,
 `Report`) without requiring `Use io.`.
 

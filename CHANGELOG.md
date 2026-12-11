@@ -10,12 +10,27 @@ human-readable version history; release tags are SemVer-compatible.
 - Pure-English `std/csv.eng` and `std/json.eng` with quoted CSV fields,
   numeric column sums, typed JSON extraction, array items, fragment
   formatting, auto-loading, and WebAssembly embedding.
+- Pure-English `std/os.eng` with command-line arguments, environment
+  variables, working directory changes, path/directory/executable checks,
+  sorted directory listings, and process exit codes. Startup `argc`, `argv`,
+  and `envp` are captured by `_start` and the reference interpreter without a
+  new IR opcode; browser builds report safe empty values.
+- Shell-ready terminal prose: `Write` without a newline, `Show error` and
+  `Write error` on standard error, and `reached end of input` / `end of input`
+  EOF checks that distinguish an empty line from real end of input.
+- Natural-language gaps closed: `that` resolves as a discourse anaphor,
+  `uppercase of` / `lowercase of` convert ASCII text, `round` / `rounded` /
+  `floor of` / `ceiling of` convert decimals to whole numbers, and
+  `raised to` / `to the power of` / `square of` / `cube of` lower to existing
+  arithmetic and `std/math.eng` powers.
+- `tc interp` and `tc run` forward trailing arguments after `--` to
+  `argument count` and `argument <index>`, matching static ELF64 behavior.
 - Natural `Ask`/`Read a line` stdin prose and zero-boilerplate
   `Write`/`Save`/`Read file` prose with `std/fs` auto-loading.
 - Structured `TC-E###` `Where`/`Why`/`Fix` diagnostics, `tc check`, and
   `tc test` with natural `Expect`/`Check that` assertions.
 - Tag-driven `.github/workflows/release.yml` packaging a stripped Linux
-  x86_64 tarball with all ten `std/*.eng` modules, vendor assets, license,
+  x86_64 tarball with all eleven `std/*.eng` modules, vendor assets, license,
   and checksum.
 - Independent 50-algorithm, 700-case differential oracle in
   `scripts/run_differential_oracle.py`, with a pure-Python reference and
@@ -42,11 +57,14 @@ human-readable version history; release tags are SemVer-compatible.
 - Native Link Grammar vs. closed-class fallback equivalence suite covering 27
   representative programs, including all eight README samples.
 - Interactive Learning & Reference Hub at `web/site/learn.html`: four parts,
-  26 chapters, 54 live examples, 23 exercises, filterable phrase tables,
+  27 chapters, 56 live examples, 24 exercises, filterable phrase tables,
   `localStorage` progress, and a Playground handoff. Every example and
   exercise solution is executed on `tc_wasm.wasm` by
   `scripts/verify_learn_examples.py`.
-- Service Worker cache bumped to `tc-playground-v14` with the Learn Hub assets
+- Learn Hub systems chapter and reference coverage for `that`, ASCII case
+  conversion, rounding and powers, `Write`/standard error, EOF detection, and
+  the `os` module.
+- Service Worker cache bumped to `tc-playground-v15` with the Learn Hub assets
   precached for offline reading and execution.
 - Learn Hub editorial pass: calm sidebar hierarchy, versioned progress storage
   with a reset control, breadcrumb-level Prev/Next links, light table headers,
@@ -59,7 +77,7 @@ human-readable version history; release tags are SemVer-compatible.
   operators, conditions, loops, lists, maps, grids, input, functions,
   recursion, modules, files, CSV, JSON, and testing. Compiler-architecture
   chapters and epigraphs were removed.
-- Native suite expanded to **1,158 tests**.
+- Native suite expanded to **1,167 tests**.
 
 ### Changed
 
