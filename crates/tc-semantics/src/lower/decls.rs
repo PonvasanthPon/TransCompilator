@@ -1240,30 +1240,31 @@ pub(super) fn of_type_parameters(text: &str) -> Vec<OfTypeParameter> {
     let Some(to_index) = tokens.iter().position(|token| token.is("to")) else {
         return Vec::new();
     };
+    let limit = tokens
+        .iter()
+        .position(|token| {
+            token.is("giving") || token.is("returning") || token.is("named") || token.is("called")
+        })
+        .unwrap_or(tokens.len());
     let mut params = Vec::new();
     let mut index = to_index + 2;
-    while index + 2 < tokens.len() {
-        if tokens[index].is("of") && tokens.get(index + 1).is_some_and(|token| token.is_word()) {
-            let type_text = tokens[index + 1..]
-                .iter()
-                .take_while(|token| token.is_word())
-                .map(|token| token.lower.as_str())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let normalized = type_text
-                .strip_prefix("a ")
-                .or_else(|| type_text.strip_prefix("an "))
-                .unwrap_or(&type_text);
-            if normalized == "text" {
+    while index + 2 < limit {
+        if tokens[index].is("of") {
+            let type_end = if tokens.get(index + 1).is_some_and(|token| token.is("text")) {
+                Some(index + 2)
+            } else if tokens
+                .get(index + 1)
+                .is_some_and(|token| token.is("a") || token.is("an"))
+                && tokens.get(index + 2).is_some_and(|token| token.is("text"))
+            {
+                Some(index + 3)
+            } else {
+                None
+            };
+            if let Some(end) = type_end {
                 if let Some(name_token) = tokens.get(index - 1).filter(|token| token.is_word()) {
                     let article = index.checked_sub(2).and_then(|value| tokens.get(value));
                     if article.is_some_and(|token| token.is("a") || token.is("an")) {
-                        let end = index
-                            + 1
-                            + tokens[index + 1..]
-                                .iter()
-                                .take_while(|token| token.is_word())
-                                .count();
                         params.push(OfTypeParameter {
                             name: lower_name(&name_token.text),
                             start: index - 2,
@@ -1291,6 +1292,13 @@ pub(super) fn derive_function_name(text: &str, params: &[ParentheticalParam]) ->
     for param in params {
         for slot in &mut skip[param.replace_start..=param.close_index] {
             *slot = true;
+        }
+    }
+    for param in of_type_parameters(text) {
+        if param.end <= skip.len() {
+            for slot in &mut skip[param.start..param.end] {
+                *slot = true;
+            }
         }
     }
     if let Some((start, span_end)) = type_parameter_span(&tokens, to_index) {
@@ -1378,8 +1386,9 @@ pub(super) fn normalize_function_header(
         ));
     };
     let parenthetical = parenthetical_parameters(text);
+    let of_params = of_type_parameters(text);
     let name = canonical_name.unwrap_or_else(|| {
-        if parenthetical.is_empty() {
+        if parenthetical.is_empty() && of_params.is_empty() {
             lower_name(&name_token.text)
         } else {
             derive_function_name(text, &parenthetical)
@@ -3018,6 +3027,25 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
             continue;
         }
         if let Some(&control_indent) = control_blocks.last() {
+            let pieces = tc_syntax::split_sentences(trimmed);
+            if pieces.len() > 1 {
+                let first = pieces[0].1.trim();
+                if let Some(header) = paragraph_control_header(first, allow_colon) {
+                    push_normalized_line(
+                        &mut output,
+                        &mut line_map,
+                        &format!("{}{}:", " ".repeat(control_indent + 4), header),
+                        source_line,
+                    );
+                    control_blocks.push(control_indent + 4);
+                    for (_, piece) in &pieces[1..] {
+                        for line in normalize_prose_line(piece, control_indent + 8) {
+                            push_normalized_line(&mut output, &mut line_map, &line, source_line);
+                        }
+                    }
+                    continue;
+                }
+            }
             if let Some(header) = paragraph_control_header(trimmed, allow_colon) {
                 push_normalized_line(
                     &mut output,
@@ -3035,6 +3063,25 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
             continue;
         }
         if let Some(header_indent) = natural_function {
+            let pieces = tc_syntax::split_sentences(trimmed);
+            if pieces.len() > 1 {
+                let first = pieces[0].1.trim();
+                if let Some(header) = paragraph_control_header(first, allow_colon) {
+                    push_normalized_line(
+                        &mut output,
+                        &mut line_map,
+                        &format!("{}{}:", " ".repeat(header_indent + 4), header),
+                        source_line,
+                    );
+                    control_blocks.push(header_indent + 4);
+                    for (_, piece) in &pieces[1..] {
+                        for line in normalize_prose_line(piece, header_indent + 8) {
+                            push_normalized_line(&mut output, &mut line_map, &line, source_line);
+                        }
+                    }
+                    continue;
+                }
+            }
             if let Some(header) = paragraph_control_header(trimmed, allow_colon) {
                 push_normalized_line(
                     &mut output,
@@ -3181,10 +3228,14 @@ fn item_starts_declaration(item: &RawItem) -> bool {
 }
 
 fn item_starts_computational(item: &RawItem) -> bool {
-    let RawItem::Sentence(sentence) = item else {
-        return false;
+    let text = match item {
+        RawItem::Sentence(sentence) => sentence.text.as_str(),
+        RawItem::Block(block) => block
+            .header
+            .as_ref()
+            .map_or("", |header| header.text.as_str()),
     };
-    let first = first_word(&sentence.text);
+    let first = first_word(text);
     matches!(
         first.as_str(),
         "show"
@@ -3218,6 +3269,20 @@ fn item_starts_computational(item: &RawItem) -> bool {
     )
 }
 
+fn item_starts_control_continuation(item: &RawItem) -> bool {
+    let text = match item {
+        RawItem::Sentence(sentence) => sentence.text.as_str(),
+        RawItem::Block(block) => block
+            .header
+            .as_ref()
+            .map_or("", |header| header.text.as_str()),
+    };
+    matches!(
+        first_word(text).as_str(),
+        "if" | "unless" | "while" | "repeat" | "for" | "loop" | "until"
+    )
+}
+
 fn block_has_infinite_loop(block: &crate::RawBlock) -> bool {
     block.items.iter().any(|item| {
         let RawItem::Sentence(sentence) = item else {
@@ -3240,6 +3305,8 @@ fn function_body_has_top_level_return(block: &crate::RawBlock) -> bool {
         lower.starts_with("return")
             || lower.starts_with("give back")
             || lower.starts_with("exit with code")
+            || (lower.starts_with("otherwise")
+                && (lower.contains("give back") || lower.contains("return")))
     })
 }
 
@@ -3272,7 +3339,8 @@ fn merge_function_continuations(items: &mut Vec<RawItem>) {
                         && !function_body_has_top_level_return(block)));
             let first_continuation = iterator.peek();
             let can_continue = first_continuation.is_some_and(|next| {
-                !item_starts_declaration(next) && !item_starts_computational(next)
+                !item_starts_declaration(next)
+                    && (!item_starts_computational(next) || item_starts_control_continuation(next))
             });
             if continues && can_continue {
                 while let Some(next) = iterator.peek() {
@@ -3290,6 +3358,54 @@ fn merge_function_continuations(items: &mut Vec<RawItem>) {
     *items = merged;
 }
 
+fn merge_loop_block_continuations(items: &mut Vec<RawItem>) {
+    let mut index = 0;
+    while index < items.len() {
+        if let RawItem::Block(block) = &mut items[index] {
+            let is_loop = block.header.as_ref().is_some_and(|header| {
+                let first = first_word(&header.text);
+                matches!(
+                    first.as_str(),
+                    "repeat" | "while" | "for" | "until" | "loop"
+                )
+            });
+            if is_loop {
+                let infinite = block_has_infinite_loop(block);
+                let mut closer = None;
+                for (cursor, item) in items.iter().enumerate().skip(index + 1) {
+                    if item_starts_declaration(item) {
+                        break;
+                    }
+                    if let RawItem::Sentence(sentence) = item {
+                        let text = if sentence.fillers.is_empty() {
+                            sentence.text.clone()
+                        } else {
+                            format!("{}, {}", sentence.fillers.join(" "), sentence.text)
+                        };
+                        if crate::discourse_scope::post_loop_rest(&text).is_some() {
+                            closer = Some(cursor + 1);
+                            break;
+                        }
+                    }
+                }
+                if infinite || closer.is_some() {
+                    let end = closer.unwrap_or(items.len());
+                    if end > index + 1 {
+                        let tail = items.drain(index + 1..end).collect::<Vec<_>>();
+                        if let RawItem::Block(block) = &mut items[index] {
+                            block.items.extend(tail);
+                        }
+                    }
+                }
+            }
+        }
+        if let RawItem::Block(block) = &mut items[index] {
+            merge_loop_block_continuations(&mut block.items);
+        }
+        index += 1;
+    }
+}
+
 /// Runs the declaration pass over one segmented module.
 pub(crate) fn parse_module(source: &SourceFile) -> Result<ModuleJob, Vec<SemanticError>> {
     let module_name = source.module_name();
@@ -3298,6 +3414,7 @@ pub(crate) fn parse_module(source: &SourceFile) -> Result<ModuleJob, Vec<Semanti
     let mut document = segment_source(&normalized);
     remap_document_lines(&mut document, &line_map);
     merge_function_continuations(&mut document.items);
+    merge_loop_block_continuations(&mut document.items);
     let mut ast = AstModule {
         name: module_name.clone(),
         imports: Vec::new(),

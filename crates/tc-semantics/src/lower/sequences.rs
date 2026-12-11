@@ -425,19 +425,25 @@ impl Lowerer<'_> {
             if let Some((to_start, to_end)) = find_top_level_word(trimmed, "to") {
                 let value_text = trimmed[3..to_start].trim();
                 let after = trimmed[to_end..].trim();
-                if let Some(list_text) = after
+                let list_text = after
                     .strip_prefix("the end of ")
                     .or_else(|| after.strip_prefix("The end of "))
-                {
-                    if let Some(list) = self.resolve_list_name(list_text) {
-                        let value = self.parse_expr(value_text, span)?;
-                        let pointer = self.list_pointer(AstExpr::Var(list), span)?;
-                        return Ok(Some(self.list_call(
-                            "list_push",
-                            vec![value, pointer],
-                            span,
-                        )));
+                    .unwrap_or(after);
+                if let Some(list) = self.resolve_list_name(list_text) {
+                    let mut value = self.parse_value(value_text, span)?;
+                    if matches!(
+                        self.list_element_type(&list),
+                        Some(AstType::Named { ref name, .. })
+                            if name.eq_ignore_ascii_case("tcstring")
+                    ) {
+                        value = self.as_text_value(value, span)?;
                     }
+                    let pointer = self.list_pointer(AstExpr::Var(list), span)?;
+                    return Ok(Some(self.list_call(
+                        "list_push",
+                        vec![value, pointer],
+                        span,
+                    )));
                 }
             }
         }
@@ -546,9 +552,12 @@ impl Lowerer<'_> {
                 }
             }
             AstExpr::GlobalAddr { .. } => Ok(value),
-            AstExpr::Load(inner) if matches!(inner.as_ref(), AstExpr::GlobalAddr { .. }) => {
+            AstExpr::Load(inner)
+                if matches!(self.shallow_type_opt(&inner), Some(AstType::Ptr(_))) =>
+            {
                 Ok(*inner)
             }
+            AstExpr::IndexAddr { .. } => Ok(value),
             other if matches!(self.shallow_type_opt(&other), Some(AstType::Ptr(_))) => Ok(other),
             _ => Err(self.error(
                 span,

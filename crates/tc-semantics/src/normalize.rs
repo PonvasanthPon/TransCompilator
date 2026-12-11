@@ -384,6 +384,9 @@ pub(crate) fn sentence(text: &str) -> String {
         }) {
             break;
         }
+        if first.is("now") && tokens.get(1).is_some_and(|token| token.is("for")) {
+            break;
+        }
         let rest = current[first.end..].trim_start();
         let rest = rest
             .strip_prefix(',')

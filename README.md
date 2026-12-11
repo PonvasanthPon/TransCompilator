@@ -161,7 +161,7 @@ writer's language and the project becomes a complete public artifact.
   tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,194** native tests; zero external crates.
+  Link Grammar crash guards; **1,197** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -404,7 +404,7 @@ The project separates three different claims instead of conflating them:
 |---|---|
 | **1,000 eligible algorithmic MBT programs** | Every eligible algorithmic problem in `#0001-#1379` passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. The 379 non-algorithmic or excluded problems in that range are listed in `benchmarks/leetcode/ledger.json`. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,194 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,197 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies

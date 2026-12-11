@@ -3,7 +3,7 @@
    under GitHub Pages (/TransCompilator/) and a local server (/). */
 "use strict";
 
-const CACHE_NAME = "tc-playground-v19";
+const CACHE_NAME = "tc-playground-v20";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -16,9 +16,9 @@ const CORE_ASSETS = [
   "./app.js",
   "./worker.js",
   "./examples.js",
-  "./learn.js?v=8",
+  "./learn.js?v=9",
   "./learn.js",
-  "./learn-data.json?v=8",
+  "./learn-data.json?v=9",
   "./learn-data.json",
   "./leetcode_problems.json",
   "./favicon.svg",

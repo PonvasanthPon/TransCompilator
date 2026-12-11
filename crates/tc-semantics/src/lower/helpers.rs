@@ -521,7 +521,7 @@ pub(super) fn starts_control(text: &str) -> bool {
     )
 }
 
-pub(super) fn starts_action(text: &str) -> bool {
+pub(crate) fn starts_action(text: &str) -> bool {
     if !text
         .chars()
         .next()
@@ -561,6 +561,7 @@ pub(super) fn starts_action(text: &str) -> bool {
             | "give"
             | "place"
             | "put"
+            | "set"
     ) {
         return true;
     }

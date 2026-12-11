@@ -259,6 +259,20 @@ fn lvalue_contains_explanatory_word(text: &str) -> bool {
 
 fn is_explanatory_prose(text: &str) -> bool {
     let first = first_word(text);
+    if first == "welcome" {
+        return true;
+    }
+    if first == "now" {
+        let tokens = tokenize(text);
+        if tokens
+            .iter()
+            .filter(|token| token.is_word())
+            .nth(1)
+            .is_some_and(|token| token.is("for"))
+        {
+            return true;
+        }
+    }
     if !matches!(
         first.as_str(),
         "anything"

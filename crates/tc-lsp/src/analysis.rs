@@ -314,6 +314,17 @@ fn find_import(module: &str, current: Option<&Path>, std_dir: Option<&Path>) -> 
     let mut directories = Vec::new();
     if let Some(current) = current {
         directories.push(current.to_path_buf());
+        for ancestor in current.ancestors() {
+            if directories.len() >= 16 {
+                break;
+            }
+            if !directories.contains(&ancestor.to_path_buf()) {
+                directories.push(ancestor.to_path_buf());
+            }
+            if ancestor.join(".git").exists() {
+                break;
+            }
+        }
     }
     if let Some(std_dir) = std_dir {
         directories.push(std_dir.to_path_buf());

@@ -132,6 +132,20 @@ fn module_imports(source: &SourceFile) -> Vec<String> {
     tc_syntax::import_paths(source)
 }
 
+fn import_ancestor_directories(start: &Path) -> Vec<PathBuf> {
+    let mut directories = Vec::new();
+    for ancestor in start.ancestors() {
+        if directories.len() >= 16 {
+            break;
+        }
+        directories.push(ancestor.to_path_buf());
+        if ancestor.join(".git").exists() {
+            break;
+        }
+    }
+    directories
+}
+
 fn find_import(
     module: &str,
     current_dir: Option<&Path>,
@@ -140,12 +154,20 @@ fn find_import(
     std_dir: Option<&Path>,
 ) -> Option<PathBuf> {
     let mut directories = Vec::new();
+    let mut push_directory = |directory: PathBuf| {
+        if !directories.contains(&directory) {
+            directories.push(directory);
+        }
+    };
     if let Some(parent) = current_dir {
-        directories.push(parent.to_path_buf());
+        push_directory(parent.to_path_buf());
     }
     if let Some(parent) = entry.parent() {
-        if !directories.contains(&parent.to_path_buf()) {
-            directories.push(parent.to_path_buf());
+        push_directory(parent.to_path_buf());
+    }
+    if let Some(parent) = current_dir.or_else(|| entry.parent()) {
+        for ancestor in import_ancestor_directories(parent) {
+            push_directory(ancestor);
         }
     }
     directories.extend(includes.iter().cloned());

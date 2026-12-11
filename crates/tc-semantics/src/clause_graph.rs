@@ -52,6 +52,9 @@ pub(crate) fn decompose(text: &str) -> Option<ClauseGraph> {
             scoped: false,
         });
     }
+    if crate::lower::starts_action(text) {
+        return None;
+    }
     let first = tokenize(text)
         .into_iter()
         .find(|token| token.kind == TokenKind::Word)

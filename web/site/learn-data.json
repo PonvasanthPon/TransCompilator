@@ -413,9 +413,9 @@
               "type": "example",
               "id": "variables-total",
               "title": "A running total",
-              "caption": "One `Start with` sentence can declare several values.",
-              "code": "Start with total as 0 and bonus as 5.\nAdd 5 to total.\nShow total plus bonus.\n",
-              "expectedOutput": "10\n"
+              "caption": "One `Start with` sentence can declare several values, including names made of several words.",
+              "code": "Start with total as 0 and bonus as 5.\nAdd 5 to total.\nShow total plus bonus.\nStart with has word as false and in single as false.\nSet has word to true.\nIf has word is true, show \"word\".\nIf in single is false, show \"single\".\n",
+              "expectedOutput": "10\nword\nsingle\n"
             },
             {
               "type": "note",
@@ -884,9 +884,9 @@
               "type": "example",
               "id": "strings-slice",
               "title": "Characters and slices",
-              "caption": "Positions start at zero; `the rest of ... after ...` returns the tail, and empty checks work on text.",
-              "code": "The word is \"novel\".\nIf character 0 of word is \"n\", show \"starts with n\".\nShow the slice of word from 0 to 3.\nShow the rest of word after 3.\nIf word is not empty, show \"not empty\".\nIf \"\" is empty, show \"empty text\".\nShow uppercase of \"mixed Case\".\nShow lowercase of \"Mixed CASE\".\n",
-              "expectedOutput": "starts with n\nnov\nel\nnot empty\nempty text\nMIXED CASE\nmixed case\n"
+              "caption": "Positions start at zero; `the character at ...` returns text, `joined with` concatenates text, and quoted escapes stay exact.",
+              "code": "The word is \"novel\".\nIf character 0 of word is \"n\", show \"starts with n\".\nShow the slice of word from 0 to 3.\nShow the rest of word after 3.\nIf word is not empty, show \"not empty\".\nIf \"\" is empty, show \"empty text\".\nShow uppercase of \"mixed Case\".\nShow lowercase of \"Mixed CASE\".\nLet first be the character at 0 in word.\nLet second be the character at 1 in word.\nLet joined be first joined with second.\nShow joined.\nShow \"tab:\\tquote:\\\"slash:\\\\\".\n",
+              "expectedOutput": "starts with n\nnov\nel\nnot empty\nempty text\nMIXED CASE\nmixed case\nno\ntab:\tquote:\"slash:\\\n"
             },
             {
               "type": "note",
@@ -1266,8 +1266,8 @@
               "type": "example",
               "id": "loops-continue",
               "title": "Skipping one pass",
-              "caption": "`continue` leaves the current pass without leaving the loop.",
-              "code": "For every number from 1 to 4.\nIf number is 2, continue.\nShow number.\n",
+              "caption": "`continue` skips one pass; `stop the loop` leaves the loop immediately.",
+              "code": "For every number from 1 to 6.\nIf number is 5, stop the loop.\nIf number is 2, continue.\nShow number.\n",
               "expectedOutput": "1\n3\n4\n"
             },
             {
@@ -1325,8 +1325,8 @@
               "type": "example",
               "id": "loops-while",
               "title": "A geometric walk",
-              "caption": "The condition is checked before each pass.",
-              "code": "The current is 1.\n\nWhile current is less than 30.\nShow current.\nMultiply current by 3.\n",
+              "caption": "The condition is checked before each pass, and `Increment` advances the counter.",
+              "code": "Start with index as 0.\nThe current is 1.\n\nWhile index is less than 4.\nShow current.\nMultiply current by 3.\nIncrement index by 1.\n",
               "expectedOutput": "1\n3\n9\n27\n"
             },
             {
@@ -1373,9 +1373,9 @@
               "type": "example",
               "id": "lists-basics",
               "title": "A list and its aggregates",
-              "caption": "Count, maximum, sum, and iteration over the same list.",
-              "code": "The values are a list of 2, 7, 11, and 15.\nShow the number of items in values.\nShow the maximum of values.\nShow the sum of values.\nFor each value in values, show value.\n",
-              "expectedOutput": "4\n15\n35\n2\n7\n11\n15\n"
+              "caption": "Count, maximum, sum, iteration, and a growing empty text list.",
+              "code": "The values are a list of 2, 7, 11, and 15.\nShow the number of items in values.\nShow the maximum of values.\nShow the sum of values.\nFor each value in values, show value.\nStart with tokens as an empty list of text.\nAppend \"echo\" to tokens.\nAppend \"hello world\" to tokens.\nShow the number of items in tokens.\nShow item 0 of tokens.\nShow item 1 of tokens.\n",
+              "expectedOutput": "4\n15\n35\n2\n7\n11\n15\n2\necho\nhello world\n"
             },
             {
               "type": "table",
@@ -1624,7 +1624,7 @@
               "type": "example",
               "id": "grids-paths",
               "title": "Counting monotone paths",
-              "caption": "A 3\u00d73 table counts six monotone paths.",
+              "caption": "A 3×3 table counts six monotone paths.",
               "code": "The rows are 3.\nThe columns are 3.\nThe grid is a rows by columns grid of zeros.\nSet cell 0, 0 of grid to 1.\nFor every row from 0 to rows minus 1.\nFor every col from 0 to columns minus 1.\nIf row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.\nIf col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.\n\nShow cell 2, 2 of grid.\n",
               "expectedOutput": "6\n"
             },
@@ -1638,7 +1638,7 @@
           "exercise": {
             "type": "exercise",
             "id": "exercise-grids",
-            "goal": "Set the diagonal of a 3\u00d73 grid and sum all nine cells.",
+            "goal": "Set the diagonal of a 3×3 grid and sum all nine cells.",
             "starter": "The grid is a 3 by 3 grid of zeros.\n",
             "solution": "The grid is a 3 by 3 grid of zeros.\nFor every spot from 0 to 2.\nSet cell spot, spot of grid to 1.\n\nThe total is 0.\nFor every row from 0 to 2.\nFor every col from 0 to 2.\nIncrease total by cell row, col of grid.\n\nShow total.\n",
             "expectedOutput": "3\n",
@@ -1875,9 +1875,9 @@
               "type": "example",
               "id": "functions-double",
               "title": "A one-line function",
-              "caption": "The declaration names the function and its typed parameter.",
-              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nShow twice(21).\n",
-              "expectedOutput": "42\n"
+              "caption": "The declaration names each function and its typed parameter; `giving a flag` returns a truth value.",
+              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nShow twice(21).\n\nPublicly, to evenness given value as a whole number, named evencheck, giving a flag.\nIf value modulo 2 is 0, give back true. Otherwise, give back false.\n\nIf evencheck(4), show \"even\".\n",
+              "expectedOutput": "42\neven\n"
             },
             {
               "type": "table",
@@ -2019,9 +2019,9 @@
               "type": "example",
               "id": "parameters-result",
               "title": "Using a returned value",
-              "caption": "A call can appear inside a larger expression.",
-              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nThe result is twice(12) plus twice(3).\nShow result.\n",
-              "expectedOutput": "30\n"
+              "caption": "A call can appear inside a larger expression, and a function can return a text list.",
+              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nThe result is twice(12) plus twice(3).\nShow result.\n\nPublicly, to parity given value as a whole number, giving a list of text.\nStart with labels as an empty list of text.\nIf value modulo 2 is 0, add \"even\" to labels. Otherwise, add \"odd\" to labels.\nGive back labels.\n\nLet labels be parity(4).\nShow the number of items in labels.\nShow item 0 of labels.\n",
+              "expectedOutput": "30\n1\neven\n"
             },
             {
               "type": "note",
@@ -2235,7 +2235,7 @@
             },
             {
               "type": "prose",
-              "text": "Local modules are plain `.eng` files next to the importing file. `Use helpers.` loads `helpers.eng`, and the same import works in `tc check`, `tc interp`, `tc run`, `tc build`, `tc test`, and `tc-lsp`. Circular local imports fail with a structured `TC-E304` error."
+              "text": "Local modules are plain `.eng` files. `Use helpers.` first looks beside the importing file; if the module is not there, tc walks up to the entry source root. For example, `src/repl/basic.eng` can say `Use lexer/scan.` and find `src/lexer/scan.eng`. The same rule works in `tc check`, `tc interp`, `tc run`, `tc build`, `tc test`, and `tc-lsp`. Paths that try to climb out with `..` or start from an absolute path still fail with `TC-E304`."
             },
             {
               "type": "cli",
@@ -3154,6 +3154,14 @@
                 [
                   "`to answer a line of text`",
                   "A text parameter written without parentheses."
+                ],
+                [
+                  "`giving a flag`",
+                  "Return a truth value."
+                ],
+                [
+                  "`giving a list of text`",
+                  "Return a text list."
                 ]
               ],
               "filterable": true
@@ -3232,6 +3240,14 @@
                 [
                   "`Repeat while true` + a later paragraph",
                   "An infinite loop body may continue across a blank line."
+                ],
+                [
+                  "`Increment index by 1.`",
+                  "Advance a counter."
+                ],
+                [
+                  "`stop the loop.`",
+                  "Leave the loop immediately."
                 ]
               ],
               "filterable": true
@@ -3275,6 +3291,14 @@
                 [
                   "`the number of items in values`",
                   "Length."
+                ],
+                [
+                  "`Start with tokens as an empty list of text.`",
+                  "Declare an empty typed list."
+                ],
+                [
+                  "`Append item to tokens.`",
+                  "Append one value."
                 ]
               ],
               "filterable": true
@@ -3412,6 +3436,18 @@
                 [
                   "`Trim text into clean`",
                   "Store trimmed text in a destination."
+                ],
+                [
+                  "`the character at 0 in word`",
+                  "One-character text value."
+                ],
+                [
+                  "`first joined with second`",
+                  "Concatenate two text values."
+                ],
+                [
+                  "`Increment index by 1.`",
+                  "Add one to a counter."
                 ]
               ],
               "filterable": true
@@ -3581,6 +3617,10 @@
                 [
                   "`tc test main.eng`",
                   "Run local modules through the test driver."
+                ],
+                [
+                  "`Use lexer/scan.` from `src/repl`",
+                  "Find `src/lexer/scan.eng` through the entry source root."
                 ]
               ],
               "filterable": true

@@ -37,6 +37,23 @@ fn writer_starts_declaration(text: &str) -> bool {
     })
 }
 
+fn writer_variable_name(name: &str) -> String {
+    let tokens = tokenize(name);
+    if (1..=4).contains(&tokens.len())
+        && tokens.iter().all(Token::is_word)
+        && tokens
+            .windows(2)
+            .all(|pair| name[pair[0].end..pair[1].start].trim().is_empty())
+    {
+        return tokens
+            .iter()
+            .map(|token| token.lower.as_str())
+            .collect::<Vec<_>>()
+            .join("_");
+    }
+    canonical_assignment_target(name)
+}
+
 fn writer_clause_split(text: &str) -> Vec<String> {
     let mut pieces = Vec::new();
     let mut start = 0;
@@ -145,6 +162,13 @@ fn writer_declaration_clause(clause: &str) -> Option<(String, String)> {
             "an empty list of whole numbers".to_string(),
         ));
     }
+    if let Some((as_start, as_end)) = find_top_level_word(clause, "as") {
+        let name = clause[..as_start].trim();
+        let value = clause[as_end..].trim();
+        if !name.is_empty() && !value.is_empty() {
+            return Some((name.to_string(), value.to_string()));
+        }
+    }
     if let Some((of_start, of_end)) = find_top_level_word(clause, "of") {
         let name = clause[..of_start].trim();
         let value = clause[of_end..].trim();
@@ -154,13 +178,6 @@ fn writer_declaration_clause(clause: &str) -> Option<(String, String)> {
                 .or_else(|| name.strip_prefix("an "))
                 .or_else(|| name.strip_prefix("the "))
                 .unwrap_or(name);
-            return Some((name.to_string(), value.to_string()));
-        }
-    }
-    if let Some((as_start, as_end)) = find_top_level_word(clause, "as") {
-        let name = clause[..as_start].trim();
-        let value = clause[as_end..].trim();
-        if !name.is_empty() && !value.is_empty() {
             return Some((name.to_string(), value.to_string()));
         }
     }
@@ -516,6 +533,56 @@ impl Lowerer<'_> {
                 lhs: Box::new(character),
                 rhs: Box::new(AstExpr::ConstInt(48, None)),
             });
+        }
+        if let Some(rest) = lower
+            .strip_prefix("the character at ")
+            .or_else(|| lower.strip_prefix("character at "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            if let Some((in_start, in_end)) = find_top_level_word(rest, "in") {
+                let index_text = rest[..in_start].trim();
+                let text_text = rest[in_end..].trim();
+                if !index_text.is_empty() && !text_text.is_empty() {
+                    let text_value = self.parse_value(text_text, span)?;
+                    let (pointer, length) = self.text_parts(text_value, span)?;
+                    let index = self.parse_value(index_text, span)?;
+                    let start = AstExpr::Cast {
+                        val: Box::new(index.clone()),
+                        to: AstType::I64,
+                    };
+                    let finish = AstExpr::Binary {
+                        op: tc_ir::BinOp::Add,
+                        lhs: Box::new(start.clone()),
+                        rhs: Box::new(AstExpr::ConstInt(1, None)),
+                    };
+                    return Ok(AstExpr::Call {
+                        module: None,
+                        name: "str_slice".to_string(),
+                        type_args: Vec::new(),
+                        args: vec![pointer, length, start, finish],
+                    });
+                }
+            }
+        }
+        if let Some((left_start, right_start)) =
+            crate::textutil::find_top_level_phrase(trimmed, " joined with ")
+        {
+            if right_start < trimmed.len() {
+                let left_text = trimmed[..left_start].trim();
+                let right_text = trimmed[right_start..].trim();
+                if !left_text.is_empty() && !right_text.is_empty() {
+                    let left = self.parse_value(left_text, span)?;
+                    let right = self.parse_value(right_text, span)?;
+                    let left = self.text_pointer(left, span)?;
+                    let right = self.text_pointer(right, span)?;
+                    return Ok(AstExpr::Call {
+                        module: None,
+                        name: "str_concat".to_string(),
+                        type_args: Vec::new(),
+                        args: vec![left, right],
+                    });
+                }
+            }
         }
         if let Some(rest) = lower
             .strip_prefix("the character for ")
@@ -1496,7 +1563,7 @@ impl Lowerer<'_> {
             let Some((name, value)) = writer_declaration_clause(&clause) else {
                 return Ok(None);
             };
-            let declaration = format!("Let {name} be {value}");
+            let declaration = format!("Let {} be {value}", writer_variable_name(&name));
             statements.extend(self.lower_core(&declaration, span, None, None, depth + 1)?);
         }
         Ok(Some(statements))
@@ -1518,6 +1585,27 @@ impl Lowerer<'_> {
         }
         let rewritten_text = self.rewrite_grid_cells(&sentence.text);
         let sentence_text = rewritten_text.as_str();
+        let direct_lower = sentence_text.trim().to_ascii_lowercase();
+        let direct_core = direct_lower.trim_end_matches('.').trim();
+        if matches!(
+            direct_core,
+            "break"
+                | "stop"
+                | "stop immediately"
+                | "stop the loop"
+                | "stop now"
+                | "continue"
+                | "skip to the next one"
+                | "skip this one"
+                | "skip to the next item"
+        ) {
+            return Ok(vec![match direct_core {
+                "continue" | "skip to the next one" | "skip this one" | "skip to the next item" => {
+                    AstStmt::Continue(self.span(sentence.span))
+                }
+                _ => AstStmt::Break(self.span(sentence.span)),
+            }]);
+        }
         if let Some(statements) = self.try_item_arithmetic(sentence_text, sentence.span)? {
             return Ok(statements);
         }
@@ -2016,6 +2104,28 @@ impl Lowerer<'_> {
                 Some(self.parse_value(rest, span)?)
             };
             return Ok(vec![AstStmt::Return(value, self.span(span))]);
+        }
+        if let Some(rest) = lower
+            .strip_prefix("increment ")
+            .or_else(|| lower.strip_prefix("decrement "))
+        {
+            let increment = lower.starts_with("increment ");
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            let (target, amount) = if let Some((by_start, by_end)) = find_top_level_word(rest, "by")
+            {
+                let amount = rest[by_end..].trim();
+                (rest[..by_start].trim().to_string(), amount.to_string())
+            } else {
+                (rest.to_string(), "1".to_string())
+            };
+            if !target.is_empty() {
+                let rewrite = if increment {
+                    format!("Add {amount} to {target}")
+                } else {
+                    format!("Subtract {amount} from {target}")
+                };
+                return self.lower_core(&rewrite, span, None, None, depth + 1);
+            }
         }
         if starts_with_word(&lower, "return") {
             let rest = strip_leading_word(trimmed, "return").trim();
