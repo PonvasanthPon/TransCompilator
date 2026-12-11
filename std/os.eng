@@ -187,12 +187,12 @@ Set candidate to join parts with "/".
 free list address of parts.
 End the condition.
 If is executable candidate.
-free list address of directories.
+release text list directories.
 Give back candidate.
 End the condition.
 Add 1 to index.
 End the loop.
-free list address of directories.
+release text list directories.
 Give back create an empty text.
 
 Publicly, to run command given program as a TcString, arguments as List of TcString, environment as List of TcString, infile as a TcString, outfile as a TcString, appendflag as a truth value, named os_run_command_full, giving a whole number.
@@ -450,6 +450,16 @@ Call this as "capture output of <program> with <arguments>".
 Let env be List of TcString.
 Give back captured output of program with arguments and environment env.
 
+Publicly, to release text list given items as List of TcString.
+Call this as "release text list <items>".
+Let index start at 0 as an unsigned number.
+Repeat while index is less than items's len.
+Let piece be item index of items's data.
+Release text address of piece.
+Add 1 to index.
+End the loop.
+free list address of items.
+
 Publicly, to release descriptors given fds as a pointer to byte, count as an unsigned number.
 Call this as "release descriptors <fds> and <count>".
 Let index start at 0 as an unsigned number.
@@ -538,7 +548,7 @@ End the condition.
 If outfd is at least 0.
 Ask Linux kernel 3 with outfd.
 End the condition.
-free list address of tokens.
+release text list tokens.
 free list address of pids.
 Give back -1.
 End the condition.
@@ -556,7 +566,7 @@ End the condition.
 If outfd is at least 0.
 Ask Linux kernel 3 with outfd.
 End the condition.
-free list address of tokens.
+release text list tokens.
 free list address of pids.
 Give back 127.
 End the condition.
@@ -576,7 +586,7 @@ Set item count of argv to no address.
 Let child be ask Linux kernel 57 with 0.
 If child is less than 0.
 Release memory at argvraw.
-free list address of tokens.
+release text list tokens.
 Let descriptor count be pipe count times 2.
 release descriptors pipes and descriptor count.
 If pipe count is more than 0.
@@ -622,7 +632,7 @@ Ask Linux kernel 60 with 127.
 End the condition.
 push child to address of pids.
 Release memory at argvraw.
-free list address of tokens.
+release text list tokens.
 Add 1 to stage index.
 End the loop.
 Let descriptor count be pipe count times 2.
