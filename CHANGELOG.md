@@ -41,12 +41,12 @@ human-readable version history; release tags are SemVer-compatible.
   `Import io.` dispatch still resolves those names directly.
 - Native Link Grammar vs. closed-class fallback equivalence suite covering 27
   representative programs, including all eight README samples.
-- Interactive Learning & Reference Hub at `web/site/learn.html`: five parts,
-  21 chapters, 38 live examples, 13 exercises, filterable phrase tables,
+- Interactive Learning & Reference Hub at `web/site/learn.html`: four parts,
+  26 chapters, 54 live examples, 23 exercises, filterable phrase tables,
   `localStorage` progress, and a Playground handoff. Every example and
   exercise solution is executed on `tc_wasm.wasm` by
   `scripts/verify_learn_examples.py`.
-- Service Worker cache bumped to `tc-playground-v13` with the Learn Hub assets
+- Service Worker cache bumped to `tc-playground-v14` with the Learn Hub assets
   precached for offline reading and execution.
 - Learn Hub editorial pass: calm sidebar hierarchy, versioned progress storage
   with a reset control, breadcrumb-level Prev/Next links, light table headers,
@@ -54,6 +54,11 @@ human-readable version history; release tags are SemVer-compatible.
 - Learn Hub layout hotfix: full-bleed topbar and flush-left desktop sidebar,
   a touch-friendly mobile header with a proper 36px menu button, and mobile
   table wrapping that removes right-edge clipping.
+- Learn Hub curriculum rewrite: a language-only W3Schools-style tutorial and
+  reference covering syntax, output, comments, variables, pronouns, types,
+  operators, conditions, loops, lists, maps, grids, input, functions,
+  recursion, modules, files, CSV, JSON, and testing. Compiler-architecture
+  chapters and epigraphs were removed.
 - Native suite expanded to **1,158 tests**.
 
 ### Changed

@@ -7,7 +7,7 @@
   var WALL_LIMIT_MS = 5000;
   var HIGHLIGHT_DELAY_MS = 180;
   var STORAGE_KEY = "tc_learn_progress_v1";
-  var STORAGE_VERSION = 2;
+  var STORAGE_VERSION = 3;
   var HANDOFF_KEY = "tc_playground_handoff";
 
   var DIAGNOSTIC_HELP = {
@@ -153,7 +153,7 @@
       ) {
         /* The pre-versioned key could contain a stale all-true map. Treat it
            as legacy data and start from a clean page instead of reporting a
-           false 21 / 21. */
+           false 26 / 26. */
         window.localStorage.removeItem(STORAGE_KEY);
         return {};
       }
@@ -212,7 +212,7 @@
   }
 
   function updateProgressUI() {
-    var total = state.chapters.length || 21;
+    var total = state.chapters.length || 26;
     var done = completedCount();
     if (dom.progressCount) {
       dom.progressCount.textContent = done + " / " + total;
@@ -500,20 +500,29 @@
     if (description) {
       description.setAttribute(
         "content",
-        chapter.summary + " Part of the twenty-one-chapter TransCompilator interactive learning and reference hub."
+        chapter.summary + " Part of the twenty-six-chapter TransCompilator language tutorial and reference."
       );
     }
 
+    var activeLink = null;
     Array.prototype.forEach.call(
       dom.nav.querySelectorAll(".chapter-link"),
       function (link) {
         if (link.dataset.chapter === chapter.id) {
           link.setAttribute("aria-current", "page");
+          activeLink = link;
         } else {
           link.removeAttribute("aria-current");
         }
       }
     );
+    if (activeLink) {
+      var sidebarRect = dom.sidebar.getBoundingClientRect();
+      var activeRect = activeLink.getBoundingClientRect();
+      if (activeRect.top < sidebarRect.top + 20 || activeRect.bottom > sidebarRect.bottom - 20) {
+        dom.sidebar.scrollTop += activeRect.top - sidebarRect.top - 80;
+      }
+    }
 
     window.scrollTo({ top: 0, behavior: "auto" });
     state.cards.forEach(function (card) {
@@ -1744,7 +1753,7 @@
     };
     runner.start();
 
-    fetch("./learn-data.json", { cache: "no-cache" })
+    fetch("./learn-data.json?v=3", { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) {
           throw new Error("HTTP " + response.status);

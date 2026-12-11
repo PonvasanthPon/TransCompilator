@@ -217,22 +217,27 @@ def check_service_worker() -> list[str]:
         "tc-playground-v10",
         "tc-playground-v11",
         "tc-playground-v12",
+        "tc-playground-v13",
     }:
         problems.append(f"sw: CACHE_NAME was not bumped ({cache.group(1)})")
     for asset in [
         "./learn.html",
-        "./learn.css?v=3",
+        "./learn.css?v=4",
         "./learn.css",
-        "./learn.js?v=2",
+        "./learn.js?v=3",
         "./learn.js",
+        "./learn-data.json?v=3",
         "./learn-data.json",
     ]:
         if asset not in sw:
             problems.append(f"sw: precache list is missing {asset}")
     learn_html = (SITE / "learn.html").read_text(encoding="utf-8")
-    for asset in ["./learn.css?v=3", "./learn.js?v=2"]:
+    for asset in ["./learn.css?v=4", "./learn.js?v=3"]:
         if asset not in learn_html:
             problems.append(f"sw: learn.html does not load {asset}")
+    learn_js = (SITE / "learn.js").read_text(encoding="utf-8")
+    if "./learn-data.json?v=3" not in learn_js:
+        problems.append("sw: learn.js does not request learn-data.json?v=3")
     return problems
 
 
@@ -241,12 +246,33 @@ def main() -> int:
     chapters, examples, exercises = flatten(data)
     problems: list[str] = []
 
-    if len(data.get("parts", [])) != 5:
-        problems.append(f"data: expected 5 parts, found {len(data.get('parts', []))}")
-    if len(chapters) != 21:
-        problems.append(f"data: expected 21 chapters, found {len(chapters)}")
-    if len(exercises) < 12:
-        problems.append(f"data: expected at least 12 exercises, found {len(exercises)}")
+    if len(data.get("parts", [])) != 4:
+        problems.append(f"data: expected 4 parts, found {len(data.get('parts', []))}")
+    if len(chapters) != 26:
+        problems.append(f"data: expected 26 chapters, found {len(chapters)}")
+    if len(exercises) < 18:
+        problems.append(f"data: expected at least 18 exercises, found {len(exercises)}")
+    banned_terms = [
+        "the path from sentence to silicon",
+        "convergence_limits",
+        "from english to static elf64",
+        "honest boundaries",
+        "reading compiler diagnostics",
+        "compiler",
+        "core-7",
+        "tc-syntax",
+        "tc-semantics",
+        "tc-typeck",
+        "tc-ir",
+        "pipeline",
+        "diagnostics",
+        "webassembly",
+        "epigraph",
+    ]
+    data_text = DATA.read_text(encoding="utf-8").lower()
+    for term in banned_terms:
+        if term in data_text:
+            problems.append(f"data: forbidden compiler/meta term remains: {term!r}")
     seen_chapters = set()
     seen_examples = set()
     for part, chapter in chapters:

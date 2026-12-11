@@ -607,6 +607,23 @@ body.learn-page {
   margin-bottom: 0;
 }
 
+.prose-list {
+  margin: 0 0 24px;
+  padding-left: 1.3em;
+  font-family: var(--learn-serif);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.prose-list li {
+  margin: 0 0 4px;
+  padding-left: 2px;
+}
+
+.prose-list li::marker {
+  color: var(--c-blue);
+}
+
 .chapter-view p code,
 .chapter-view li code,
 .chapter-view td code,
