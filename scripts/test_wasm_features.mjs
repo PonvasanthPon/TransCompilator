@@ -206,6 +206,20 @@ const cases = {
     ].join("\n"),
     stdout: "2\n",
   },
+  prose_forms: {
+    source: [
+      "Start with total as 0 and bonus as 5.",
+      "Add 5 to total.",
+      'If total is 4, 5, or 6, show "small".',
+      'Trim "  ok  " into clean.',
+      "Show clean.",
+      "For every number from 1 to 4.",
+      "If number is 2, continue.",
+      "Show number.",
+      "",
+    ].join("\n"),
+    stdout: "small\nok\n1\n3\n4\n",
+  },
 };
 
 function callHighlight(source) {

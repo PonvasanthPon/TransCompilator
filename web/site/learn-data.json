@@ -345,7 +345,9 @@
             "change",
             "add",
             "types",
-            "plural"
+            "plural",
+            "compound declaration",
+            "start with"
           ],
           "intro": "Variables are named values in your passage. Introduce them with natural sentences using `is` or `are`.",
           "blocks": [
@@ -411,9 +413,9 @@
               "type": "example",
               "id": "variables-total",
               "title": "A running total",
-              "caption": "Start with creates the accumulator; Add updates it.",
-              "code": "Start with a total of 0.\nAdd 5 to total.\nAdd 7 to total.\nShow total.\n",
-              "expectedOutput": "12\n"
+              "caption": "One `Start with` sentence can declare several values.",
+              "code": "Start with total as 0 and bonus as 5.\nAdd 5 to total.\nShow total plus bonus.\n",
+              "expectedOutput": "10\n"
             },
             {
               "type": "note",
@@ -799,8 +801,8 @@
               "type": "example",
               "id": "strings-trim",
               "title": "Trimming and searching",
-              "caption": "The raw length includes spaces; the trimmed length does not.",
-              "code": "The title is \"  TransCompilator  \".\nThe clean is trim title.\nShow the length of title.\nShow the length of clean.\nIf clean starts with \"Trans\", show \"prefix ok\".\nIf clean contains \"Compilator\", show \"contains ok\".\n",
+              "caption": "`Trim ... into ...` stores the cleaned text in a new name.",
+              "code": "The title is \"  TransCompilator  \".\nTrim title into clean.\nShow the length of title.\nShow the length of clean.\nIf clean starts with \"Trans\", show \"prefix ok\".\nIf clean contains \"Compilator\", show \"contains ok\".\n",
               "expectedOutput": "19\n15\nprefix ok\ncontains ok\n"
             },
             {
@@ -862,6 +864,10 @@
                 [
                   "`the rest of text after 5`",
                   "The tail of text from position five to the end."
+                ],
+                [
+                  "`Trim title into clean`",
+                  "Store the trimmed text in `clean`."
                 ]
               ],
               "filterable": false
@@ -1139,7 +1145,9 @@
             "not",
             "where",
             "between",
-            "empty"
+            "empty",
+            "multi-value",
+            "or list"
           ],
           "intro": "A condition chooses a path. Write `If` for the question and `Otherwise` for the alternative.",
           "blocks": [
@@ -1147,9 +1155,9 @@
               "type": "example",
               "id": "conditions-score",
               "title": "A score with two branches",
-              "caption": "A threshold, a fallback, and an inclusive range.",
-              "code": "The score is 72.\nIf score is at least 70, show \"pass\".\nOtherwise, show \"review\".\nIf score is between 60 and 80, show \"within range\".\n",
-              "expectedOutput": "pass\nwithin range\n"
+              "caption": "A comma list after `is` means any of those values.",
+              "code": "The score is 72.\nIf score is 70, 72, or 80, show \"exact\".\nIf score is at least 70, show \"pass\".\nOtherwise, show \"review\".\n",
+              "expectedOutput": "exact\npass\n"
             },
             {
               "type": "table",
@@ -1248,17 +1256,19 @@
             "until",
             "break",
             "continue",
-            "iteration"
+            "iteration",
+            "continue",
+            "multi-paragraph"
           ],
           "intro": "A loop repeats a block of sentences. Choose a count, a condition, or a collection.",
           "blocks": [
             {
               "type": "example",
-              "id": "loops-repeat",
-              "title": "Repeat three times",
-              "caption": "The body runs three times.",
-              "code": "Repeat 3 times.\nShow \"tick\".\n",
-              "expectedOutput": "tick\ntick\ntick\n"
+              "id": "loops-continue",
+              "title": "Skipping one pass",
+              "caption": "`continue` leaves the current pass without leaving the loop.",
+              "code": "For every number from 1 to 4.\nIf number is 2, continue.\nShow number.\n",
+              "expectedOutput": "1\n3\n4\n"
             },
             {
               "type": "table",
@@ -1948,7 +1958,9 @@
             "typed",
             "function call",
             "text",
-            "clean header"
+            "clean header",
+            "of text",
+            "no parentheses"
           ],
           "intro": "Parameters are the values a function receives. The return value is what the function gives back.",
           "blocks": [
@@ -1987,6 +1999,10 @@
                 [
                   "Call",
                   "`area(6, 7)`"
+                ],
+                [
+                  "Plain text parameter",
+                  "`Publicly, to answer a line of text, giving a whole number.`"
                 ]
               ],
               "filterable": false
@@ -2836,7 +2852,12 @@
             "is empty",
             "is not empty",
             "rest after",
-            "clean function"
+            "clean function",
+            "compound declaration",
+            "multi-value equality",
+            "trim into",
+            "continue",
+            "of text"
           ],
           "intro": "This chapter is a quick reference for the language. Filter the tables to find a phrase.",
           "blocks": [
@@ -2875,6 +2896,10 @@
                 [
                   "`Add 5 to total.`",
                   "Add to the current value."
+                ],
+                [
+                  "`Start with line as empty text and status as 0.`",
+                  "Declare several values in one sentence."
                 ]
               ],
               "filterable": true
@@ -3059,6 +3084,10 @@
                 [
                   "`is between A and B`",
                   "Inclusive range."
+                ],
+                [
+                  "`value is \"a\", \"b\", or \"c\"`",
+                  "True for any listed value."
                 ]
               ],
               "filterable": true
@@ -3121,6 +3150,10 @@
                 [
                   "`If condition, action and action.`",
                   "One-line branch with several actions."
+                ],
+                [
+                  "`to answer a line of text`",
+                  "A text parameter written without parentheses."
                 ]
               ],
               "filterable": true
@@ -3152,6 +3185,10 @@
                 [
                   "`where name is value`",
                   "Bind a value for one sentence."
+                ],
+                [
+                  "`If condition, action and action.`",
+                  "One-line branch with several actions."
                 ]
               ],
               "filterable": true
@@ -3187,6 +3224,14 @@
                 [
                   "`Break.` / `Continue.`",
                   "Loop control."
+                ],
+                [
+                  "`If condition, continue.`",
+                  "Skip the rest of this pass."
+                ],
+                [
+                  "`Repeat while true` + a later paragraph",
+                  "An infinite loop body may continue across a blank line."
                 ]
               ],
               "filterable": true
@@ -3363,6 +3408,10 @@
                 [
                   "`the rest of text after 5`",
                   "Tail of a text value."
+                ],
+                [
+                  "`Trim text into clean`",
+                  "Store trimmed text in a destination."
                 ]
               ],
               "filterable": true
