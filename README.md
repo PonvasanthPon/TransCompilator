@@ -92,7 +92,7 @@ writer's language and the project becomes a complete public artifact.
   novel-style semantic typography with `tc_highlight`, remains offline-capable
   through a Service Worker, and uses the strict seven-color editorial palette.
 - **Interactive Learning & Reference Hub:** [learn.html](https://ponvasanthpon.github.io/TransCompilator/learn.html).
-  Twenty-seven chapters, 57 live examples, 24 exercises, and a filterable phrase
+  Twenty-eight chapters, 59 live examples, 25 exercises, and a filterable phrase
   sheet, all executed on the same `tc_wasm.wasm` engine.
 - **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
   chunk bundles, a JavaScript-free catalog, 1,000 problem pages, and JSON-LD.
@@ -101,6 +101,11 @@ writer's language and the project becomes a complete public artifact.
   shared state, natural `List`/`String`/`Map`/`Bitwise` prose, inline shared
   initializers, flowing multi-sentence paragraph blocks, list-item
   `Increase`/`Decrease`, and native 2D grids.
+- **Narrative prose:** possessive and existential quantities such as
+  `They had five minutes left.` and `There were four lanterns.`, story-paced
+  ordinal loops, `For the first` / `For the remaining` / `When the fifth
+  arrived` branches, and verbatim literary dialogue all lower to the same
+  verified Core-7 runtime.
 - **Native 2D grids:** declarations such as
   `The grid is a rows by cols grid of zeros.` and reads/writes such as
   `cell row, col of grid` lower to a flat `List<whole number>` plus stride
@@ -153,7 +158,7 @@ writer's language and the project becomes a complete public artifact.
   tag-driven prebuilt Linux x86_64 release tarball workflow.
 - **Hardening:** 10,000-input adversarial fuzz sweeps across native, LSP, and
   WASM; checked text/list bounds; UTF-8-safe tokenization and LSP positions;
-  Link Grammar crash guards; **1,175** native tests; zero external crates.
+  Link Grammar crash guards; **1,184** native tests; zero external crates.
 
 ## Eight Novel-Prose Programs
 
@@ -396,7 +401,7 @@ The project separates three different claims instead of conflating them:
 |---|---|
 | **1,000 eligible algorithmic MBT programs** | Every eligible algorithmic problem in `#0001-#1379` passes `tc interp`, static zero-libc ELF64, and `tc_wasm.wasm` with identical stdout, zero silhouette violations, and real Core-7 runtime control flow. The 379 non-algorithmic or excluded problems in that range are listed in `benchmarks/leetcode/ledger.json`. |
 | **700 differential-oracle cases** | 50 core algorithms, each with 7 deterministic edge cases and 7 seeded-random cases, checked against an independent pure-Python reference on both `tc interp` and native static ELF64. |
-| **1,175 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
+| **1,184 native tests** | Workspace tests, std purity gates, interpreter/ELF64 parity, LSP/editor suites, orthogonality matrix, and documentation consistency. |
 
 The first row proves three-way parity on recorded fixtures. It is not, by
 itself, evidence of correctness on arbitrary inputs. The second row supplies

@@ -67,16 +67,19 @@ human-readable version history; release tags are SemVer-compatible.
 - Native Link Grammar vs. closed-class fallback equivalence suite covering 27
   representative programs, including all eight README samples.
 - Interactive Learning & Reference Hub at `web/site/learn.html`: four parts,
-  27 chapters, 57 live examples, 24 exercises, filterable phrase tables,
+  28 chapters, 59 live examples, 25 exercises, filterable phrase tables,
   `localStorage` progress, and a Playground handoff. Every example and
   exercise solution is executed on `tc_wasm.wasm` by
   `scripts/verify_learn_examples.py`.
 - Learn Hub systems chapter and reference coverage for `that`, ASCII case
   conversion, rounding and powers, `Write`/standard error, EOF detection, the
   `os` module, process spawning, stdout capture, redirection, pipelines,
-  signal control, and local sibling modules. `learn-data.json?v=5` accompanies
-  the `tc-playground-v16` cache.
-- Service Worker cache bumped to `tc-playground-v16` with the Learn Hub assets
+  signal control, and local sibling modules.
+- Narrative-prose chapter and reference tables covering possessive and
+  existential quantities, story-paced loops with ordinal bounds, range and
+  arrival branches, and verbatim literary dialogue. `learn-data.json?v=6` accompanies
+  the `tc-playground-v17` cache.
+- Service Worker cache bumped to `tc-playground-v17` with the Learn Hub assets
   precached for offline reading and execution.
 - Learn Hub editorial pass: calm sidebar hierarchy, versioned progress storage
   with a reset control, breadcrumb-level Prev/Next links, light table headers,
@@ -89,7 +92,15 @@ human-readable version history; release tags are SemVer-compatible.
   operators, conditions, loops, lists, maps, grids, input, functions,
   recursion, modules, files, CSV, JSON, and testing. Compiler-architecture
   chapters and epigraphs were removed.
-- Native suite expanded to **1,175 tests**.
+- Native suite expanded to **1,184 tests**.
+- Narrative-prose lowering: post-nominal `left`/`remaining` and transitive
+  `break <noun>` no longer masquerade as computational keywords; possessive
+  and existential quantities bind to ordinary locals; `As each`/`With every`/
+  `Through every` story loops resolve ordinal bounds, `the last` resolves to
+  the matching quantity, range and arrival branches lower to runtime `If`
+  nodes, and speech-attributed quotations lower to verbatim `Show` output.
+- Highlight spans now retain terminal sentence punctuation, so omitted prose
+  comments never leave an orphaned period on caret lines.
 
 ### Changed
 
