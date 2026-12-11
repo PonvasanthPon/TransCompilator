@@ -544,6 +544,13 @@ fn augmented_sources(
         || source_text.contains("character ");
     let wants_os = source_text.contains("argument count")
         || source_text.contains("argument ")
+        || source_text.contains("find executable ")
+        || source_text.contains("resolve command ")
+        || source_text.contains("run command ")
+        || source_text.contains("capture output of ")
+        || source_text.contains("run pipeline ")
+        || source_text.contains("ignore interrupt signal")
+        || source_text.contains("restore interrupt signal")
         || source_text.contains("environment variable ")
         || source_text.contains("current directory")
         || source_text.contains("change directory to ")

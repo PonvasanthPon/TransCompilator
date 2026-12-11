@@ -1512,6 +1512,14 @@ fn lsp_systems_surface_has_no_diagnostics() {
         "Show path exists \"/tmp\".\n",
         "Show is directory \"/tmp\".\n",
         "Show is executable \"/bin/sh\".\n",
+        "Show find executable \"sh\".\n",
+        "Let args be List of TcString.\n",
+        "Let code be run command \"/bin/echo\" with args.\n",
+        "Let captured be capture output of \"/bin/echo\" with args.\n",
+        "Let stages be List of TcString.\n",
+        "Let pipeline code be run pipeline stages.\n",
+        "Show ignore interrupt signal.\n",
+        "Show restore interrupt signal.\n",
     );
     let (_, responses) = run(vec![
         request(1, "initialize", object([])),
@@ -1522,6 +1530,47 @@ fn lsp_systems_surface_has_no_diagnostics() {
     let batches = diagnostics_after(&responses, uri);
     assert_eq!(batches.len(), 1);
     assert!(batches[0].is_empty(), "{:?}", batches[0]);
+}
+
+#[test]
+fn lsp_local_sibling_imports_have_no_diagnostics() {
+    let root = std::env::temp_dir().join(format!("tc_lsp_local_modules_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).expect("local module dir");
+    fs::write(
+        root.join("helper_a.eng"),
+        concat!(
+            "Use core.\n\n",
+            "Publicly, to get alpha, named helper_alpha, giving a whole number.\n",
+            "Call this as \"alpha value\".\n",
+            "Give back 20.\n",
+        ),
+    )
+    .expect("helper a");
+    fs::write(
+        root.join("helper_b.eng"),
+        concat!(
+            "Use core.\n\n",
+            "Publicly, to get beta, named helper_beta, giving a whole number.\n",
+            "Call this as \"beta value\".\n",
+            "Give back 22.\n",
+        ),
+    )
+    .expect("helper b");
+    let main = root.join("main.eng");
+    let text = "Use helper_a.\nUse helper_b.\n\nShow alpha value.\nShow beta value.\n";
+    fs::write(&main, text).expect("main");
+    let uri = format!("file://{}", main.display());
+    let (_, responses) = run(vec![
+        request(1, "initialize", object([])),
+        open(&uri, text),
+        shutdown(),
+        exit(),
+    ]);
+    let batches = diagnostics_after(&responses, &uri);
+    assert_eq!(batches.len(), 1);
+    assert!(batches[0].is_empty(), "{:?}", batches[0]);
+    let _ = fs::remove_dir_all(&root);
 }
 
 #[test]

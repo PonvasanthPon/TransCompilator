@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use std::path::{Component, Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
+use std::process::{ChildStdout, Command, Stdio};
 
 use crate::ir::{BinOp, CallTarget, Expr, Function, Module, Stmt, UnOp};
 use crate::types::Type;
@@ -315,6 +317,9 @@ struct Vm<'a> {
     cwd: Option<PathBuf>,
     open_files: HashMap<u64, File>,
     dir_handles: HashMap<u64, DirCursor>,
+    // Native host-process PATH lookup uses this environment; wasm has none.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    environment: Vec<String>,
     next_fd: u64,
 }
 
@@ -368,7 +373,399 @@ impl<'a> Vm<'a> {
             cwd: cwd.map(Path::to_path_buf),
             open_files: HashMap::new(),
             dir_handles: HashMap::new(),
+            environment: Vec::new(),
             next_fd: 3,
+        }
+    }
+
+    // Native process helpers; wasm uses safe fallbacks instead.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn read_tcstring(&self, address: u64) -> Result<String, InterpError> {
+        let data = self.memory.read_uint(address, 8)?;
+        let len = self.memory.read_uint(address + 8, 8)?;
+        let len = usize::try_from(len)
+            .map_err(|_| InterpError::TypeError("text length does not fit".into()))?;
+        if len == 0 {
+            return Ok(String::new());
+        }
+        let bytes = self.memory.read(data, len)?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    // Native process helpers; wasm uses safe fallbacks instead.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn read_tcstring_list(&self, address: u64) -> Result<Vec<String>, InterpError> {
+        let data = self.memory.read_uint(address, 8)?;
+        let len = self.memory.read_uint(address + 8, 8)?;
+        let len = usize::try_from(len)
+            .map_err(|_| InterpError::TypeError("list length does not fit".into()))?;
+        let mut values = Vec::with_capacity(len);
+        for index in 0..len {
+            let item = data + u64::try_from(index).expect("index fits") * 24;
+            values.push(self.read_tcstring(item)?);
+        }
+        Ok(values)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn host_executable(&self, name: &str, environment: &[String]) -> Option<PathBuf> {
+        let executable = |path: &Path| {
+            let Ok(metadata) = std::fs::metadata(path) else {
+                return false;
+            };
+            if !metadata.is_file() {
+                return false;
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt as _;
+                metadata.permissions().mode() & 0o111 != 0
+            }
+            #[cfg(not(unix))]
+            {
+                true
+            }
+        };
+        if name.contains('/') {
+            let path = self.os_path(name);
+            return executable(&path).then_some(path);
+        }
+        let path_text = environment
+            .iter()
+            .find_map(|entry| entry.strip_prefix("PATH="))
+            .map(str::to_owned)
+            .or_else(|| std::env::var("PATH").ok())
+            .unwrap_or_default();
+        for directory in path_text.split(':') {
+            let candidate = if directory.is_empty() {
+                self.os_path(name)
+            } else {
+                self.os_path(&format!("{directory}/{name}"))
+            };
+            if executable(&candidate) {
+                return Some(candidate);
+            }
+        }
+        None
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn host_status_code(status: std::process::ExitStatus) -> i64 {
+        if let Some(code) = status.code() {
+            return i64::from(code);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::ExitStatusExt as _;
+            status.signal().map_or(-1, |signal| 128 + i64::from(signal))
+        }
+        #[cfg(not(unix))]
+        {
+            -1
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn host_run_command(
+        &self,
+        program: &str,
+        arguments: &[String],
+        environment: &[String],
+        infile: &str,
+        outfile: &str,
+        append: bool,
+    ) -> i64 {
+        let lookup = if environment.is_empty() {
+            self.environment.as_slice()
+        } else {
+            environment
+        };
+        let Some(executable) = self.host_executable(program, lookup) else {
+            return 127;
+        };
+        let mut command = Command::new(&executable);
+        command.args(arguments);
+        if !environment.is_empty() {
+            command.env_clear();
+            for entry in environment {
+                if let Some((key, value)) = entry.split_once('=') {
+                    command.env(key, value);
+                }
+            }
+        }
+        if let Some(cwd) = &self.cwd {
+            command.current_dir(cwd);
+        }
+        if infile.is_empty() {
+            command.stdin(Stdio::inherit());
+        } else {
+            let path = self.os_path(infile);
+            let Ok(file) = File::open(path) else {
+                return 2;
+            };
+            command.stdin(Stdio::from(file));
+        }
+        if outfile.is_empty() {
+            command.stdout(Stdio::inherit());
+        } else {
+            let path = self.os_path(outfile);
+            let Ok(file) = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .append(append)
+                .truncate(!append)
+                .open(path)
+            else {
+                return 2;
+            };
+            command.stdout(Stdio::from(file));
+        }
+        command.stderr(Stdio::inherit());
+        match command.status() {
+            Ok(status) => Self::host_status_code(status),
+            Err(_) => 127,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn host_capture(&self, program: &str, arguments: &[String], environment: &[String]) -> Vec<u8> {
+        let lookup = if environment.is_empty() {
+            self.environment.as_slice()
+        } else {
+            environment
+        };
+        let Some(executable) = self.host_executable(program, lookup) else {
+            return Vec::new();
+        };
+        let mut command = Command::new(&executable);
+        command.args(arguments);
+        if !environment.is_empty() {
+            command.env_clear();
+            for entry in environment {
+                if let Some((key, value)) = entry.split_once('=') {
+                    command.env(key, value);
+                }
+            }
+        }
+        if let Some(cwd) = &self.cwd {
+            command.current_dir(cwd);
+        }
+        command.stdin(Stdio::inherit());
+        command.stdout(Stdio::piped());
+        command.stderr(Stdio::inherit());
+        command
+            .output()
+            .map_or_else(|_| Vec::new(), |output| output.stdout)
+    }
+
+    // Native process helpers; wasm uses safe fallbacks instead.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn host_write_tcstring(
+        &mut self,
+        module: &Module,
+        address: u64,
+        bytes: &[u8],
+    ) -> FlowResult<()> {
+        let capacity = bytes.len().saturating_add(1);
+        let allocator = module
+            .functions
+            .iter()
+            .position(|function| function.name == "alloc__heap_alloc")
+            .ok_or_else(|| {
+                FlowError::Error(InterpError::Internal(
+                    "std allocator is missing from the module".into(),
+                ))
+            })?;
+        let result =
+            self.call_function(module, allocator, &[Value::new(Type::U64, capacity as u64)])?;
+        let data = result.map_or(0, |value| value.bits);
+        if !bytes.is_empty() {
+            self.memory.write(data, bytes)?;
+        }
+        self.memory.write_uint(data + bytes.len() as u64, 1, 0)?;
+        self.memory.write_uint(address, 8, data)?;
+        self.memory.write_uint(address + 8, 8, bytes.len() as u64)?;
+        self.memory.write_uint(address + 16, 8, capacity as u64)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn host_pipeline(&self, stages: &[String], infile: &str, outfile: &str, append: bool) -> i64 {
+        if stages.is_empty() {
+            return -1;
+        }
+        let mut children: Vec<std::process::Child> = Vec::new();
+        let mut previous: Option<ChildStdout> = None;
+        for (index, line) in stages.iter().enumerate() {
+            let tokens = line
+                .split(' ')
+                .filter(|token| !token.is_empty())
+                .collect::<Vec<_>>();
+            let Some(program) = tokens.first().copied() else {
+                for child in &mut children {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+                return -1;
+            };
+            let lookup = self.environment.as_slice();
+            let Some(executable) = self.host_executable(program, lookup) else {
+                for child in &mut children {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+                return 127;
+            };
+            let mut command = Command::new(executable);
+            command.args(&tokens[1..]);
+            if let Some(cwd) = &self.cwd {
+                command.current_dir(cwd);
+            }
+            if index == 0 {
+                if infile.is_empty() {
+                    command.stdin(Stdio::inherit());
+                } else {
+                    let path = self.os_path(infile);
+                    let Ok(file) = File::open(path) else {
+                        for child in &mut children {
+                            let _ = child.kill();
+                            let _ = child.wait();
+                        }
+                        return 2;
+                    };
+                    command.stdin(Stdio::from(file));
+                }
+            } else if let Some(previous) = previous.take() {
+                command.stdin(Stdio::from(previous));
+            }
+            if index + 1 == stages.len() {
+                if outfile.is_empty() {
+                    command.stdout(Stdio::inherit());
+                } else {
+                    let path = self.os_path(outfile);
+                    let Ok(file) = OpenOptions::new()
+                        .write(true)
+                        .create(true)
+                        .append(append)
+                        .truncate(!append)
+                        .open(path)
+                    else {
+                        for child in &mut children {
+                            let _ = child.kill();
+                            let _ = child.wait();
+                        }
+                        return 2;
+                    };
+                    command.stdout(Stdio::from(file));
+                }
+            } else {
+                command.stdout(Stdio::piped());
+            }
+            command.stderr(Stdio::inherit());
+            if let Ok(mut child) = command.spawn() {
+                if index + 1 < stages.len() {
+                    previous = child.stdout.take();
+                }
+                children.push(child);
+            } else {
+                for child in &mut children {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+                return 127;
+            }
+        }
+        let last = children.len().saturating_sub(1);
+        let mut last_code = -1;
+        for (index, mut child) in children.into_iter().enumerate() {
+            match child.wait() {
+                Ok(status) if index == last => last_code = Self::host_status_code(status),
+                Ok(_) => {}
+                Err(_) if index == last => last_code = -1,
+                Err(_) => {}
+            }
+        }
+        last_code
+    }
+
+    fn host_process_call(
+        &mut self,
+        module: &Module,
+        function_id: usize,
+        args: &[Value],
+    ) -> FlowResult<Option<Value>> {
+        let Some(name) = module
+            .functions
+            .get(function_id)
+            .map(|function| function.name.as_str())
+        else {
+            return Ok(None);
+        };
+        match name {
+            "os__os_run_command_full" => {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    return Ok(Some(Value::new(Type::I64, (-1i64) as u64)));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let program = self.read_tcstring(args[0].bits)?;
+                    let arguments = self.read_tcstring_list(args[1].bits)?;
+                    let environment = self.read_tcstring_list(args[2].bits)?;
+                    let infile = self.read_tcstring(args[3].bits)?;
+                    let outfile = self.read_tcstring(args[4].bits)?;
+                    let append = args[5].truthy();
+                    let code = self.host_run_command(
+                        &program,
+                        &arguments,
+                        &environment,
+                        &infile,
+                        &outfile,
+                        append,
+                    );
+                    Ok(Some(Value::new(Type::I64, code as u64)))
+                }
+            }
+            "os__os_capture_output_full" => {
+                let ret = module
+                    .functions
+                    .get(function_id)
+                    .map_or(Type::Void, |function| function.ret.clone());
+                #[cfg(target_arch = "wasm32")]
+                {
+                    let sret = args.first().map_or(0, |value| value.bits);
+                    self.memory.write_uint(sret, 8, 0)?;
+                    self.memory.write_uint(sret + 8, 8, 0)?;
+                    self.memory.write_uint(sret + 16, 8, 0)?;
+                    return Ok(Some(Value::zero(&ret)));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let sret = args[0].bits;
+                    let program = self.read_tcstring(args[1].bits)?;
+                    let arguments = self.read_tcstring_list(args[2].bits)?;
+                    let environment = self.read_tcstring_list(args[3].bits)?;
+                    let bytes = self.host_capture(&program, &arguments, &environment);
+                    self.host_write_tcstring(module, sret, &bytes)?;
+                    Ok(Some(Value::zero(&ret)))
+                }
+            }
+            "os__os_run_pipeline_full" => {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    return Ok(Some(Value::new(Type::I64, (-1i64) as u64)));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let stages = self.read_tcstring_list(args[0].bits)?;
+                    let infile = self.read_tcstring(args[1].bits)?;
+                    let outfile = self.read_tcstring(args[2].bits)?;
+                    let append = args[3].truthy();
+                    let code = self.host_pipeline(&stages, &infile, &outfile, append);
+                    Ok(Some(Value::new(Type::I64, code as u64)))
+                }
+            }
+            _ => Ok(None),
         }
     }
 
@@ -778,6 +1175,9 @@ impl<'a> Vm<'a> {
                 let mut values = Vec::with_capacity(args.len());
                 for arg in args {
                     values.push(self.eval(module, function, frame, arg)?);
+                }
+                if let Some(result) = self.host_process_call(module, callee.0, &values)? {
+                    return Ok(result);
                 }
                 let result = self.call_function(module, callee.0, &values)?;
                 let ret = module
@@ -1425,6 +1825,7 @@ impl<'a> Vm<'a> {
             1 => self.write_fd(args),
             3 => self.close_fd(arg(0)),
             8 => self.seek_fd(args),
+            13 => Ok(Value::new(Type::I64, 0)),
             21 => self.access(args),
             79 => self.getcwd(args),
             80 => self.chdir(args),

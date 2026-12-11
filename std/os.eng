@@ -1,6 +1,6 @@
 A small operating-system interface for command-line programs.
 
-Use core, io, list, and string.
+Use alloc, core, io, list, and string.
 
 Keep a shared startup argument count as a whole number.
 Keep a shared startup argument vector as a pointer to pointer to byte.
@@ -143,3 +143,553 @@ Give back entries.
 Publicly, to exit with given code as a whole number, named os_exit.
 Call this as "exit with code <code>".
 Ask Linux kernel 60 with code.
+
+Publicly, to read a little endian number given p as a pointer to byte, giving a whole number.
+Call this as "read little endian at <p>".
+Let value start at 0.
+Let factor start at 1.
+Let index start at 0 as an unsigned number.
+Repeat while index is less than 4.
+Let piece be (item index of p) as a whole number.
+Let product be piece times factor.
+Add product to value.
+Set factor to factor times 256.
+Add 1 to index.
+End the loop.
+Give back value.
+
+Publicly, to find executable given name as a TcString, named os_find_executable, giving TcString.
+Call this as "find executable <name>".
+Call this as "resolve command <name>".
+If name's len is zero, give back create an empty text.
+Let has slash be false.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than name's len.
+If item position of name's data is 47, set has slash to true.
+Add 1 to position.
+End the loop.
+If has slash.
+If is executable name, give back name.
+Give back create an empty text.
+End the condition.
+Let path be environment variable "PATH".
+If path's len is zero, give back create an empty text.
+Let directories be split path by ":".
+Let index start at 0 as an unsigned number.
+Repeat while index is less than directories's len.
+Let directory be item index of directories's data.
+Let candidate be name.
+If directory's len is more than 0.
+Let parts be List of TcString.
+push directory to address of parts.
+push name to address of parts.
+Set candidate to join parts with "/".
+free list address of parts.
+End the condition.
+If is executable candidate.
+free list address of directories.
+Give back candidate.
+End the condition.
+Add 1 to index.
+End the loop.
+free list address of directories.
+Give back create an empty text.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, environment as List of TcString, infile as a TcString, outfile as a TcString, appendflag as a truth value, named os_run_command_full, giving a whole number.
+Call this as "run command <program> with <arguments> and environment <environment> input <infile> output <outfile> append <appendflag>".
+Call this as "status of running <program> with <arguments> and environment <environment> input <infile> output <outfile> append <appendflag>".
+Let resolved be find executable program.
+If resolved's len is zero, give back 127.
+Let count be arguments's len.
+Let slots be count plus 2.
+Let need be slots times 8.
+Let argvraw be allocate need bytes.
+Let argv be argvraw as a pointer to pointer to byte.
+Set item 0 of argv to resolved's data.
+Let index start at 0 as an unsigned number.
+Repeat while index is less than count.
+Let piece be item index of arguments's data.
+Set item (index plus 1) of argv to piece's data.
+Add 1 to index.
+End the loop.
+Set item (count plus 1) of argv to no address.
+Let envp be startup environment vector.
+Let envraw be no address.
+If environment's len is more than 0.
+Let envsize be (environment's len plus 1) times 8.
+Set envraw to allocate envsize.
+Let envptr be envraw as a pointer to pointer to byte.
+Let slot start at 0 as an unsigned number.
+Repeat while slot is less than environment's len.
+Let entry be item slot of environment's data.
+Set item slot of envptr to entry's data.
+Add 1 to slot.
+End the loop.
+Set item environment's len of envptr to no address.
+Set envp to envptr.
+End the condition.
+Let infd start at -1.
+If infile's len is more than 0.
+Set infd to ask Linux kernel 257 with -100, infile's data, 0, and 0.
+If infd is less than 0.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+Give back -2.
+End the condition.
+End the condition.
+Let outfd start at -1.
+If outfile's len is more than 0.
+Let flags start at 577.
+If appendflag, set flags to 1089.
+Set outfd to ask Linux kernel 257 with -100, outfile's data, flags, and 420.
+If outfd is less than 0.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+Give back -2.
+End the condition.
+End the condition.
+Let child be ask Linux kernel 57 with 0.
+If child is less than 0.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+Give back -1.
+End the condition.
+If child is 0.
+If infd is at least 0.
+Ask Linux kernel 33 with infd, and 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 33 with outfd, and 1.
+Ask Linux kernel 3 with outfd.
+End the condition.
+Let action be block of 32 byte.
+Set item 0 of action to 0.
+Ask Linux kernel 13 with 2, address of item 0 of action, 0, and 8.
+Ask Linux kernel 59 with resolved's data, argv, and envp.
+Ask Linux kernel 60 with 127.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+Let state be block of 4 byte.
+Let waited be ask Linux kernel 61 with child, address of item 0 of state, 0, and 0.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+If waited is less than 0, give back -1.
+Let code be read little endian at address of item 0 of state.
+Let signal be code modulo 128.
+If signal is not 0, give back 128 plus signal.
+Give back (code divided by 256) modulo 256.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, named os_run_command, giving a whole number.
+Call this as "run command <program> with <arguments>".
+Let env be List of TcString.
+Let empty be create an empty text.
+Give back status of running program with arguments and environment env input empty output empty append false.
+
+Publicly, to run command given program as a TcString, named os_run_command_bare, giving a whole number.
+Call this as "run command <program>".
+Let arguments be List of TcString.
+Let env be List of TcString.
+Let empty be create an empty text.
+Give back status of running program with arguments and environment env input empty output empty append false.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, environment as List of TcString, named os_run_command_env, giving a whole number.
+Call this as "run command <program> with <arguments> and environment <environment>".
+Let empty be create an empty text.
+Give back status of running program with arguments and environment environment input empty output empty append false.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, infile as a TcString, outfile as a TcString, appendflag as a truth value, named os_run_command_io, giving a whole number.
+Call this as "run command <program> with <arguments> input <infile> output <outfile> append <appendflag>".
+Let env be List of TcString.
+Give back status of running program with arguments and environment env input infile output outfile append appendflag.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, outfile as a TcString, named os_run_command_save, giving a whole number.
+Call this as "run command <program> with <arguments> saving output to <outfile>".
+Let env be List of TcString.
+Let empty be create an empty text.
+Give back status of running program with arguments and environment env input empty output outfile append false.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, outfile as a TcString, named os_run_command_append, giving a whole number.
+Call this as "run command <program> with <arguments> appending output to <outfile>".
+Let env be List of TcString.
+Let empty be create an empty text.
+Give back status of running program with arguments and environment env input empty output outfile append true.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, infile as a TcString, named os_run_command_read, giving a whole number.
+Call this as "run command <program> with <arguments> reading input from <infile>".
+Let env be List of TcString.
+Let empty be create an empty text.
+Give back status of running program with arguments and environment env input infile output empty append false.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, infile as a TcString, outfile as a TcString, named os_run_command_read_save, giving a whole number.
+Call this as "run command <program> with <arguments> reading input from <infile> saving output to <outfile>".
+Let env be List of TcString.
+Give back status of running program with arguments and environment env input infile output outfile append false.
+
+Publicly, to run command given program as a TcString, arguments as List of TcString, infile as a TcString, outfile as a TcString, named os_run_command_read_append, giving a whole number.
+Call this as "run command <program> with <arguments> reading input from <infile> appending output to <outfile>".
+Let env be List of TcString.
+Give back status of running program with arguments and environment env input infile output outfile append true.
+
+Publicly, to capture output given program as a TcString, arguments as List of TcString, environment as List of TcString, named os_capture_output_full, giving TcString.
+Call this as "capture output of <program> with <arguments> and environment <environment>".
+Call this as "captured output of <program> with <arguments> and environment <environment>".
+Let resolved be find executable program.
+If resolved's len is zero, give back create an empty text.
+Let count be arguments's len.
+Let slots be count plus 2.
+Let need be slots times 8.
+Let argvraw be allocate need bytes.
+Let argv be argvraw as a pointer to pointer to byte.
+Set item 0 of argv to resolved's data.
+Let index start at 0 as an unsigned number.
+Repeat while index is less than count.
+Let piece be item index of arguments's data.
+Set item (index plus 1) of argv to piece's data.
+Add 1 to index.
+End the loop.
+Set item (count plus 1) of argv to no address.
+Let envp be startup environment vector.
+Let envraw be no address.
+If environment's len is more than 0.
+Let envsize be (environment's len plus 1) times 8.
+Set envraw to allocate envsize bytes.
+Let envptr be envraw as a pointer to pointer to byte.
+Let slot start at 0 as an unsigned number.
+Repeat while slot is less than environment's len.
+Let entry be item slot of environment's data.
+Set item slot of envptr to entry's data.
+Add 1 to slot.
+End the loop.
+Set item environment's len of envptr to no address.
+Set envp to envptr.
+End the condition.
+Let pipefds be block of 8 byte.
+Let pipe result be ask Linux kernel 22 with address of item 0 of pipefds.
+If pipe result is less than 0.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+Give back create an empty text.
+End the condition.
+Let readfd be read little endian at address of item 0 of pipefds.
+Let writefd be read little endian at address of item 4 of pipefds.
+Let child be ask Linux kernel 57 with 0.
+If child is less than 0.
+Ask Linux kernel 3 with readfd.
+Ask Linux kernel 3 with writefd.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+Give back create an empty text.
+End the condition.
+If child is 0.
+Ask Linux kernel 3 with readfd.
+Ask Linux kernel 33 with writefd, and 1.
+Ask Linux kernel 3 with writefd.
+Let action be block of 32 byte.
+Set item 0 of action to 0.
+Ask Linux kernel 13 with 2, address of item 0 of action, 0, and 8.
+Ask Linux kernel 59 with resolved's data, argv, and envp.
+Ask Linux kernel 60 with 127.
+End the condition.
+Ask Linux kernel 3 with writefd.
+Let captured be create an empty text.
+Let buffer be block of 4096 byte.
+Let reading be true.
+Repeat while reading.
+Let got be ask Linux kernel 0 with readfd, address of item 0 of buffer, and 4096.
+If got is at most 0.
+Set reading to false.
+End the condition.
+If reading.
+Let limit be got as an unsigned number.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than limit.
+Let code be (item position of buffer) as a byte.
+Append byte code to address of captured.
+Add 1 to position.
+End the loop.
+End the condition.
+End the loop.
+Ask Linux kernel 3 with readfd.
+Let state be block of 4 byte.
+Ask Linux kernel 61 with child, address of item 0 of state, 0, and 0.
+Release memory at argvraw.
+If envraw is not empty.
+Release memory at envraw.
+End the condition.
+Give back captured.
+
+Publicly, to capture output given program as a TcString, arguments as List of TcString, named os_capture_output, giving TcString.
+Call this as "capture output of <program> with <arguments>".
+Let env be List of TcString.
+Give back captured output of program with arguments and environment env.
+
+Publicly, to release descriptors given fds as a pointer to byte, count as an unsigned number.
+Call this as "release descriptors <fds> and <count>".
+Let index start at 0 as an unsigned number.
+Repeat while index is less than count.
+Let fd be read little endian at address of item (index times 4) of fds.
+Ask Linux kernel 3 with fd as an unsigned number.
+Add 1 to index.
+End the loop.
+
+Publicly, to run pipeline given stages as List of TcString, infile as a TcString, outfile as a TcString, appendflag as a truth value, named os_run_pipeline_full, giving a whole number.
+Call this as "run pipeline <stages> input <infile> output <outfile> append <appendflag>".
+Call this as "status of pipeline <stages> input <infile> output <outfile> append <appendflag>".
+If stages's len is zero, give back -1.
+Let pipe count be stages's len minus 1.
+Let piperaw be no address.
+Let pipes be no address as a pointer to byte.
+If pipe count is more than 0.
+Let pipeneed be pipe count times 8.
+Set piperaw to allocate pipeneed bytes.
+Set pipes to piperaw as a pointer to byte.
+Let pipe index start at 0 as an unsigned number.
+Repeat while pipe index is less than pipe count.
+Let pipe result be ask Linux kernel 22 with address of item (pipe index times 8) of pipes.
+If pipe result is less than 0.
+Let made be pipe index times 2.
+release descriptors pipes and made.
+Release memory at piperaw.
+Give back -1.
+End the condition.
+Add 1 to pipe index.
+End the loop.
+End the condition.
+Let infd start at -1.
+If infile's len is more than 0.
+Set infd to ask Linux kernel 257 with -100, infile's data, 0, and 0.
+If infd is less than 0.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If pipe count is more than 0.
+Release memory at piperaw.
+End the condition.
+Give back -2.
+End the condition.
+End the condition.
+Let outfd start at -1.
+If outfile's len is more than 0.
+Let flags start at 577.
+If appendflag, set flags to 1089.
+Set outfd to ask Linux kernel 257 with -100, outfile's data, flags, and 420.
+If outfd is less than 0.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If pipe count is more than 0.
+Release memory at piperaw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+Give back -2.
+End the condition.
+End the condition.
+Let pids be List of whole number.
+Let stage index start at 0 as an unsigned number.
+Repeat while stage index is less than stages's len.
+Let line be item stage index of stages's data.
+Let pieces be split line by " ".
+Let tokens be List of TcString.
+Let piece index start at 0 as an unsigned number.
+Repeat while piece index is less than pieces's len.
+Let piece be item piece index of pieces's data.
+If piece's len is more than 0.
+push piece to address of tokens.
+End the condition.
+Add 1 to piece index.
+End the loop.
+free list address of pieces.
+If tokens's len is zero.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If pipe count is more than 0.
+Release memory at piperaw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+free list address of tokens.
+free list address of pids.
+Give back -1.
+End the condition.
+Let program be item 0 of tokens's data.
+Let resolved be find executable program.
+If resolved's len is zero.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If pipe count is more than 0.
+Release memory at piperaw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+free list address of tokens.
+free list address of pids.
+Give back 127.
+End the condition.
+Let count be tokens's len.
+Let slots be count plus 1.
+Let need be slots times 8.
+Let argvraw be allocate need bytes.
+Let argv be argvraw as a pointer to pointer to byte.
+Set item 0 of argv to resolved's data.
+Let arg index start at 1 as an unsigned number.
+Repeat while arg index is less than count.
+Let piece be item arg index of tokens's data.
+Set item arg index of argv to piece's data.
+Add 1 to arg index.
+End the loop.
+Set item count of argv to no address.
+Let child be ask Linux kernel 57 with 0.
+If child is less than 0.
+Release memory at argvraw.
+free list address of tokens.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If pipe count is more than 0.
+Release memory at piperaw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+free list address of pids.
+Give back -1.
+End the condition.
+If child is 0.
+If stage index is 0 and infd is at least 0.
+Ask Linux kernel 33 with infd, and 0.
+End the condition.
+If stage index is more than 0.
+Let previous read be read little endian at address of item ((stage index minus 1) times 8) of pipes.
+Ask Linux kernel 33 with previous read, and 0.
+End the condition.
+If stage index is less than pipe count.
+Let current write be read little endian at address of item (stage index times 8 plus 4) of pipes.
+Ask Linux kernel 33 with current write, and 1.
+End the condition.
+If stage index is pipe count and outfd is at least 0.
+Ask Linux kernel 33 with outfd, and 1.
+End the condition.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+Let action be block of 32 byte.
+Set item 0 of action to 0.
+Ask Linux kernel 13 with 2, address of item 0 of action, 0, and 8.
+Ask Linux kernel 59 with resolved's data, argv, and startup environment vector.
+Ask Linux kernel 60 with 127.
+End the condition.
+push child to address of pids.
+Release memory at argvraw.
+free list address of tokens.
+Add 1 to stage index.
+End the loop.
+Let descriptor count be pipe count times 2.
+release descriptors pipes and descriptor count.
+If pipe count is more than 0.
+Release memory at piperaw.
+End the condition.
+If infd is at least 0.
+Ask Linux kernel 3 with infd.
+End the condition.
+If outfd is at least 0.
+Ask Linux kernel 3 with outfd.
+End the condition.
+Let last code start at -1.
+Let wait index start at 0 as an unsigned number.
+Repeat while wait index is less than pids's len.
+Let child be item wait index of pids's data.
+Let state be block of 4 byte.
+Let waited be ask Linux kernel 61 with child, address of item 0 of state, 0, and 0.
+If waited is at least 0.
+Let status value be read little endian at address of item 0 of state.
+Let signal be status value modulo 128.
+Let code start at (status value divided by 256) modulo 256.
+If signal is not 0, set code to 128 plus signal.
+Set last code to code.
+End the condition.
+Add 1 to wait index.
+End the loop.
+free list address of pids.
+Give back last code.
+
+Publicly, to run pipeline given stages as List of TcString, named os_run_pipeline, giving a whole number.
+Call this as "run pipeline <stages>".
+Let empty be create an empty text.
+Give back status of pipeline stages input empty output empty append false.
+
+Publicly, to run pipeline given stages as List of TcString, outfile as a TcString, named os_run_pipeline_save, giving a whole number.
+Call this as "run pipeline <stages> saving output to <outfile>".
+Let empty be create an empty text.
+Give back status of pipeline stages input empty output outfile append false.
+
+Publicly, to run pipeline given stages as List of TcString, outfile as a TcString, named os_run_pipeline_append, giving a whole number.
+Call this as "run pipeline <stages> appending output to <outfile>".
+Let empty be create an empty text.
+Give back status of pipeline stages input empty output outfile append true.
+
+Publicly, to run pipeline given stages as List of TcString, infile as a TcString, named os_run_pipeline_read, giving a whole number.
+Call this as "run pipeline <stages> reading input from <infile>".
+Let empty be create an empty text.
+Give back status of pipeline stages input infile output empty append false.
+
+Publicly, to run pipeline given stages as List of TcString, infile as a TcString, outfile as a TcString, named os_run_pipeline_read_save, giving a whole number.
+Call this as "run pipeline <stages> reading input from <infile> saving output to <outfile>".
+Give back status of pipeline stages input infile output outfile append false.
+
+Publicly, to run pipeline given stages as List of TcString, infile as a TcString, outfile as a TcString, named os_run_pipeline_read_append, giving a whole number.
+Call this as "run pipeline <stages> reading input from <infile> appending output to <outfile>".
+Give back status of pipeline stages input infile output outfile append true.
+
+Publicly, to ignore interrupt signal, named os_ignore_interrupt, giving a whole number.
+Call this as "ignore interrupt signal".
+Let action be block of 32 byte.
+Set item 0 of action to 1.
+Give back ask Linux kernel 13 with 2, address of item 0 of action, 0, and 8.
+
+Publicly, to restore interrupt signal, named os_restore_interrupt, giving a whole number.
+Call this as "restore interrupt signal".
+Let action be block of 32 byte.
+Set item 0 of action to 0.
+Give back ask Linux kernel 13 with 2, address of item 0 of action, 0, and 8.

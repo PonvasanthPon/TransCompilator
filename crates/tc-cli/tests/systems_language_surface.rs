@@ -373,3 +373,341 @@ fn os_exit_code_runs_on_interp_and_elf() {
         7,
     );
 }
+
+#[test]
+fn find_executable_resolves_path_and_reports_missing() {
+    let root = temp_root("find-exec");
+    let source = write_program(
+        &root,
+        "Use os, string.\nShow find executable \"sh\".\nShow find executable \"nonexistent_cmd_xyz\".\n",
+    );
+    let interp = run_interp(&root, &source, &[], &[], None);
+    let elf_path = build_elf(&root, &source);
+    let elf = run_elf(&root, &elf_path, &[], &[], None);
+    for (name, output) in [("interp", &interp), ("elf", &elf)] {
+        assert_eq!(output.status.code(), Some(0), "{name} exit");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let lines = stdout.lines().collect::<Vec<_>>();
+        assert_eq!(lines.len(), 2, "{name} lines: {stdout:?}");
+        assert!(lines[0].ends_with("/sh"), "{name} path: {}", lines[0]);
+        assert!(lines[1].is_empty(), "{name} missing: {}", lines[1]);
+        assert!(output.stderr.is_empty(), "{name} stderr");
+    }
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn run_command_returns_child_exit_code_on_interp_and_elf() {
+    assert_parity(
+        "run-command",
+        concat!(
+            "Use os, string, list.\n",
+            "Let flag be create text from \"-c\" of length 2.\n",
+            "Let body be create text from \"exit 42\" of length 7.\n",
+            "Let args be List of TcString.\n",
+            "push flag to address of args.\n",
+            "push body to address of args.\n",
+            "Let code be run command \"/bin/sh\" with args.\n",
+            "Show code.\n",
+        ),
+        &[],
+        &[],
+        None,
+        "42\n",
+        "",
+        0,
+    );
+}
+
+#[test]
+fn capture_output_and_custom_environment_run_on_interp_and_elf() {
+    assert_parity(
+        "capture-output",
+        concat!(
+            "Use os, string, list.\n",
+            "Let word be create text from \"hello from englishell\" of length 21.\n",
+            "Let args be List of TcString.\n",
+            "push word to address of args.\n",
+            "Let got be capture output of \"/bin/echo\" with args.\n",
+            "Write got.\n",
+        ),
+        &[],
+        &[],
+        None,
+        "hello from englishell\n",
+        "",
+        0,
+    );
+    assert_parity(
+        "capture-environment",
+        concat!(
+            "Use os, string, list.\n",
+            "Let flag be create text from \"-c\" of length 2.\n",
+            "Let body be create text from \"echo $FOO\" of length 9.\n",
+            "Let args be List of TcString.\n",
+            "push flag to address of args.\n",
+            "push body to address of args.\n",
+            "Let setting be create text from \"FOO=bar\" of length 7.\n",
+            "Let env be List of TcString.\n",
+            "push setting to address of env.\n",
+            "Let got be capture output of \"/bin/sh\" with args and environment env.\n",
+            "Write got.\n",
+        ),
+        &[],
+        &[],
+        None,
+        "bar\n",
+        "",
+        0,
+    );
+}
+
+#[test]
+fn redirection_and_append_write_real_files_on_interp_and_elf() {
+    let root = temp_root("redirection");
+    let input = root.join("input.txt");
+    fs::write(&input, "hello redirection\n").expect("input");
+    let output = root.join("output.txt");
+    let source = write_program(
+        &root,
+        &format!(
+            concat!(
+                "Use os, string, list.\n",
+                "Let flag be create text from \"-c\" of length 2.\n",
+                "Let body be create text from \"cat\" of length 3.\n",
+                "Let args be List of TcString.\n",
+                "push flag to address of args.\n",
+                "push body to address of args.\n",
+                "Let code be run command \"/bin/sh\" with args input \"{input}\" output \"{output}\" append false.\n",
+                "Show code.\n",
+            ),
+            input = input.display(),
+            output = output.display()
+        ),
+    );
+    for (name, runner) in [("interp", 0), ("elf", 1)] {
+        let _ = fs::remove_file(&output);
+        let result = if runner == 0 {
+            run_interp(&root, &source, &[], &[], None)
+        } else {
+            let elf = build_elf(&root, &source);
+            run_elf(&root, &elf, &[], &[], None)
+        };
+        assert_eq!(result.status.code(), Some(0), "{name} exit");
+        assert_eq!(
+            String::from_utf8_lossy(&result.stdout),
+            "0\n",
+            "{name} stdout"
+        );
+        assert_eq!(
+            fs::read_to_string(&output).expect("redirected output"),
+            "hello redirection\n",
+            "{name} redirected file"
+        );
+    }
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn pipeline_connects_stages_and_redirects_on_interp_and_elf() {
+    assert_parity(
+        "pipeline",
+        concat!(
+            "Use os, string, list.\n",
+            "Let first be create text from \"printf banana\\napple\\ncherry\\n\" of length 27.\n",
+            "Let second be create text from \"sort\" of length 4.\n",
+            "Let third be create text from \"head -n 1\" of length 9.\n",
+            "Let stages be List of TcString.\n",
+            "push first to address of stages.\n",
+            "push second to address of stages.\n",
+            "push third to address of stages.\n",
+            "Let code be run pipeline stages.\n",
+        ),
+        &[],
+        &[],
+        None,
+        "apple\n",
+        "",
+        0,
+    );
+
+    let root = temp_root("pipeline-redirect");
+    let input = root.join("input.txt");
+    let output = root.join("output.txt");
+    fs::write(&input, "zebra\napple\nmango\n").expect("pipeline input");
+    let source = write_program(
+        &root,
+        &format!(
+            concat!(
+                "Use os, string, list.\n",
+                "Let first be create text from \"cat\" of length 3.\n",
+                "Let second be create text from \"sort\" of length 4.\n",
+                "Let stages be List of TcString.\n",
+                "push first to address of stages.\n",
+                "push second to address of stages.\n",
+                "Let code be run pipeline stages input \"{input}\" output \"{output}\" append false.\n",
+            ),
+            input = input.display(),
+            output = output.display()
+        ),
+    );
+    for (name, runner) in [("interp", 0), ("elf", 1)] {
+        let _ = fs::remove_file(&output);
+        let result = if runner == 0 {
+            run_interp(&root, &source, &[], &[], None)
+        } else {
+            let elf = build_elf(&root, &source);
+            run_elf(&root, &elf, &[], &[], None)
+        };
+        assert_eq!(result.status.code(), Some(0), "{name} exit");
+        assert_eq!(
+            fs::read_to_string(&output).expect("pipeline output"),
+            "apple\nmango\nzebra\n",
+            "{name} pipeline file"
+        );
+    }
+    let append = root.join("append.txt");
+    let append_source = write_program(
+        &root,
+        &format!(
+            concat!(
+                "Use os, string, list.\n",
+                "Let first line be create text from \"echo first\" of length 10.\n",
+                "Let first stages be List of TcString.\n",
+                "push first line to address of first stages.\n",
+                "Let first code be run pipeline first stages saving output to \"{append}\".\n",
+                "Let second line be create text from \"echo second\" of length 11.\n",
+                "Let second stages be List of TcString.\n",
+                "push second line to address of second stages.\n",
+                "Let second code be run pipeline second stages appending output to \"{append}\".\n",
+            ),
+            append = append.display()
+        ),
+    );
+    for (name, runner) in [("interp", 0), ("elf", 1)] {
+        let _ = fs::remove_file(&append);
+        let result = if runner == 0 {
+            run_interp(&root, &append_source, &[], &[], None)
+        } else {
+            let elf = build_elf(&root, &append_source);
+            run_elf(&root, &elf, &[], &[], None)
+        };
+        assert_eq!(result.status.code(), Some(0), "{name} append exit");
+        assert_eq!(
+            fs::read_to_string(&append).expect("pipeline append output"),
+            "first\nsecond\n",
+            "{name} pipeline append"
+        );
+    }
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn signal_control_returns_zero_on_interp_and_elf() {
+    assert_parity(
+        "signals",
+        "Use os.\nShow ignore interrupt signal.\nShow restore interrupt signal.\n",
+        &[],
+        &[],
+        None,
+        "0\n0\n",
+        "",
+        0,
+    );
+}
+
+#[test]
+fn local_sibling_modules_work_across_cli_commands() {
+    let root = temp_root("local-modules");
+    fs::write(
+        root.join("helper_a.eng"),
+        concat!(
+            "Use core.\n\n",
+            "Publicly, to get alpha, named helper_alpha, giving a whole number.\n",
+            "Call this as \"alpha value\".\n",
+            "Give back 20.\n",
+        ),
+    )
+    .expect("helper a");
+    fs::write(
+        root.join("helper_b.eng"),
+        concat!(
+            "Use core.\n\n",
+            "Publicly, to get beta, named helper_beta, giving a whole number.\n",
+            "Call this as \"beta value\".\n",
+            "Give back 22.\n",
+        ),
+    )
+    .expect("helper b");
+    let main = root.join("main.eng");
+    fs::write(
+        &main,
+        "Use helper_a.\nUse helper_b.\n\nShow alpha value.\nShow beta value.\n",
+    )
+    .expect("main");
+    let checked = check_program(&main);
+    assert!(
+        checked.status.success(),
+        "tc check: {}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+    let interp = run_interp(&root, &main, &[], &[], None);
+    assert_eq!(interp.status.code(), Some(0), "interp exit");
+    assert_eq!(String::from_utf8_lossy(&interp.stdout), "20\n22\n");
+    let elf_path = build_elf(&root, &main);
+    let elf = run_elf(&root, &elf_path, &[], &[], None);
+    assert_eq!(elf.status.code(), Some(0), "elf exit");
+    assert_eq!(String::from_utf8_lossy(&elf.stdout), "20\n22\n");
+    let ran = Command::new(tc())
+        .arg("run")
+        .arg(&main)
+        .stdin(Stdio::null())
+        .output()
+        .expect("tc run");
+    assert!(
+        ran.status.success(),
+        "tc run: {}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "20\n22\n");
+    let tested = Command::new(tc())
+        .arg("test")
+        .arg(&main)
+        .stdin(Stdio::null())
+        .output()
+        .expect("tc test");
+    assert!(
+        tested.status.success(),
+        "tc test: {}",
+        String::from_utf8_lossy(&tested.stderr)
+    );
+    assert!(String::from_utf8_lossy(&tested.stdout).contains("1 passed"));
+
+    let circular = root.join("circular");
+    fs::create_dir_all(&circular).expect("circular dir");
+    fs::write(circular.join("a.eng"), "Use b.\nShow b value.\n").expect("a");
+    fs::write(
+        circular.join("b.eng"),
+        concat!(
+            "Use a.\n",
+            "Publicly, to get b value, named b_value, giving a whole number.\n",
+            "Call this as \"b value\".\n",
+            "Give back 7.\n",
+        ),
+    )
+    .expect("b");
+    let failed = Command::new(tc())
+        .arg("check")
+        .arg(circular.join("a.eng"))
+        .stdin(Stdio::null())
+        .output()
+        .expect("circular check");
+    assert!(
+        !failed.status.success(),
+        "circular import unexpectedly passed"
+    );
+    let stderr = String::from_utf8_lossy(&failed.stderr);
+    assert!(stderr.contains("circular import"), "{stderr}");
+    assert!(stderr.contains("TC-E304"), "{stderr}");
+    let _ = fs::remove_dir_all(root);
+}
