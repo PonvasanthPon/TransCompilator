@@ -180,6 +180,32 @@ const cases = {
     ].join("\n"),
     stdout: "Almost ready.\nCome to the table.\n",
   },
+  natural_text_functions: {
+    source: [
+      "Publicly, to answer line (text), giving a whole number.",
+      'If line is empty, show "empty" and give back 0.',
+      'If line is not empty, show the rest of line after 5 and give back 0.',
+      "Give back 3.",
+      "",
+      'Show answer "echo hello from grade 12".',
+      'Show answer "echo ".',
+      "",
+    ].join("\n"),
+    stdout: "hello from grade 12\n0\n\n0\n",
+  },
+  clean_paragraph_loop: {
+    source: [
+      "Publicly, to run the shell, giving a whole number.",
+      "Let status start at 0.",
+      "Repeat while true.",
+      "If status is 2, give back status.",
+      "Set status to status plus 1.",
+      "",
+      "Show run the shell.",
+      "",
+    ].join("\n"),
+    stdout: "2\n",
+  },
 };
 
 function callHighlight(source) {

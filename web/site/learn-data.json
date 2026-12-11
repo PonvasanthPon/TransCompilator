@@ -788,7 +788,10 @@
             "character",
             "uppercase",
             "lowercase",
-            "case"
+            "case",
+            "empty",
+            "not empty",
+            "rest after"
           ],
           "intro": "Text is written in double quotes. TC can measure it, clean it, search it, split it, and join it.",
           "blocks": [
@@ -847,6 +850,18 @@
                 [
                   "`lowercase of title`",
                   "Text with ASCII letters lowercased."
+                ],
+                [
+                  "`text is empty`",
+                  "True when the text has no characters."
+                ],
+                [
+                  "`text is not empty`",
+                  "True when the text has at least one character."
+                ],
+                [
+                  "`the rest of text after 5`",
+                  "The tail of text from position five to the end."
                 ]
               ],
               "filterable": false
@@ -863,9 +878,9 @@
               "type": "example",
               "id": "strings-slice",
               "title": "Characters and slices",
-              "caption": "Positions start at zero; the case helpers return new text.",
-              "code": "The word is \"novel\".\nIf character 0 of word is \"n\", show \"starts with n\".\nShow the slice of word from 0 to 3.\nShow uppercase of \"mixed Case\".\nShow lowercase of \"Mixed CASE\".\n",
-              "expectedOutput": "starts with n\nnov\nMIXED CASE\nmixed case\n"
+              "caption": "Positions start at zero; `the rest of ... after ...` returns the tail, and empty checks work on text.",
+              "code": "The word is \"novel\".\nIf character 0 of word is \"n\", show \"starts with n\".\nShow the slice of word from 0 to 3.\nShow the rest of word after 3.\nIf word is not empty, show \"not empty\".\nIf \"\" is empty, show \"empty text\".\nShow uppercase of \"mixed Case\".\nShow lowercase of \"Mixed CASE\".\n",
+              "expectedOutput": "starts with n\nnov\nel\nnot empty\nempty text\nMIXED CASE\nmixed case\n"
             },
             {
               "type": "note",
@@ -1839,7 +1854,10 @@
             "call",
             "reusable",
             "named",
-            "returning"
+            "returning",
+            "text",
+            "public",
+            "clean header"
           ],
           "intro": "A function is a reusable operation. Define it once, then call it wherever the passage needs it.",
           "blocks": [
@@ -1884,6 +1902,14 @@
             },
             {
               "type": "example",
+              "id": "functions-text",
+              "title": "Text without boilerplate",
+              "caption": "`text` is a clean type name, and the natural header derives its own call phrase.",
+              "code": "Publicly, to greet reader (text), giving text.\nGive back reader.\n\nShow greet \"hello\".\n",
+              "expectedOutput": "hello\n"
+            },
+            {
+              "type": "example",
               "id": "functions-square",
               "title": "A second function",
               "caption": "Functions can be called from any later sentence.",
@@ -1920,7 +1946,9 @@
             "arguments",
             "return values",
             "typed",
-            "function call"
+            "function call",
+            "text",
+            "clean header"
           ],
           "intro": "Parameters are the values a function receives. The return value is what the function gives back.",
           "blocks": [
@@ -1928,8 +1956,8 @@
               "type": "example",
               "id": "parameters-area",
               "title": "Two parameters",
-              "caption": "The call supplies one value for each typed parameter.",
-              "code": "To area given width as a whole number, height as a whole number, named area, returning a whole number.\nGive back width times height.\n\nShow area(6, 7).\n",
+              "caption": "The natural header needs no `named` clause; parameters use their English types.",
+              "code": "Publicly, to area width (a whole number), height (a whole number), giving a whole number.\nGive back width times height.\n\nShow area(6, 7).\n",
               "expectedOutput": "42\n"
             },
             {
@@ -1962,6 +1990,14 @@
                 ]
               ],
               "filterable": false
+            },
+            {
+              "type": "example",
+              "id": "parameters-text",
+              "title": "A text parameter",
+              "caption": "`text` replaces the internal string type in public signatures.",
+              "code": "Publicly, to carry phrase (text), giving text.\nGive back phrase.\n\nShow carry \"plain words\".\n",
+              "expectedOutput": "plain words\n"
             },
             {
               "type": "example",
@@ -2761,7 +2797,7 @@
           "id": "reference",
           "number": 28,
           "title": "TC Phrase & Operator Reference",
-          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, processes, pipelines, signals, local modules, narrative prose, and assertions.",
+          "summary": "A filterable cheat sheet for declarations, pronouns, output, operators, conditions, loops, collections, data, terminal I/O, the operating system, processes, pipelines, signals, local modules, narrative prose, natural text functions, and assertions.",
           "keywords": [
             "reference",
             "cheat sheet",
@@ -2795,7 +2831,12 @@
             "narrative",
             "dialogue",
             "ordinal",
-            "story loop"
+            "story loop",
+            "text type",
+            "is empty",
+            "is not empty",
+            "rest after",
+            "clean function"
           ],
           "intro": "This chapter is a quick reference for the language. Filter the tables to find a phrase.",
           "blocks": [
@@ -3051,6 +3092,41 @@
             },
             {
               "type": "table",
+              "caption": "Natural functions",
+              "headers": [
+                "Phrase",
+                "Meaning"
+              ],
+              "rows": [
+                [
+                  "`Publicly, to answer line (text), giving a whole number.`",
+                  "A public function with a clean `text` parameter; no `named` clause is needed."
+                ],
+                [
+                  "`Publicly, to run the shell, giving a whole number.`",
+                  "A public function with no parameters; its call phrase is derived from the header."
+                ],
+                [
+                  "`giving text`",
+                  "Return a text value."
+                ],
+                [
+                  "`line is empty` / `line is not empty`",
+                  "Clean empty-text checks."
+                ],
+                [
+                  "`the rest of line after 5`",
+                  "The tail of a text value from position five."
+                ],
+                [
+                  "`If condition, action and action.`",
+                  "One-line branch with several actions."
+                ]
+              ],
+              "filterable": true
+            },
+            {
+              "type": "table",
               "caption": "Conditions",
               "headers": [
                 "Phrase",
@@ -3275,6 +3351,18 @@
                 [
                   "`lowercase of text`",
                   "ASCII lowercase."
+                ],
+                [
+                  "`text is empty`",
+                  "Empty-text test."
+                ],
+                [
+                  "`text is not empty`",
+                  "Non-empty text test."
+                ],
+                [
+                  "`the rest of text after 5`",
+                  "Tail of a text value."
                 ]
               ],
               "filterable": true
