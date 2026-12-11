@@ -375,6 +375,21 @@ impl DiscourseStack {
         })
     }
 
+    /// Resolves the demonstrative pronoun `that` to the most recent referent.
+    pub(crate) fn resolve_that(&self, span: Span) -> Result<ResolvedAnaphor, AnaphorError> {
+        let Some(referent) = self.accessible_referents().into_iter().next() else {
+            return Err(AnaphorError::UnresolvedPronoun {
+                token: "that".to_string(),
+                span,
+                hint: "introduce one first, for example: Put 10 in cash.".to_string(),
+            });
+        };
+        Ok(ResolvedAnaphor {
+            target_var: referent.name.clone(),
+            annotation: format!("[that -> {}]", referent.name),
+        })
+    }
+
     /// Resolves `its <field>` to the newest accessible aggregate with that field.
     pub(crate) fn resolve_its_field(
         &self,

@@ -107,13 +107,200 @@ impl Lowerer<'_> {
         }
     }
 
+    fn call_returns_text(value: &AstExpr) -> bool {
+        if let AstExpr::Call { name, .. } = value {
+            matches!(
+                name.as_str(),
+                "str_upper"
+                    | "str_lower"
+                    | "str_upper_bytes"
+                    | "str_lower_bytes"
+                    | "str_trim"
+                    | "str_trim_bytes"
+                    | "str_from_bytes"
+                    | "str_clone"
+                    | "str_join"
+                    | "str_slice"
+                    | "str_from_i64"
+                    | "str_sort_characters"
+            )
+        } else {
+            false
+        }
+    }
+
+    fn text_type_if_call(value: &AstExpr) -> Option<tc_typeck::AstType> {
+        Self::call_returns_text(value).then(|| tc_typeck::AstType::Named {
+            module: Some("string".to_string()),
+            name: "tcstring".to_string(),
+            type_args: Vec::new(),
+        })
+    }
+
+    pub(crate) fn lower_write_value(
+        &mut self,
+        text: &str,
+        span: Span,
+    ) -> Result<Vec<AstStmt>, SemanticError> {
+        let value = self.parse_value(text, span)?;
+        let mut ty = self.shallow_type_opt(&value);
+        if ty.is_none() {
+            ty = Self::text_type_if_call(&value);
+        }
+        let statement = if let Some((pointer, length)) = self.text_bytes(&value) {
+            AstExpr::Call {
+                module: None,
+                name: "write_bytes".to_string(),
+                type_args: Vec::new(),
+                args: vec![pointer, length],
+            }
+        } else if let Some(tcstring) = ty.clone().filter(|ty| {
+            matches!(
+                ty,
+                tc_typeck::AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring")
+            )
+        }) {
+            let temporary = self.next_temp("write_text");
+            self.declare_temp(&temporary, tcstring.clone());
+            let mut statements = vec![AstStmt::Let {
+                name: temporary.clone(),
+                ty: Some(tcstring),
+                init: value,
+                span: self.span(span),
+            }];
+            statements.push(AstStmt::Expr(
+                AstExpr::Call {
+                    module: None,
+                    name: "write_str".to_string(),
+                    type_args: Vec::new(),
+                    args: vec![AstExpr::AddrOfVar(temporary)],
+                },
+                self.span(span),
+            ));
+            return Ok(statements);
+        } else {
+            let name = match ty {
+                Some(
+                    tc_typeck::AstType::U8
+                    | tc_typeck::AstType::U16
+                    | tc_typeck::AstType::U32
+                    | tc_typeck::AstType::U64,
+                ) => "write_u64",
+                Some(tc_typeck::AstType::F32 | tc_typeck::AstType::F64) => "write_f64",
+                Some(tc_typeck::AstType::Bool) => "write_bool",
+                _ => "write_i64",
+            };
+            AstExpr::Call {
+                module: None,
+                name: name.to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            }
+        };
+        Ok(vec![AstStmt::Expr(statement, self.span(span))])
+    }
+
+    pub(crate) fn lower_error_value(
+        &mut self,
+        text: &str,
+        span: Span,
+        newline: bool,
+    ) -> Result<Vec<AstStmt>, SemanticError> {
+        let value = self.parse_value(text, span)?;
+        let mut ty = self.shallow_type_opt(&value);
+        if ty.is_none() {
+            ty = Self::text_type_if_call(&value);
+        }
+        let statement = if let Some((pointer, length)) = self.text_bytes(&value) {
+            AstExpr::Call {
+                module: None,
+                name: if newline {
+                    "print_error_bytes".to_string()
+                } else {
+                    "write_error_bytes".to_string()
+                },
+                type_args: Vec::new(),
+                args: vec![pointer, length],
+            }
+        } else if let Some(tcstring) = ty.clone().filter(|ty| {
+            matches!(
+                ty,
+                tc_typeck::AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring")
+            )
+        }) {
+            let temporary = self.next_temp("error_text");
+            self.declare_temp(&temporary, tcstring.clone());
+            let mut statements = vec![AstStmt::Let {
+                name: temporary.clone(),
+                ty: Some(tcstring),
+                init: value,
+                span: self.span(span),
+            }];
+            statements.push(AstStmt::Expr(
+                AstExpr::Call {
+                    module: None,
+                    name: if newline {
+                        "print_error_str".to_string()
+                    } else {
+                        "write_error_str".to_string()
+                    },
+                    type_args: Vec::new(),
+                    args: vec![AstExpr::AddrOfVar(temporary)],
+                },
+                self.span(span),
+            ));
+            return Ok(statements);
+        } else {
+            let name = match (ty, newline) {
+                (
+                    Some(
+                        tc_typeck::AstType::U8
+                        | tc_typeck::AstType::U16
+                        | tc_typeck::AstType::U32
+                        | tc_typeck::AstType::U64,
+                    ),
+                    false,
+                ) => "write_error_i64",
+                (
+                    Some(
+                        tc_typeck::AstType::U8
+                        | tc_typeck::AstType::U16
+                        | tc_typeck::AstType::U32
+                        | tc_typeck::AstType::U64,
+                    ),
+                    true,
+                ) => "print_error_i64",
+                (Some(tc_typeck::AstType::F32 | tc_typeck::AstType::F64), false) => {
+                    "write_error_f64"
+                }
+                (Some(tc_typeck::AstType::F32 | tc_typeck::AstType::F64), true) => {
+                    "print_error_f64"
+                }
+                (Some(tc_typeck::AstType::Bool), false) => "write_error_bool",
+                (Some(tc_typeck::AstType::Bool), true) => "print_error_bool",
+                (_, false) => "write_error_i64",
+                (_, true) => "print_error_i64",
+            };
+            AstExpr::Call {
+                module: None,
+                name: name.to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            }
+        };
+        Ok(vec![AstStmt::Expr(statement, self.span(span))])
+    }
+
     pub(crate) fn lower_emit_value(
         &mut self,
         text: &str,
         span: Span,
     ) -> Result<Vec<AstStmt>, SemanticError> {
         let value = self.parse_value(text, span)?;
-        let ty = self.shallow_type_opt(&value);
+        let mut ty = self.shallow_type_opt(&value);
+        if ty.is_none() {
+            ty = Self::text_type_if_call(&value);
+        }
         let mut statements = Vec::new();
         let statement = if let Some((pointer, length)) = self.text_bytes(&value) {
             AstExpr::Call {

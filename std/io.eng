@@ -4,6 +4,8 @@ Leading whitespace and an optional sign on input.
 
 Use core.
 
+Keep a shared input reached end as a truth value.
+
 To format n (an unsigned number) into buf (a pointer to byte), named format_u64_into, giving an unsigned number.
 Let digits be block of 20 byte.
 Let count start at 0 as an unsigned number.
@@ -85,8 +87,27 @@ Ask Linux kernel 1 with 1, address of item 0 of buf, and len.
 Publicly, to write a truth value b, named write_bool.
 If b, ask Linux kernel 1 with 1, "true", and 4, otherwise ask Linux kernel 1 with 1, "false", and 5.
 
+Publicly, to write error bytes given p as a pointer to byte, n as an unsigned number, named write_error_bytes.
+Ask Linux kernel 1 with 2, p, and n.
+
+Publicly, to write error whole given n as a whole number, named write_error_i64.
+Let buf be block of 32 byte.
+Let len be format n into address of item 0 of buf.
+Ask Linux kernel 1 with 2, address of item 0 of buf, and len.
+
+Publicly, to write error decimal given x as a decimal, named write_error_f64.
+Let buf be block of 64 byte.
+Let len be format x into address of item 0 of buf.
+Ask Linux kernel 1 with 2, address of item 0 of buf, and len.
+
+Publicly, to write error truth given b as a truth value, named write_error_bool.
+If b, ask Linux kernel 1 with 2, "true", and 4, otherwise ask Linux kernel 1 with 2, "false", and 5.
+
 Publicly, to end the line, named write_newline.
 Ask Linux kernel 1 with 1, "\n", and 1.
+
+Publicly, to end the error line, named write_error_newline.
+Ask Linux kernel 1 with 2, "\n", and 1.
 
 Publicly, to say n (a whole number), named print_i64.
 Let buf be block of 32 byte.
@@ -149,6 +170,38 @@ Say b.
 Publicly, to say bytes p (a pointer to byte) of length len (an unsigned number), named print_bytes.
 Ask Linux kernel 1 with 1, p, and len.
 Print a newline.
+
+Publicly, to print error whole given n as a whole number, named print_error_i64.
+Let buf be block of 32 byte.
+Let len be format n into address of item 0 of buf.
+Ask Linux kernel 1 with 2, address of item 0 of buf, and len.
+Ask Linux kernel 1 with 2, "\n", and 1.
+
+Publicly, to print error decimal given x as a decimal, named print_error_f64.
+Let buf be block of 64 byte.
+Let len be format x into address of item 0 of buf.
+Ask Linux kernel 1 with 2, address of item 0 of buf, and len.
+Ask Linux kernel 1 with 2, "\n", and 1.
+
+Publicly, to print error truth given b as a truth value, named print_error_bool.
+If b, ask Linux kernel 1 with 2, "true", and 4, otherwise ask Linux kernel 1 with 2, "false", and 5.
+Ask Linux kernel 1 with 2, "\n", and 1.
+
+Publicly, to print error bytes given p as a pointer to byte, len as an unsigned number, named print_error_bytes.
+Ask Linux kernel 1 with 2, p, and len.
+Ask Linux kernel 1 with 2, "\n", and 1.
+
+Publicly, to read one byte from input, named read_byte_stdin, giving a whole number.
+Let ch be block of 1 byte.
+Let got be ask Linux kernel 0 with 0, address of item 0 of ch, and 1.
+If got is 0, set input reached end to true, give back -1.
+If got is less than 0, give back -1.
+Give back (item 0 of ch) as a whole number.
+
+Publicly, to check whether input ended, named input_ended, giving a truth value.
+Call this as "reached end of input".
+Call this as "end of input".
+Give back input reached end.
 
 Publicly, to read a whole number from input, named read_i64_stdin, giving a whole number.
 Let ch be block of 1 byte.

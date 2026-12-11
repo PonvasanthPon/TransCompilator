@@ -93,6 +93,16 @@ Publicly, to say s (a pointer to TcString), named print_str.
 If s's len is positive, ask Linux kernel 1 with 1, s's data, and s's len.
 Ask Linux kernel 1 with 1, "\n", and 1.
 
+Publicly, to write text given s as a pointer to TcString, named write_str.
+If s's len is positive, ask Linux kernel 1 with 1, s's data, and s's len.
+
+Publicly, to write error text given s as a pointer to TcString, named write_error_str.
+If s's len is positive, ask Linux kernel 1 with 2, s's data, and s's len.
+
+Publicly, to print error text given s as a pointer to TcString, named print_error_str.
+If s's len is positive, ask Linux kernel 1 with 2, s's data, and s's len.
+Ask Linux kernel 1 with 2, "\n", and 1.
+
 Publicly, to check whether text s (a pointer to TcString) starts with prefix (a pointer to TcString), named str_starts_with, giving a truth value.
 Call this as "text <s> starts with <prefix>".
 If prefix's len is more than s's len, give back false.
@@ -277,6 +287,54 @@ If s's len is zero, give back.
 Subtract 1 from s's len.
 Set item s's len of s's data to 0.
 
+Publicly, to uppercase given source as a pointer to TcString, named str_upper, giving TcString.
+Let result be create text from source's data of length source's len.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than result's len.
+Let code be (item position of result's data) as a whole number.
+If code is at least 97 and code is at most 122.
+Set item position of result's data to (code minus 32) as a byte.
+End the condition.
+Add 1 to position.
+End the loop.
+Give back result.
+
+Publicly, to lowercase given source as a pointer to TcString, named str_lower, giving TcString.
+Let result be create text from source's data of length source's len.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than result's len.
+Let code be (item position of result's data) as a whole number.
+If code is at least 65 and code is at most 90.
+Set item position of result's data to (code plus 32) as a byte.
+End the condition.
+Add 1 to position.
+End the loop.
+Give back result.
+
+Publicly, to uppercase bytes given source as a pointer to byte, count as an unsigned number, named str_upper_bytes, giving TcString.
+Let result be create text from source of length count.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than result's len.
+Let code be (item position of result's data) as a whole number.
+If code is at least 97 and code is at most 122.
+Set item position of result's data to (code minus 32) as a byte.
+End the condition.
+Add 1 to position.
+End the loop.
+Give back result.
+
+Publicly, to lowercase bytes given source as a pointer to byte, count as an unsigned number, named str_lower_bytes, giving TcString.
+Let result be create text from source of length count.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than result's len.
+Let code be (item position of result's data) as a whole number.
+If code is at least 65 and code is at most 90.
+Set item position of result's data to (code plus 32) as a byte.
+End the condition.
+Add 1 to position.
+End the loop.
+Give back result.
+
 Publicly, to compare text first (a TcString) with text second (a TcString), named str_compare, giving a whole number.
 Let limit be the smaller of first's len and second's len.
 Let position start at 0 as an unsigned number.
@@ -303,14 +361,12 @@ Give back result.
 Publicly, to read a line into dst (a pointer to TcString), named read_line_into, giving a whole number.
 Call this as "read a line into <dst>".
 Clear text dst.
-Let ch be block of 1 byte.
 Let done be false.
 Let count start at 0.
 Repeat while done is false.
-Let got be ask Linux kernel 0 with 0, address of item 0 of ch, and 1.
-If got is at most 0, set done to true.
+Let code be read one byte from input.
+If code is less than 0, set done to true.
 If done is false.
-Let code be (item 0 of ch) as a whole number.
 If code is 10, set done to true.
 If done is false and code is not 10 and code is not 13.
 Append byte code as a byte to dst.

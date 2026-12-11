@@ -13,11 +13,16 @@ use crate::json::Json;
 use crate::rpc::{error_response, notification, response};
 use crate::tokens::{TOKEN_MODIFIERS, TOKEN_TYPES, semantic_tokens};
 
-const STD_MODULES: [(&str, &str); 8] = [
+const STD_MODULES: [(&str, &str); 11] = [
     ("alloc", "dynamic memory allocator and byte accounting"),
     ("core", "Option, Result, panic, and byte utilities"),
+    ("csv", "quoted CSV rows, cells, numbers, and column sums"),
     ("fs", "sandboxed file descriptors and text files"),
     ("io", "console output, number formatting, and input"),
+    (
+        "json",
+        "JSON text, numbers, flags, items, and fragment formatting",
+    ),
     (
         "list",
         "growable lists, sum/average/min/max, contains/find/reverse",
@@ -25,11 +30,15 @@ const STD_MODULES: [(&str, &str); 8] = [
     ("map", "IntMap and StrMap hash tables"),
     (
         "math",
-        "absolute value, min/max, square root, powers, clamp",
+        "absolute value, min/max, square root, powers, rounding, clamp",
+    ),
+    (
+        "os",
+        "arguments, environment, working directory, paths, and exit codes",
     ),
     (
         "string",
-        "TcString text bytes, trim, parse, format, starts/ends/contains",
+        "TcString text bytes, trim, parse, format, case conversion, starts/ends/contains",
     ),
 ];
 

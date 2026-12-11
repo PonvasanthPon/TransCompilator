@@ -1,0 +1,145 @@
+A small operating-system interface for command-line programs.
+
+Use core, io, list, and string.
+
+Keep a shared startup argument count as a whole number.
+Keep a shared startup argument vector as a pointer to pointer to byte.
+Keep a shared startup environment vector as a pointer to pointer to byte.
+
+Publicly, to get the argument count, named os_argument_count, giving a whole number.
+Call this as "argument count".
+Give back startup argument count.
+
+Publicly, to get argument given index as a whole number, named os_argument, giving TcString.
+Call this as "argument <index>".
+If index is less than 0 or index is at least startup argument count, give back create an empty text.
+Let spot be index as an unsigned number.
+Let pointer be item spot of startup argument vector.
+If pointer is empty, give back create an empty text.
+Let length start at 0 as an unsigned number.
+Repeat while item length of pointer is not 0.
+Add 1 to length.
+End the loop.
+Give back create text from pointer of length length.
+
+Publicly, to get environment variable given name as a TcString, named os_environment, giving TcString.
+Call this as "environment variable <name>".
+Let position start at 0 as an unsigned number.
+Repeat while item position of startup environment vector is not empty.
+Let entry be item position of startup environment vector.
+Let length start at 0 as an unsigned number.
+Repeat while item length of entry is not 0.
+Add 1 to length.
+End the loop.
+If length is more than name's len.
+Let matched start at 1.
+Let offset start at 0 as an unsigned number.
+Repeat while offset is less than name's len.
+If item offset of entry is not item offset of name's data, set matched to 0.
+Add 1 to offset.
+End the loop.
+If matched is 1 and item name's len of entry is 61.
+Let value start be name's len plus 1 as an unsigned number.
+Give back create text from (entry as an unsigned number plus value start) as a pointer to byte of length (length minus value start).
+End the condition.
+End the condition.
+Add 1 to position.
+End the loop.
+Give back create an empty text.
+
+Publicly, to get the current directory, named os_current_directory, giving TcString.
+Call this as "current directory".
+Let buffer be block of 4096 byte.
+Let result be ask Linux kernel 79 with address of item 0 of buffer, and 4096.
+If result is less than 0, give back create an empty text.
+Let length start at 0 as an unsigned number.
+Repeat while item length of buffer is not 0.
+Add 1 to length.
+End the loop.
+Give back create text from address of item 0 of buffer of length length.
+
+Publicly, to change directory given path as a TcString, named os_change_directory, giving a whole number.
+Call this as "change directory to <path>".
+Give back ask Linux kernel 80 with path's data.
+
+Publicly, to check path exists given path as a TcString, named os_path_exists, giving a truth value.
+Call this as "path exists <path>".
+Call this as "does path exist <path>".
+Let result be ask Linux kernel 21 with path's data, and 0.
+Give back result is 0.
+
+Publicly, to check directory given path as a TcString, named os_is_directory, giving a truth value.
+Call this as "is directory <path>".
+Call this as "is path a directory <path>".
+Call this as "directory at <path>".
+Let buffer be block of 144 byte.
+Let result be ask Linux kernel 262 with -100, path's data, address of item 0 of buffer, and 0.
+If result is not 0, give back false.
+Let mode be (item 24 of buffer) as a whole number plus (item 25 of buffer) as a whole number times 256.
+If mode is at least 16384 and mode is less than 32768, give back true.
+Give back false.
+
+Publicly, to check executable given path as a TcString, named os_is_executable, giving a truth value.
+Call this as "is executable <path>".
+Let exists be ask Linux kernel 21 with path's data, and 0.
+If exists is not 0, give back false.
+Let buffer be block of 144 byte.
+Let result be ask Linux kernel 262 with -100, path's data, address of item 0 of buffer, and 0.
+If result is 0.
+Let mode be (item 24 of buffer) as a whole number plus (item 25 of buffer) as a whole number times 256.
+If mode is at least 16384 and mode is less than 32768, give back false.
+End the condition.
+Let executable be ask Linux kernel 21 with path's data, and 1.
+Give back executable is 0.
+
+Publicly, to list directory given path as a TcString, named os_list_directory, giving List of TcString.
+Call this as "list directory <path>".
+Let entries be List of TcString.
+Let descriptor be ask Linux kernel 257 with -100, path's data, 65536, and 0.
+If descriptor is less than 0, give back entries.
+Let buffer be block of 8192 byte.
+Let count be ask Linux kernel 217 with descriptor, address of item 0 of buffer, and 8192.
+Repeat while count is more than 0.
+Let limit be count as an unsigned number.
+Let position start at 0 as an unsigned number.
+Repeat while position is less than limit.
+Let record length be (item (position plus 16) of buffer) as a whole number plus (item (position plus 17) of buffer) as a whole number times 256.
+Let record size be record length as an unsigned number.
+Let name start be position plus 19.
+Let name length start at 0 as an unsigned number.
+Repeat while item (name start plus name length) of buffer is not 0.
+Add 1 to name length.
+End the loop.
+Let skip be 0.
+If name length is 1 and item name start of buffer is 46, set skip to 1.
+If name length is 2 and item name start of buffer is 46 and item (name start plus 1) of buffer is 46, set skip to 1.
+If skip is 0.
+Let name be create text from (address of item name start of buffer) as a pointer to byte of length name length.
+push name to address of entries.
+End the condition.
+Set position to position plus record size.
+End the loop.
+Set count to ask Linux kernel 217 with descriptor, address of item 0 of buffer, and 8192.
+End the loop.
+Ask Linux kernel 3 with descriptor.
+Let outer start at 0 as an unsigned number.
+Repeat while outer is less than entries's len.
+Let inner start at outer.
+Repeat while inner is more than 0.
+Let left be item (inner minus 1) of entries's data.
+Let right be item inner of entries's data.
+If compare text right with text left is less than 0.
+Let temporary be item inner of entries's data.
+Set item inner of entries's data to item (inner minus 1) of entries's data.
+Set item (inner minus 1) of entries's data to temporary.
+Subtract 1 from inner.
+End the condition.
+If compare text right with text left is at least 0, break.
+End the loop.
+Add 1 to outer.
+End the loop.
+Give back entries.
+
+Publicly, to exit with given code as a whole number, named os_exit.
+Call this as "exit with code <code>".
+Ask Linux kernel 60 with code.

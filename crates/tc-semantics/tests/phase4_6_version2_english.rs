@@ -873,6 +873,7 @@ fn std_files_are_pure_version2_english() {
         "map.eng",
         "csv.eng",
         "json.eng",
+        "os.eng",
     ];
     let mut checked = 0;
     for module in modules {
@@ -928,7 +929,7 @@ fn std_files_are_pure_version2_english() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 10);
+    assert_eq!(checked, 11);
 }
 
 // ---------------------------------------------------------------------------

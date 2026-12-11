@@ -697,6 +697,12 @@ impl Lowerer<'_> {
                 return self.lower_square_root(rest, span);
             }
         }
+        for (prefix, upper) in [("uppercase of ", true), ("lowercase of ", false)] {
+            if lower.starts_with(prefix) {
+                let rest = trimmed[prefix.len()..].trim();
+                return self.lower_case_value(rest, upper, span);
+            }
+        }
         for prefix in ["trim text ", "trimmed text ", "trim ", "trimmed "] {
             if lower.starts_with(prefix) {
                 let rest = trimmed[prefix.len()..].trim();
@@ -844,6 +850,78 @@ impl Lowerer<'_> {
             type_args: Vec::new(),
             args: vec![value],
         })
+    }
+
+    pub(super) fn lower_case_value(
+        &mut self,
+        text: &str,
+        upper: bool,
+        span: Span,
+    ) -> Result<AstExpr, SemanticError> {
+        let value = self.parse_value(text, span)?;
+        let ty = self.shallow_type_opt(&value);
+        let text_function = if upper { "str_upper" } else { "str_lower" };
+        let bytes_function = if upper {
+            "str_upper_bytes"
+        } else {
+            "str_lower_bytes"
+        };
+        if matches!(
+            ty,
+            Some(AstType::Named { ref name, .. }) if name.eq_ignore_ascii_case("tcstring")
+        ) {
+            let pointer = match value {
+                AstExpr::Var(name) => {
+                    if self.globals.contains_key(&name) && !self.current_scope_contains(&name) {
+                        AstExpr::GlobalAddr { module: None, name }
+                    } else {
+                        AstExpr::AddrOfVar(name)
+                    }
+                }
+                AstExpr::GlobalAddr { .. } => value,
+                AstExpr::Load(inner) if matches!(inner.as_ref(), AstExpr::GlobalAddr { .. }) => {
+                    *inner
+                }
+                _ => {
+                    return Err(self.error(
+                        span,
+                        SemanticErrorKind::Lowering,
+                        "case conversion requires a named text value or text literal",
+                    ));
+                }
+            };
+            return Ok(AstExpr::Call {
+                module: None,
+                name: text_function.to_string(),
+                type_args: Vec::new(),
+                args: vec![pointer],
+            });
+        }
+        if matches!(
+            ty,
+            Some(AstType::Ptr(ref inner))
+                if matches!(inner.as_ref(), AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring"))
+        ) {
+            return Ok(AstExpr::Call {
+                module: None,
+                name: text_function.to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            });
+        }
+        if let Some((pointer, length)) = self.text_bytes(&value) {
+            return Ok(AstExpr::Call {
+                module: None,
+                name: bytes_function.to_string(),
+                type_args: Vec::new(),
+                args: vec![pointer, length],
+            });
+        }
+        Err(self.error(
+            span,
+            SemanticErrorKind::Lowering,
+            "case conversion requires a text value",
+        ))
     }
 
     pub(super) fn lower_trim_value(
@@ -1769,6 +1847,12 @@ impl Lowerer<'_> {
             }
         }
         self.set_canonical(crate::paraphrase::canonicalize_statement(trimmed));
+        if let Some(statements) = self.try_stderr_emit(trimmed, span)? {
+            return Ok(statements);
+        }
+        if let Some(statements) = self.try_write_stdout(trimmed, span)? {
+            return Ok(statements);
+        }
         if lower == "end" {
             return Ok(Vec::new());
         }
@@ -2407,6 +2491,71 @@ impl Lowerer<'_> {
             rhs: Box::new(mask),
         };
         Ok(Some(self.assign_text(target, value, span, true)?))
+    }
+
+    pub(super) fn try_write_stdout(
+        &mut self,
+        text: &str,
+        span: Span,
+    ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
+        let lower = text.to_ascii_lowercase();
+        if starts_with_word(&lower, "write") {
+            let rest = strip_leading_word(text, "write").trim();
+            let rest_lower = rest.to_ascii_lowercase();
+            if rest.is_empty()
+                || starts_with_word(&rest_lower, "error")
+                || starts_with_word(&rest_lower, "out")
+                || starts_with_word(&rest_lower, "down")
+                || find_top_level_word(rest, "at").is_some()
+                || find_top_level_word(rest, "to").is_some()
+                || find_top_level_word(rest, "into").is_some()
+            {
+                return Ok(None);
+            }
+            let value = rest.trim_end_matches('.').trim();
+            if value.is_empty() {
+                return Ok(None);
+            }
+            return self.lower_write_value(value, span).map(Some);
+        }
+        if starts_with_word(&lower, "print") {
+            let rest = strip_leading_word(text, "print").trim();
+            if let Some((before, _)) = find_top_level_phrase(rest, "without a newline") {
+                let value = before.trim().trim_end_matches(',').trim();
+                if !value.is_empty() {
+                    return self.lower_write_value(value, span).map(Some);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    pub(super) fn try_stderr_emit(
+        &mut self,
+        text: &str,
+        span: Span,
+    ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
+        let lower = text.to_ascii_lowercase();
+        for verb in ["show", "display", "print", "say", "write"] {
+            if !starts_with_word(&lower, verb) {
+                continue;
+            }
+            let rest = strip_leading_word(text, verb).trim();
+            if !starts_with_word(&rest.to_ascii_lowercase(), "error") {
+                continue;
+            }
+            let value = strip_leading_word(rest, "error")
+                .trim()
+                .trim_end_matches('.')
+                .trim();
+            if value.is_empty() {
+                return Ok(None);
+            }
+            return self
+                .lower_error_value(value, span, verb != "write")
+                .map(Some);
+        }
+        Ok(None)
     }
 
     pub(super) fn try_write_at(

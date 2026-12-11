@@ -121,6 +121,50 @@ impl Emitter<'_> {
         let entry = &self.module.functions[self.module.entry.0];
         writeln!(&mut self.out, "    .globl _start").expect("writing to String cannot fail");
         writeln!(&mut self.out, "_start:").expect("writing to String cannot fail");
+        let count_global = self
+            .module
+            .globals
+            .iter()
+            .position(|global| global.name == "os__startup_argument_count");
+        let arguments_global = self
+            .module
+            .globals
+            .iter()
+            .position(|global| global.name == "os__startup_argument_vector");
+        let environment_global = self
+            .module
+            .globals
+            .iter()
+            .position(|global| global.name == "os__startup_environment_vector");
+        if count_global.is_some() || arguments_global.is_some() || environment_global.is_some() {
+            writeln!(&mut self.out, "    mov rax, qword ptr [rsp]")
+                .expect("writing to String cannot fail");
+            writeln!(&mut self.out, "    lea rsi, [rsp + 8]")
+                .expect("writing to String cannot fail");
+            writeln!(&mut self.out, "    lea rdx, [rsi + rax*8 + 8]")
+                .expect("writing to String cannot fail");
+            if let Some(index) = count_global {
+                writeln!(
+                    &mut self.out,
+                    "    mov qword ptr [rip + tc_global_{index}], rax"
+                )
+                .expect("writing to String cannot fail");
+            }
+            if let Some(index) = arguments_global {
+                writeln!(
+                    &mut self.out,
+                    "    mov qword ptr [rip + tc_global_{index}], rsi"
+                )
+                .expect("writing to String cannot fail");
+            }
+            if let Some(index) = environment_global {
+                writeln!(
+                    &mut self.out,
+                    "    mov qword ptr [rip + tc_global_{index}], rdx"
+                )
+                .expect("writing to String cannot fail");
+            }
+        }
         if !entry.params.is_empty() {
             writeln!(&mut self.out, "    mov rax, qword ptr [rsp]")
                 .expect("writing to String cannot fail");

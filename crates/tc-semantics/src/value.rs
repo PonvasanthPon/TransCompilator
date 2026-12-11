@@ -441,9 +441,21 @@ fn split_length_arithmetic(text: &str) -> Option<(&str, BinOp, &str)> {
 
 pub(crate) fn is_np_expression(text: &str) -> bool {
     let tokens = tokenize(text);
-    if tokens
-        .iter()
-        .any(|token| token.is_word() && matches!(token.lower.as_str(), "squared" | "cubed"))
+    let raised_to = tokens
+        .windows(2)
+        .any(|pair| pair[0].is("raised") && pair[1].is("to"));
+    let to_the_power_of = tokens.windows(4).any(|window| {
+        window[0].is("to") && window[1].is("the") && window[2].is("power") && window[3].is("of")
+    });
+    let to_power_of = tokens
+        .windows(3)
+        .any(|window| window[0].is("to") && window[1].is("power") && window[2].is("of"));
+    if raised_to
+        || to_the_power_of
+        || to_power_of
+        || tokens
+            .iter()
+            .any(|token| token.is_word() && matches!(token.lower.as_str(), "squared" | "cubed"))
     {
         return true;
     }
@@ -477,6 +489,9 @@ pub(crate) fn is_np_expression(text: &str) -> bool {
         ) => second == Some("of"),
         Some("difference") => matches!(second, Some("between" | "of")),
         Some("square" | "cube") => second == Some("of"),
+        Some("round" | "rounded") => tokens.len() > index + 1,
+        Some("floor" | "ceiling") => second == Some("of"),
+        Some("uppercase" | "lowercase") => second == Some("of"),
         Some("absolute") => second == Some("value"),
         Some("magnitude" | "opposite") => second == Some("of"),
         Some(
@@ -573,7 +588,7 @@ impl<C: ValueContext> NpParser<'_, '_, C> {
     }
 
     fn parse_multiplicative(&mut self) -> Result<AstExpr, SemanticError> {
-        let mut left = self.parse_prefix()?;
+        let mut left = self.parse_power()?;
         loop {
             let operator = if self.eat("times") || self.eat_symbol("*") {
                 Some(BinOp::Mul)
@@ -593,8 +608,39 @@ impl<C: ValueContext> NpParser<'_, '_, C> {
             let Some(operator) = operator else {
                 break;
             };
-            let right = self.parse_prefix()?;
+            let right = self.parse_power()?;
             left = binary(operator, left, right);
+        }
+        Ok(left)
+    }
+
+    fn parse_power(&mut self) -> Result<AstExpr, SemanticError> {
+        let mut left = self.parse_prefix()?;
+        loop {
+            let raised = self.peek_word(0) == Some("raised") && self.peek_word(1) == Some("to");
+            let power_with_article = self.peek_word(0) == Some("to")
+                && self.peek_word(1) == Some("the")
+                && self.peek_word(2) == Some("power")
+                && self.peek_word(3) == Some("of");
+            let power_without_article = self.peek_word(0) == Some("to")
+                && self.peek_word(1) == Some("power")
+                && self.peek_word(2) == Some("of");
+            if raised {
+                self.position += 2;
+            } else if power_with_article {
+                self.position += 4;
+            } else if power_without_article {
+                self.position += 3;
+            } else {
+                break;
+            }
+            let right = self.parse_power()?;
+            left = AstExpr::Call {
+                module: None,
+                name: "pow_i64".to_string(),
+                type_args: Vec::new(),
+                args: vec![left, right],
+            };
         }
         Ok(left)
     }
@@ -693,6 +739,35 @@ impl<C: ValueContext> NpParser<'_, '_, C> {
                 binary(BinOp::Mul, value.clone(), value.clone()),
                 value,
             ));
+        }
+        if self.eat("round") || self.eat("rounded") {
+            let value = self.parse_prefix()?;
+            return Ok(AstExpr::Call {
+                module: None,
+                name: "round_f64".to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            });
+        }
+        if self.eat("floor") {
+            self.expect("of")?;
+            let value = self.parse_prefix()?;
+            return Ok(AstExpr::Call {
+                module: None,
+                name: "floor_f64".to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            });
+        }
+        if self.eat("ceiling") {
+            self.expect("of")?;
+            let value = self.parse_prefix()?;
+            return Ok(AstExpr::Call {
+                module: None,
+                name: "ceiling_f64".to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            });
         }
         if self.eat("absolute") {
             self.expect("value")?;
@@ -937,6 +1012,7 @@ fn atom_delimiter(token: &Token) -> bool {
                 | "mod"
                 | "squared"
                 | "cubed"
+                | "raised"
                 | "to"
                 | "by"
         )

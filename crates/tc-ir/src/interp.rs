@@ -291,6 +291,14 @@ struct Frame {
     locals: Vec<u64>,
 }
 
+// Directory handles exist only on native targets; wasm returns ENOSYS.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Debug)]
+struct DirCursor {
+    buffer: Vec<u8>,
+    offset: usize,
+}
+
 #[derive(Debug)]
 struct Vm<'a> {
     memory: Memory,
@@ -306,6 +314,7 @@ struct Vm<'a> {
     call_depth: usize,
     cwd: Option<PathBuf>,
     open_files: HashMap<u64, File>,
+    dir_handles: HashMap<u64, DirCursor>,
     next_fd: u64,
 }
 
@@ -358,8 +367,22 @@ impl<'a> Vm<'a> {
             call_depth: 0,
             cwd: cwd.map(Path::to_path_buf),
             open_files: HashMap::new(),
+            dir_handles: HashMap::new(),
             next_fd: 3,
         }
+    }
+
+    fn write_global_by_name(
+        &mut self,
+        module: &Module,
+        name: &str,
+        value: u64,
+    ) -> Result<(), InterpError> {
+        if let Some(index) = module.globals.iter().position(|global| global.name == name) {
+            let offset = self.global_offsets[index];
+            self.memory.write_uint(DATA_BASE + offset, 8, value)?;
+        }
+        Ok(())
     }
 
     fn tick(&mut self) -> FlowResult<()> {
@@ -995,12 +1018,196 @@ impl<'a> Vm<'a> {
 
     fn allocate_fd(&mut self, file: File) -> i64 {
         let mut fd = self.next_fd.max(3);
-        while self.open_files.contains_key(&fd) {
+        while self.open_files.contains_key(&fd) || self.dir_handles.contains_key(&fd) {
             fd += 1;
         }
         self.next_fd = fd + 1;
         self.open_files.insert(fd, file);
         i64::try_from(fd).unwrap_or(-9)
+    }
+
+    // Directory handles exist only on native targets; wasm returns ENOSYS.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    fn allocate_dir(&mut self, buffer: Vec<u8>) -> i64 {
+        let mut fd = self.next_fd.max(3);
+        while self.open_files.contains_key(&fd) || self.dir_handles.contains_key(&fd) {
+            fd += 1;
+        }
+        self.next_fd = fd + 1;
+        self.dir_handles.insert(fd, DirCursor { buffer, offset: 0 });
+        i64::try_from(fd).unwrap_or(-9)
+    }
+
+    fn os_path(&self, raw: &str) -> PathBuf {
+        let candidate = Path::new(raw);
+        if candidate.is_absolute() {
+            return candidate.to_path_buf();
+        }
+        if let Some(cwd) = &self.cwd {
+            return cwd.join(candidate);
+        }
+        std::env::current_dir().map_or_else(|_| candidate.to_path_buf(), |cwd| cwd.join(candidate))
+    }
+
+    fn access(&mut self, args: &[Value]) -> FlowResult<Value> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = args;
+            return Ok(Value::new(Type::I64, (-38i64) as u64));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let address = args.first().map_or(0, |value| value.bits);
+            let mode = args.get(1).map_or(0, |value| value.bits);
+            let Ok(path) = self.read_c_string(address) else {
+                return Ok(Value::new(Type::I64, (-14i64) as u64));
+            };
+            let full = self.os_path(&path);
+            if mode == 0 {
+                return Ok(Value::new(
+                    Type::I64,
+                    if full.exists() { 0 } else { (-2i64) as u64 },
+                ));
+            }
+            if mode == 1 {
+                return match std::fs::metadata(&full) {
+                    Ok(metadata) if metadata.is_file() => {
+                        #[cfg(unix)]
+                        {
+                            use std::os::unix::fs::PermissionsExt as _;
+                            if metadata.permissions().mode() & 0o111 != 0 {
+                                Ok(Value::new(Type::I64, 0))
+                            } else {
+                                Ok(Value::new(Type::I64, (-13i64) as u64))
+                            }
+                        }
+                        #[cfg(not(unix))]
+                        {
+                            Ok(Value::new(Type::I64, 0))
+                        }
+                    }
+                    Ok(_) => Ok(Value::new(Type::I64, (-13i64) as u64)),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        Ok(Value::new(Type::I64, (-2i64) as u64))
+                    }
+                    Err(_) => Ok(Value::new(Type::I64, (-13i64) as u64)),
+                };
+            }
+            Ok(Value::new(Type::I64, (-22i64) as u64))
+        }
+    }
+
+    fn getcwd(&mut self, args: &[Value]) -> FlowResult<Value> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = args;
+            return Ok(Value::new(Type::I64, (-38i64) as u64));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let address = args.first().map_or(0, |value| value.bits);
+            let size =
+                usize::try_from(args.get(1).map_or(0, |value| value.bits)).unwrap_or(usize::MAX);
+            let path = self
+                .cwd
+                .clone()
+                .or_else(|| std::env::current_dir().ok())
+                .ok_or_else(|| InterpError::Internal("cannot read current directory".into()))?;
+            let mut bytes = path.to_string_lossy().as_bytes().to_vec();
+            bytes.push(0);
+            if bytes.len() > size {
+                return Ok(Value::new(Type::I64, (-34i64) as u64));
+            }
+            self.memory.write(address, &bytes)?;
+            Ok(Value::new(Type::I64, address))
+        }
+    }
+
+    fn chdir(&mut self, args: &[Value]) -> FlowResult<Value> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = args;
+            return Ok(Value::new(Type::I64, (-38i64) as u64));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let address = args.first().map_or(0, |value| value.bits);
+            let Ok(path) = self.read_c_string(address) else {
+                return Ok(Value::new(Type::I64, (-14i64) as u64));
+            };
+            let full = self.os_path(&path);
+            match std::fs::metadata(&full) {
+                Ok(metadata) if metadata.is_dir() => {
+                    self.cwd = Some(full);
+                    Ok(Value::new(Type::I64, 0))
+                }
+                Ok(_) => Ok(Value::new(Type::I64, (-20i64) as u64)),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    Ok(Value::new(Type::I64, (-2i64) as u64))
+                }
+                Err(_) => Ok(Value::new(Type::I64, (-13i64) as u64)),
+            }
+        }
+    }
+
+    fn newfstatat(&mut self, args: &[Value]) -> FlowResult<Value> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = args;
+            return Ok(Value::new(Type::I64, (-38i64) as u64));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let path_address = args.get(1).map_or(0, |value| value.bits);
+            let buffer_address = args.get(2).map_or(0, |value| value.bits);
+            let Ok(path) = self.read_c_string(path_address) else {
+                return Ok(Value::new(Type::I64, (-14i64) as u64));
+            };
+            let full = self.os_path(&path);
+            let metadata = match std::fs::metadata(&full) {
+                Ok(metadata) => metadata,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    return Ok(Value::new(Type::I64, (-2i64) as u64));
+                }
+                Err(_) => return Ok(Value::new(Type::I64, (-13i64) as u64)),
+            };
+            let mut buffer = [0_u8; 144];
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt as _;
+                let mode = metadata.permissions().mode();
+                let mode = u16::try_from(mode & 0xffff).unwrap_or(0);
+                buffer[24..26].copy_from_slice(&mode.to_le_bytes());
+            }
+            self.memory.write(buffer_address, &buffer)?;
+            Ok(Value::new(Type::I64, 0))
+        }
+    }
+
+    fn getdents64(&mut self, args: &[Value]) -> FlowResult<Value> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = args;
+            return Ok(Value::new(Type::I64, (-38i64) as u64));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let fd = args.first().map_or(0, |value| value.bits);
+            let address = args.get(1).map_or(0, |value| value.bits);
+            let count =
+                usize::try_from(args.get(2).map_or(0, |value| value.bits)).unwrap_or(usize::MAX);
+            let Some(cursor) = self.dir_handles.get_mut(&fd) else {
+                return Ok(Value::new(Type::I64, (-9i64) as u64));
+            };
+            let remaining = cursor.buffer.len().saturating_sub(cursor.offset);
+            let read = remaining.min(count);
+            if read != 0 {
+                let bytes = cursor.buffer[cursor.offset..cursor.offset + read].to_vec();
+                cursor.offset += read;
+                self.memory.write(address, &bytes)?;
+            }
+            Ok(Value::new(Type::I64, read as u64))
+        }
     }
 
     fn openat(&mut self, args: &[Value]) -> FlowResult<Value> {
@@ -1015,10 +1222,56 @@ impl<'a> Vm<'a> {
         let Ok(path) = self.read_c_string(path_address) else {
             return Ok(Value::new(Type::I64, (-14i64) as u64));
         };
-        let full = match self.sandbox_path(&path) {
-            Ok(value) => value,
-            Err(code) => return Ok(Value::new(Type::I64, code as u64)),
+        let full = if flags & 0x10000 != 0 {
+            self.os_path(&path)
+        } else {
+            match self.sandbox_path(&path) {
+                Ok(value) => value,
+                Err(code) => return Ok(Value::new(Type::I64, code as u64)),
+            }
         };
+        if flags & 0x10000 != 0 {
+            #[cfg(target_arch = "wasm32")]
+            {
+                return Ok(Value::new(Type::I64, (-38i64) as u64));
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let entries = match std::fs::read_dir(&full) {
+                    Ok(entries) => entries,
+                    Err(error) => {
+                        let code = if error.kind() == std::io::ErrorKind::NotFound {
+                            -2
+                        } else if error.kind() == std::io::ErrorKind::PermissionDenied {
+                            -13
+                        } else {
+                            -20
+                        };
+                        return Ok(Value::new(Type::I64, code as u64));
+                    }
+                };
+                let mut names = Vec::new();
+                for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if name != "." && name != ".." {
+                        names.push(name);
+                    }
+                }
+                names.sort();
+                let mut buffer = Vec::new();
+                for name in names {
+                    let bytes = name.as_bytes();
+                    let record = (19 + bytes.len() + 1 + 7) & !7;
+                    let start = buffer.len();
+                    buffer.resize(start + record, 0);
+                    buffer[start + 16..start + 18]
+                        .copy_from_slice(&(u16::try_from(record).unwrap_or(0)).to_le_bytes());
+                    buffer[start + 19..start + 19 + bytes.len()].copy_from_slice(bytes);
+                }
+                let fd = self.allocate_dir(buffer);
+                return Ok(Value::new(Type::I64, fd as u64));
+            }
+        }
         let access = flags & 0x3;
         let create = flags & 0x40 != 0;
         let truncate = flags & 0x200 != 0;
@@ -1064,6 +1317,9 @@ impl<'a> Vm<'a> {
         if fd < 3 {
             return Ok(Value::new(Type::I64, (-9i64) as u64));
         }
+        if self.dir_handles.contains_key(&fd) {
+            return Ok(Value::new(Type::I64, (-21i64) as u64));
+        }
         let Some(file) = self.open_files.get_mut(&fd) else {
             return Ok(Value::new(Type::I64, (-9i64) as u64));
         };
@@ -1094,6 +1350,9 @@ impl<'a> Vm<'a> {
         if fd < 3 {
             return Ok(Value::new(Type::I64, (-9i64) as u64));
         }
+        if self.dir_handles.contains_key(&fd) {
+            return Ok(Value::new(Type::I64, (-21i64) as u64));
+        }
         let Some(file) = self.open_files.get_mut(&fd) else {
             return Ok(Value::new(Type::I64, (-9i64) as u64));
         };
@@ -1107,7 +1366,7 @@ impl<'a> Vm<'a> {
         if fd < 3 {
             return Ok(Value::new(Type::I64, 0));
         }
-        if self.open_files.remove(&fd).is_some() {
+        if self.open_files.remove(&fd).is_some() || self.dir_handles.remove(&fd).is_some() {
             Ok(Value::new(Type::I64, 0))
         } else {
             Ok(Value::new(Type::I64, (-9i64) as u64))
@@ -1166,7 +1425,12 @@ impl<'a> Vm<'a> {
             1 => self.write_fd(args),
             3 => self.close_fd(arg(0)),
             8 => self.seek_fd(args),
+            21 => self.access(args),
+            79 => self.getcwd(args),
+            80 => self.chdir(args),
+            217 => self.getdents64(args),
             257 => self.openat(args),
+            262 => self.newfstatat(args),
             263 => self.unlinkat(args),
             9 => {
                 let length = usize::try_from(arg(1)).unwrap_or(usize::MAX);
@@ -1227,35 +1491,49 @@ fn compare_ints(op: BinOp, ty: &Type, left: u64, right: u64) -> bool {
     }
 }
 
-fn entry_arguments(vm: &mut Vm<'_>, args: &[String]) -> Result<Vec<Value>, InterpError> {
-    let mut pointers = Vec::with_capacity(args.len());
-    for arg in args {
-        let mut bytes = arg.as_bytes().to_vec();
-        bytes.push(0);
-        let address = vm.memory.alloc_stack(bytes.len(), 1)?;
-        vm.memory.write(address, &bytes)?;
-        pointers.push(address);
-    }
-
-    let argv_address = vm.memory.alloc_stack((pointers.len() + 1) * 8, 8)?;
-    for (index, pointer) in pointers.iter().enumerate() {
+fn entry_arguments(
+    vm: &mut Vm<'_>,
+    module: &Module,
+    args: &[String],
+    env: &[String],
+    want_parameters: bool,
+) -> Result<Vec<Value>, InterpError> {
+    fn pointer_array(vm: &mut Vm<'_>, values: &[String]) -> Result<u64, InterpError> {
+        let mut pointers = Vec::with_capacity(values.len());
+        for value in values {
+            let mut bytes = value.as_bytes().to_vec();
+            bytes.push(0);
+            let address = vm.memory.alloc_stack(bytes.len(), 1)?;
+            vm.memory.write(address, &bytes)?;
+            pointers.push(address);
+        }
+        let array = vm.memory.alloc_stack((pointers.len() + 1) * 8, 8)?;
+        for (index, pointer) in pointers.iter().enumerate() {
+            vm.memory.write_uint(
+                array + u64::try_from(index).expect("index fits") * 8,
+                8,
+                *pointer,
+            )?;
+        }
         vm.memory.write_uint(
-            argv_address + u64::try_from(index).expect("index fits") * 8,
+            array + u64::try_from(pointers.len()).expect("length fits") * 8,
             8,
-            *pointer,
+            0,
         )?;
+        Ok(array)
     }
-    vm.memory.write_uint(
-        argv_address + u64::try_from(pointers.len()).expect("length fits") * 8,
-        8,
-        0,
-    )?;
 
-    let envp_address = vm.memory.alloc_stack(8, 8)?;
-    vm.memory.write_uint(envp_address, 8, 0)?;
-
+    let argument_count = u64::try_from(args.len()).expect("argc fits");
+    let argv_address = pointer_array(vm, args)?;
+    let envp_address = pointer_array(vm, env)?;
+    vm.write_global_by_name(module, "os__startup_argument_count", argument_count)?;
+    vm.write_global_by_name(module, "os__startup_argument_vector", argv_address)?;
+    vm.write_global_by_name(module, "os__startup_environment_vector", envp_address)?;
+    if !want_parameters {
+        return Ok(Vec::new());
+    }
     Ok(vec![
-        Value::new(Type::I64, u64::try_from(args.len()).expect("argc fits")),
+        Value::new(Type::I64, argument_count),
         Value::new(
             Type::Ptr(Box::new(Type::Ptr(Box::new(Type::U8)))),
             argv_address,
@@ -1285,6 +1563,21 @@ pub fn interpret(
     interpret_with_cwd(module, args, stdin, None, max_steps)
 }
 
+/// Runs a module with explicit environment strings such as `NAME=VALUE`.
+///
+/// # Errors
+///
+/// Returns interpreter verification, memory, parsing, or execution errors.
+pub fn interpret_with_env(
+    module: &Module,
+    args: &[String],
+    env: &[String],
+    stdin: &[u8],
+    max_steps: usize,
+) -> Result<InterpOutput, InterpError> {
+    interpret_with_cwd_env(module, args, env, stdin, None, max_steps)
+}
+
 /// Runs a module with a sandboxed working directory for file syscalls.
 ///
 /// # Errors
@@ -1300,7 +1593,34 @@ pub fn interpret_in_dir(
     interpret_with_cwd(module, args, stdin, Some(cwd), max_steps)
 }
 
+/// Runs a module with a sandboxed working directory and explicit environment.
+///
+/// # Errors
+///
+/// Returns interpreter verification, memory, parsing, or execution errors.
+pub fn interpret_in_dir_with_env(
+    module: &Module,
+    args: &[String],
+    env: &[String],
+    stdin: &[u8],
+    cwd: &Path,
+    max_steps: usize,
+) -> Result<InterpOutput, InterpError> {
+    interpret_with_cwd_env(module, args, env, stdin, Some(cwd), max_steps)
+}
+
 #[cfg(target_arch = "wasm32")]
+fn process_environment() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn process_environment() -> Vec<String> {
+    std::env::vars()
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect()
+}
+
 fn interpret_with_cwd(
     module: &Module,
     args: &[String],
@@ -1308,15 +1628,29 @@ fn interpret_with_cwd(
     cwd: Option<&Path>,
     max_steps: usize,
 ) -> Result<InterpOutput, InterpError> {
+    let env = process_environment();
+    interpret_with_cwd_env(module, args, &env, stdin, cwd, max_steps)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn interpret_with_cwd_env(
+    module: &Module,
+    args: &[String],
+    env: &[String],
+    stdin: &[u8],
+    cwd: Option<&Path>,
+    max_steps: usize,
+) -> Result<InterpOutput, InterpError> {
     // WebAssembly has no native thread support.  The reference interpreter is
     // synchronous, so run it directly in the caller's linear-memory stack.
-    interpret_inner(module, args, stdin, cwd, max_steps)
+    interpret_inner(module, args, env, stdin, cwd, max_steps)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn interpret_with_cwd(
+fn interpret_with_cwd_env(
     module: &Module,
     args: &[String],
+    env: &[String],
     stdin: &[u8],
     cwd: Option<&Path>,
     max_steps: usize,
@@ -1326,7 +1660,7 @@ fn interpret_with_cwd(
             .name("tc-ir-interp".to_string())
             .stack_size(64 * 1024 * 1024)
             .spawn_scoped(scope, || {
-                interpret_inner(module, args, stdin, cwd, max_steps)
+                interpret_inner(module, args, env, stdin, cwd, max_steps)
             })
             .map_err(|error| {
                 InterpError::Internal(format!("failed to start interpreter thread: {error}"))
@@ -1340,6 +1674,7 @@ fn interpret_with_cwd(
 fn interpret_inner(
     module: &Module,
     args: &[String],
+    env: &[String],
     stdin: &[u8],
     cwd: Option<&Path>,
     max_steps: usize,
@@ -1357,11 +1692,7 @@ fn interpret_inner(
         .get(module.entry.0)
         .ok_or_else(|| InterpError::TypeError("entry function out of bounds".into()))?;
     let mut vm = Vm::new(module, stdin, max_steps, cwd);
-    let arguments = if entry.params.is_empty() {
-        Vec::new()
-    } else {
-        entry_arguments(&mut vm, args)?
-    };
+    let arguments = entry_arguments(&mut vm, module, args, env, !entry.params.is_empty())?;
 
     let result = vm.call_function(module, module.entry.0, &arguments);
     let steps = vm.steps;

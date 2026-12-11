@@ -712,6 +712,13 @@ pub fn classify(text: &str, clause: &ClauseTree, phrase: Option<&PhraseMatch>) -
         || lower.starts_with("read file ")
         || lower.starts_with("read a line ")
         || lower.starts_with("ask ")
+        || lower.starts_with("write error ")
+        || lower.starts_with("show error ")
+        || lower.starts_with("display error ")
+        || lower.starts_with("print error ")
+        || lower.starts_with("say error ")
+        || (lower.starts_with("write ") && lower.trim_end_matches('.').trim() != "write")
+        || (lower.starts_with("print ") && lower.contains(" without a newline"))
     {
         return IntentVerdict::Exec;
     }

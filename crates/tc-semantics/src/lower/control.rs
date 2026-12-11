@@ -898,6 +898,9 @@ impl Lowerer<'_> {
                 if token.is("it") || token.is("its") {
                     return true;
                 }
+                if token.is("that") && Self::that_is_anaphor(tokens, index) {
+                    return true;
+                }
                 if token.is("the") {
                     if let Some(next) = tokens.get(index + 1) {
                         if next.is_word() && self.is_declared_type(&next.lower) {
@@ -926,6 +929,7 @@ impl Lowerer<'_> {
                     let allowed = matches!(
                         token.lower.as_str(),
                         "it" | "its"
+                            | "that"
                             | "true"
                             | "false"
                             | "null"

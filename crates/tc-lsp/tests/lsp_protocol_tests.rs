@@ -661,7 +661,7 @@ fn lsp_hover_on_omitted_prose_shows_comment_omitted_reason() {
 }
 
 #[test]
-fn lsp_completion_after_use_suggests_all_8_std_modules() {
+fn lsp_completion_after_use_suggests_all_11_std_modules() {
     let uri = "file:///tmp/tc_lsp_use.eng";
     let (_, responses) = run(vec![
         request(1, "initialize", object([])),
@@ -678,7 +678,9 @@ fn lsp_completion_after_use_suggests_all_8_std_modules() {
         exit(),
     ]);
     let labels = completion_labels(response_for(&responses, 2).expect("completion"));
-    for module in ["alloc", "core", "fs", "io", "list", "map", "math", "string"] {
+    for module in [
+        "alloc", "core", "csv", "fs", "io", "json", "list", "map", "math", "os", "string",
+    ] {
         assert!(
             labels.iter().any(|label| label == module),
             "{module}: {labels:?}"
@@ -1473,6 +1475,43 @@ fn lsp_zero_boilerplate_natural_text_and_math_program_has_no_diagnostics() {
         "Print the length of clean.\n",
         "If clean starts with \"4\", print \"starts with four\".\n",
         "Print the square root of 81.0.\n",
+    );
+    let (_, responses) = run(vec![
+        request(1, "initialize", object([])),
+        open(uri, text),
+        shutdown(),
+        exit(),
+    ]);
+    let batches = diagnostics_after(&responses, uri);
+    assert_eq!(batches.len(), 1);
+    assert!(batches[0].is_empty(), "{:?}", batches[0]);
+}
+
+#[test]
+fn lsp_systems_surface_has_no_diagnostics() {
+    let uri = "file:///tmp/tc_lsp_systems_surface.eng";
+    let text = concat!(
+        "The total is 10.\n",
+        "Add 5 to that.\n",
+        "Show that.\n",
+        "Show uppercase of \"mixed Case\".\n",
+        "Show lowercase of \"Mixed CASE\".\n",
+        "Show round 3.6.\n",
+        "Show floor of 3.9.\n",
+        "Show ceiling of 3.1.\n",
+        "Show 2 raised to 8.\n",
+        "Show 3 to the power of 4.\n",
+        "Show square of 7.\n",
+        "Show cube of 3.\n",
+        "Write \"englishell> \".\n",
+        "Show \"ready\".\n",
+        "Show error \"warn\".\n",
+        "Show argument count.\n",
+        "Show environment variable \"HOME\".\n",
+        "Show current directory.\n",
+        "Show path exists \"/tmp\".\n",
+        "Show is directory \"/tmp\".\n",
+        "Show is executable \"/bin/sh\".\n",
     );
     let (_, responses) = run(vec![
         request(1, "initialize", object([])),

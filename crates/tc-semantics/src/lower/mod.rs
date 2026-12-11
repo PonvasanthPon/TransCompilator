@@ -683,6 +683,85 @@ impl<'a> Lowerer<'a> {
         Ok(current)
     }
 
+    fn that_is_anaphor(tokens: &[Token], index: usize) -> bool {
+        let previous = index.checked_sub(1).and_then(|value| tokens.get(value));
+        let next = tokens.get(index + 1);
+        if previous.is_some_and(|token| token.is("check") || token.is("false")) {
+            return false;
+        }
+        let next_allowed = match next {
+            None => true,
+            Some(token) if token.kind == TokenKind::Symbol => {
+                matches!(token.text.as_str(), "." | "," | ";" | ")" | "]" | "}")
+            }
+            Some(token) if token.is_word() => matches!(
+                token.lower.as_str(),
+                "is" | "are"
+                    | "was"
+                    | "were"
+                    | "has"
+                    | "have"
+                    | "equals"
+                    | "becomes"
+                    | "plus"
+                    | "minus"
+                    | "times"
+                    | "divided"
+                    | "modulo"
+                    | "and"
+                    | "or"
+                    | "not"
+                    | "to"
+                    | "into"
+                    | "by"
+            ),
+            _ => false,
+        };
+        if !next_allowed {
+            return false;
+        }
+        match previous {
+            None => true,
+            Some(token) if token.kind == TokenKind::Symbol => true,
+            Some(token) if token.is_word() => {
+                matches!(
+                    token.lower.as_str(),
+                    "to" | "of"
+                        | "for"
+                        | "with"
+                        | "from"
+                        | "in"
+                        | "on"
+                        | "at"
+                        | "by"
+                        | "and"
+                        | "or"
+                        | "if"
+                        | "when"
+                        | "while"
+                        | "unless"
+                        | "then"
+                        | "else"
+                        | "otherwise"
+                        | "than"
+                        | "as"
+                        | "into"
+                        | "onto"
+                        | "over"
+                        | "under"
+                        | "about"
+                        | "after"
+                        | "before"
+                        | "because"
+                        | "so"
+                        | "but"
+                        | "not"
+                ) || classify_verb(&token.lower, None).is_some()
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn resolve_anaphors(
         &mut self,
         text: &str,
@@ -710,6 +789,15 @@ impl<'a> Lowerer<'a> {
                     continue;
                 }
                 let resolved = self.resolve_it(span)?;
+                replacements.push((token.start, token.end, resolved.target_var));
+                index += 1;
+                continue;
+            }
+            if token.is("that") && Self::that_is_anaphor(&tokens, index) {
+                let resolved = self
+                    .discourse
+                    .resolve_that(span)
+                    .map_err(|error| self.anaphor_error(&error, span))?;
                 replacements.push((token.start, token.end, resolved.target_var));
                 index += 1;
                 continue;

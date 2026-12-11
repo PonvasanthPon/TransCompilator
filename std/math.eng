@@ -53,6 +53,25 @@ Halve power.
 End the loop.
 Give back result.
 
+Publicly, to round x (a decimal), named round_f64, giving a whole number.
+If x is less than 0.0.
+Let positive be 0.0 minus x.
+Give back 0 minus ((positive plus 0.5) as a whole number).
+End the condition.
+Give back (x plus 0.5) as a whole number.
+
+Publicly, to find the floor of x (a decimal), named floor_f64, giving a whole number.
+If x is at least 0.0, give back x as a whole number.
+Let truncated be x as a whole number.
+If truncated as a decimal equals x, give back truncated.
+Give back truncated minus 1.
+
+Publicly, to find the ceiling of x (a decimal), named ceiling_f64, giving a whole number.
+If x is at most 0.0, give back x as a whole number.
+Let truncated be x as a whole number.
+If truncated as a decimal equals x, give back truncated.
+Give back truncated plus 1.
+
 Publicly, to clamp value (a whole number) between low (a whole number) and high (a whole number), named clamp_i64, giving a whole number.
 If value is less than low, give back low.
 If value is more than high, give back high.

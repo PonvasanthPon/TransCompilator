@@ -497,7 +497,7 @@ fn natural_types_for_fields_and_values() {
 }
 
 #[test]
-fn natural_all_eight_std_modules_run_together() {
+fn natural_std_modules_run_together() {
     assert_english(
         "all-std-modules",
         concat!(
@@ -571,7 +571,7 @@ fn natural_std_readability_gate() {
         .filter(|path| path.extension().and_then(|value| value.to_str()) == Some("eng"))
         .collect::<Vec<_>>();
     files.sort();
-    assert_eq!(files.len(), 10);
+    assert_eq!(files.len(), 11);
     for file in files {
         let text = std::fs::read_to_string(&file).expect("std file");
         for token in forbidden {

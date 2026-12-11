@@ -345,7 +345,7 @@ pub fn lower_project_outcome(sources: &[SourceFile], entry_module: &str) -> Lowe
 fn is_std_module(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "core" | "alloc" | "io" | "string" | "list" | "fs" | "map" | "math" | "csv" | "json"
+        "core" | "alloc" | "io" | "string" | "list" | "fs" | "map" | "math" | "csv" | "json" | "os"
     )
 }
 
@@ -381,14 +381,14 @@ pub fn find_std_dir() -> Option<PathBuf> {
         .then(|| manifest.canonicalize().unwrap_or(manifest))
 }
 
-/// The ten standard-library modules embedded for WebAssembly builds.
+/// The eleven standard-library modules embedded for WebAssembly builds.
 ///
 /// Browsers have no host filesystem, so the same sources that `find_std_dir`
 /// reads on native targets are compiled into the wasm module.  Keeping the
 /// table explicit preserves the module DAG and makes the browser build fully
 /// deterministic.
 #[cfg(target_arch = "wasm32")]
-const EMBEDDED_STD: [(&str, &str); 10] = [
+const EMBEDDED_STD: [(&str, &str); 11] = [
     ("core", include_str!("../../../std/core.eng")),
     ("alloc", include_str!("../../../std/alloc.eng")),
     ("io", include_str!("../../../std/io.eng")),
@@ -399,6 +399,7 @@ const EMBEDDED_STD: [(&str, &str); 10] = [
     ("math", include_str!("../../../std/math.eng")),
     ("csv", include_str!("../../../std/csv.eng")),
     ("json", include_str!("../../../std/json.eng")),
+    ("os", include_str!("../../../std/os.eng")),
 ];
 
 #[cfg(target_arch = "wasm32")]
@@ -526,6 +527,8 @@ fn augmented_sources(
         || source_text.contains("the character for ")
         || source_text.contains("trim ")
         || source_text.contains("trimmed ")
+        || source_text.contains("uppercase of ")
+        || source_text.contains("lowercase of ")
         || source_text.contains(" starts with ")
         || source_text.contains(" start with ")
         || source_text.contains(" ends with ")
@@ -539,6 +542,16 @@ fn augmented_sources(
         || source_text.contains("append ")
         || source_text.contains("slice of ")
         || source_text.contains("character ");
+    let wants_os = source_text.contains("argument count")
+        || source_text.contains("argument ")
+        || source_text.contains("environment variable ")
+        || source_text.contains("current directory")
+        || source_text.contains("change directory to ")
+        || source_text.contains("path exists ")
+        || source_text.contains("is executable ")
+        || source_text.contains("is directory ")
+        || source_text.contains("list directory ")
+        || source_text.contains("exit with code ");
     let needs_csv = source_text.contains("csv ");
     let needs_json = source_text.contains("json ");
     let needs_fs = source_text.contains("read file ")
@@ -547,7 +560,15 @@ fn augmented_sources(
         || source_text.contains("file exists ")
         || source_text.contains("delete file ")
         || source_text.contains("remove file ");
-    let needs_math = source_text.contains("square root of");
+    let needs_math = source_text.contains("square root of")
+        || source_text.contains("round ")
+        || source_text.contains("rounded ")
+        || source_text.contains("floor of ")
+        || source_text.contains("ceiling of ")
+        || source_text.contains("raised to ")
+        || source_text.contains("to the power of ")
+        || source_text.contains("square of ")
+        || source_text.contains("cube of ");
     let needs_map = source_text.contains("int map")
         || source_text.contains("text map")
         || source_text.contains("integer map")
@@ -591,6 +612,9 @@ fn augmented_sources(
     }
     if needs_json {
         wanted.push("json".to_string());
+    }
+    if wants_os {
+        wanted.push("os".to_string());
     }
     let mut queue = VecDeque::from(wanted);
     let mut seen = HashSet::new();
@@ -748,6 +772,9 @@ fn lower_project_analysis_with_mode(
         }
         if auto_modules.contains("json") {
             auto_imports.push("json");
+        }
+        if auto_modules.contains("os") {
+            auto_imports.push("os");
         }
         for job in &mut jobs {
             if is_std_module(&job.module.name) {
