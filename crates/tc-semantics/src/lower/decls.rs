@@ -2287,11 +2287,19 @@ pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
                 .find_map(|(index, piece)| starts_action(piece).then_some(index))
                 .unwrap_or(1);
             let body = comma_pieces[body_start..].join(", ");
-            let quantifier_remaining = header
-                .to_ascii_lowercase()
+            let header_lower = header.to_ascii_lowercase();
+            let quantifier_remaining = header_lower
                 .split_whitespace()
                 .any(|word| word == "remaining" || word == "rest");
-            if body_start == 1 && !quantifier_remaining && !header.is_empty() && !body.is_empty() {
+            let has_domain = [" in ", " from ", " to ", " between ", " up to "]
+                .iter()
+                .any(|needle| header_lower.contains(needle));
+            if body_start == 1
+                && !quantifier_remaining
+                && has_domain
+                && !header.is_empty()
+                && !body.is_empty()
+            {
                 if let Some(header) = paragraph_control_header(header, true) {
                     let spaces = " ".repeat(indent);
                     let mut lines = vec![format!("{spaces}{header}:")];
@@ -3853,7 +3861,8 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                         .unwrap_or_default();
                     let nested_loop = previous.starts_with("let ")
                         || previous.starts_with("start with ")
-                        || (previous.starts_with("the ") && previous.contains(" is "));
+                        || (previous.starts_with("the ") && previous.contains(" is "))
+                        || starts_control(&previous);
                     if last_control_line == Some(source_line) || !nested_loop {
                         control_blocks.pop();
                         control_loops.pop();
