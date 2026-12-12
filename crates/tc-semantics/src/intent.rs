@@ -174,26 +174,29 @@ fn verb_region_is_empty(text: &str, verb_index: usize) -> bool {
 
 fn target_side_lvalue(text: &str, verb_index: usize) -> bool {
     let tokens = tokenize(text);
-    let Some(prep_index) = tokens.iter().enumerate().find_map(|(index, token)| {
-        (index > verb_index
-            && token.kind == TokenKind::Word
-            && matches!(
-                lookup_closed_class(&token.lower),
-                Some(ClosedClass::Preposition)
-            ))
-        .then_some(index)
-    }) else {
-        return false;
-    };
     let after_verb = tokens
         .get(verb_index + 1)
         .map_or(text.len(), |token| token.start);
-    let before_prep = text[after_verb..tokens[prep_index].start].trim();
-    let after_prep = text[tokens[prep_index].end..].trim();
-    let canonical_before = canonical_assignment_target(before_prep);
-    let canonical_after = canonical_assignment_target(after_prep);
-    (!canonical_before.is_empty() && is_lvalue_text(&canonical_before))
-        || (!canonical_after.is_empty() && is_lvalue_text(&canonical_after))
+    for token in tokens.iter().skip(verb_index + 1) {
+        if token.kind != TokenKind::Word
+            || !matches!(
+                lookup_closed_class(&token.lower),
+                Some(ClosedClass::Preposition)
+            )
+        {
+            continue;
+        }
+        let before_prep = text[after_verb..token.start].trim();
+        let after_prep = text[token.end..].trim();
+        let canonical_before = canonical_assignment_target(before_prep);
+        let canonical_after = canonical_assignment_target(after_prep);
+        if (!canonical_before.is_empty() && is_lvalue_text(&canonical_before))
+            || (!canonical_after.is_empty() && is_lvalue_text(&canonical_after))
+        {
+            return true;
+        }
+    }
+    false
 }
 fn has_preposition(text: &str) -> bool {
     tokenize(text).iter().any(|token| {
@@ -273,6 +276,18 @@ fn is_explanatory_prose(text: &str) -> bool {
             return true;
         }
     }
+    if first == "time"
+        && tokenize(text)
+            .iter()
+            .filter(|token| token.is_word())
+            .nth(1)
+            .is_some_and(|token| token.is("to"))
+    {
+        return true;
+    }
+    if matches!(first.as_str(), "which" | "that") {
+        return true;
+    }
     if !matches!(
         first.as_str(),
         "anything"
@@ -290,7 +305,7 @@ fn is_explanatory_prose(text: &str) -> bool {
         token.kind == TokenKind::Word
             && matches!(
                 token.lower.as_str(),
-                "is" | "are" | "was" | "were" | "means" | "refers"
+                "is" | "are" | "was" | "were" | "means" | "refers" | "becomes" | "gets"
             )
     })
 }

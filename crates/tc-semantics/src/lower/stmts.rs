@@ -17,6 +17,31 @@ use super::split_actions;
 
 use crate::value::ValueContext;
 
+fn starts_with_boolean_operator(text: &str) -> bool {
+    let lower = text.trim().to_ascii_lowercase();
+    [
+        "is",
+        "are",
+        "was",
+        "were",
+        "is not",
+        "are not",
+        "was not",
+        "were not",
+        "equals",
+        "does not equal",
+        "isn't",
+        "aren't",
+    ]
+    .iter()
+    .any(|operator| {
+        lower == *operator
+            || lower
+                .strip_prefix(operator)
+                .is_some_and(|rest| rest.starts_with(char::is_whitespace))
+    })
+}
+
 fn writer_starts_declaration(text: &str) -> bool {
     let text = text.trim_start();
     if text.starts_with("a ")
@@ -1223,7 +1248,15 @@ impl Lowerer<'_> {
         text: &str,
         span: Span,
     ) -> Result<Option<PhraseMatch>, SemanticError> {
-        let candidates = match_all(text, &self.phrases);
+        let candidates = match_all(text, &self.phrases)
+            .into_iter()
+            .filter(|candidate| {
+                !candidate
+                    .args
+                    .iter()
+                    .any(|argument| starts_with_boolean_operator(argument))
+            })
+            .collect::<Vec<_>>();
         let Some(max_score) = candidates.iter().map(|candidate| candidate.score).max() else {
             return Ok(None);
         };
@@ -3314,6 +3347,23 @@ impl Lowerer<'_> {
             .map_err(|message| self.error(span, SemanticErrorKind::Lowering, message))?;
         let canonical_target = canonical_assignment_target(target_text);
         let target_text = canonical_target.as_str();
+        let target_type = is_simple_name(target_text)
+            .then(|| lower_name(target_text))
+            .and_then(|name| {
+                self.lookup(&name)
+                    .cloned()
+                    .or_else(|| self.globals.get(&name).cloned())
+            });
+        let mut value = value;
+        if target_type.as_ref().is_some_and(|ty| match ty {
+            AstType::Named { name, .. } => name.eq_ignore_ascii_case("tcstring"),
+            AstType::Ptr(inner) => {
+                matches!(inner.as_ref(), AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring"))
+            }
+            _ => false,
+        }) {
+            value = self.as_text_value(value, span)?;
+        }
         if is_simple_name(target_text) {
             let name = lower_name(target_text);
             if let AstExpr::BytesLit(bytes) = &value {

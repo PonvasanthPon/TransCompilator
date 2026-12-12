@@ -1153,7 +1153,21 @@ impl ValueContext for Lowerer<'_> {
         text: &str,
         span: Span,
     ) -> Result<Option<PhraseMatch>, SemanticError> {
-        self.match_phrase_typed(text, span)
+        let matched = self.match_phrase_typed(text, span)?;
+        if matched.as_ref().is_some_and(|phrase| {
+            phrase.args.iter().any(|argument| {
+                let lower = argument.trim().to_ascii_lowercase();
+                lower == "is"
+                    || lower == "are"
+                    || lower.starts_with("is ")
+                    || lower.starts_with("is not ")
+                    || lower.starts_with("are ")
+                    || lower.starts_with("are not ")
+            })
+        }) {
+            return Ok(None);
+        }
+        Ok(matched)
     }
 
     fn value_phrase_expression(

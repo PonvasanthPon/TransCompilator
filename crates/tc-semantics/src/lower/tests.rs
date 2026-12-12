@@ -102,3 +102,33 @@ fn trailing_loop_header_after_action_opens_a_block() {
     assert!(normalized.contains("While x is greater than 1:"));
     assert!(normalized.contains("    Add 1 to x."));
 }
+
+#[test]
+fn natural_as_list_parameter_header() {
+    let (normalized, _) = normalize_natural_source(
+        "Publicly, to execute tokens as a list of text, giving a whole number.\nGive back 0.\n",
+    );
+    assert!(
+        normalized.contains("function execute taking tokens as a list of text"),
+        "{normalized}"
+    );
+    assert!(
+        normalized.contains("Phrase: \"execute <tokens>\"."),
+        "{normalized}"
+    );
+}
+
+#[test]
+fn natural_as_list_parameter_with_using_phrase() {
+    let (normalized, _) = normalize_natural_source(
+        "Publicly, to change folder using tokens as a list of text, giving a whole number.\nGive back 0.\n",
+    );
+    assert!(
+        normalized.contains("function change_folder_using taking tokens as a list of text"),
+        "{normalized}"
+    );
+    assert!(
+        normalized.contains("Phrase: \"change folder using <tokens>\"."),
+        "{normalized}"
+    );
+}

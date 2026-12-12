@@ -38,7 +38,7 @@ backend must not learn English-specific concepts.
 | Tooling | `tc` CLI, `r1-editor` TUI, `tc-lsp`, Zed extension |
 | Standard library | Eleven pure Version 2 English `std/*.eng` modules (core, alloc, io, string, list, fs, math, map, csv, json, os) |
 | Lexical evidence | OEWN-2025 WordNet, VerbNet-3.4, closed-class and morphology tables |
-| Verification | 1,197 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
+| Verification | 1,200 tests, interpreter/ELF64 parity, std purity gates, orthogonality matrix |
 | Differential oracle | 50 algorithms, 700 cases against an independent Python reference |
 
 ### Current lexical evidence
@@ -209,7 +209,7 @@ These must be implemented in `std/*.eng` over the existing Core-7 primitives
   multi-stage pipelines, and SIGINT control in `std/os.eng`.
 - Local sibling `.eng` module imports across the CLI and language server.
 - `r1-editor` TUI, `tc-lsp`, Zed novel typography.
-- 1,197 tests, all offline.
+- 1,200 tests, all offline.
 - Proprietary All Rights Reserved license.
 
 **Exit criteria:** clean full gate run, zero external crates, zero panics in

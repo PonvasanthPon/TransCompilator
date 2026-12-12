@@ -1233,6 +1233,82 @@ pub(super) struct OfTypeParameter {
     end: usize,
 }
 
+#[derive(Debug, Clone)]
+pub(super) struct AsTypeParameter {
+    name: String,
+    ty: String,
+    start: usize,
+    end: usize,
+}
+
+/// Parses natural declarations such as `tokens as a list of text`, where the
+/// parameter name precedes `as` and its type follows.
+pub(super) fn as_type_parameters(text: &str) -> Vec<AsTypeParameter> {
+    let tokens = tokenize(text);
+    let Some(to_index) = tokens.iter().position(|token| token.is("to")) else {
+        return Vec::new();
+    };
+    let limit = tokens
+        .iter()
+        .position(|token| {
+            token.is("giving") || token.is("returning") || token.is("named") || token.is("called")
+        })
+        .unwrap_or(tokens.len());
+    if tokens[to_index + 2..limit]
+        .iter()
+        .any(|token| token.is("given"))
+    {
+        return Vec::new();
+    }
+    let mut params = Vec::new();
+    let mut index = to_index + 2;
+    while index + 1 < limit {
+        if !tokens[index].is("as") {
+            index += 1;
+            continue;
+        }
+        let Some(name_token) = tokens.get(index - 1).filter(|token| token.is_word()) else {
+            index += 1;
+            continue;
+        };
+        let mut end_index = index + 1;
+        while end_index < limit {
+            let token = &tokens[end_index];
+            if token.text == "," {
+                break;
+            }
+            end_index += 1;
+        }
+        if end_index <= index + 1 {
+            index += 1;
+            continue;
+        }
+        let type_start = tokens[index].end;
+        let type_end = tokens
+            .get(end_index)
+            .map_or(text.len(), |token| token.start);
+        let ty = normalize_type_text_words(text[type_start..type_end].trim());
+        if ty.is_empty() {
+            index += 1;
+            continue;
+        }
+        let name = lower_name(&name_token.text);
+        if !params
+            .iter()
+            .any(|param: &AsTypeParameter| param.name == name)
+        {
+            params.push(AsTypeParameter {
+                name,
+                ty,
+                start: index - 1,
+                end: end_index,
+            });
+        }
+        index = end_index;
+    }
+    params
+}
+
 /// Parses natural declarations such as `to answer a line of text`, where the
 /// parameter name precedes `of` and the type follows it.
 pub(super) fn of_type_parameters(text: &str) -> Vec<OfTypeParameter> {
@@ -1264,7 +1340,12 @@ pub(super) fn of_type_parameters(text: &str) -> Vec<OfTypeParameter> {
             if let Some(end) = type_end {
                 if let Some(name_token) = tokens.get(index - 1).filter(|token| token.is_word()) {
                     let article = index.checked_sub(2).and_then(|value| tokens.get(value));
-                    if article.is_some_and(|token| token.is("a") || token.is("an")) {
+                    if article.is_some_and(|token| token.is("a") || token.is("an"))
+                        && !matches!(
+                            name_token.lower.as_str(),
+                            "list" | "map" | "grid" | "array" | "pointer"
+                        )
+                    {
                         params.push(OfTypeParameter {
                             name: lower_name(&name_token.text),
                             start: index - 2,
@@ -1295,6 +1376,13 @@ pub(super) fn derive_function_name(text: &str, params: &[ParentheticalParam]) ->
         }
     }
     for param in of_type_parameters(text) {
+        if param.end <= skip.len() {
+            for slot in &mut skip[param.start..param.end] {
+                *slot = true;
+            }
+        }
+    }
+    for param in as_type_parameters(text) {
         if param.end <= skip.len() {
             for slot in &mut skip[param.start..param.end] {
                 *slot = true;
@@ -1387,8 +1475,9 @@ pub(super) fn normalize_function_header(
     };
     let parenthetical = parenthetical_parameters(text);
     let of_params = of_type_parameters(text);
+    let as_params = as_type_parameters(text);
     let name = canonical_name.unwrap_or_else(|| {
-        if parenthetical.is_empty() && of_params.is_empty() {
+        if parenthetical.is_empty() && of_params.is_empty() && as_params.is_empty() {
             lower_name(&name_token.text)
         } else {
             derive_function_name(text, &parenthetical)
@@ -1423,6 +1512,11 @@ pub(super) fn normalize_function_header(
                 .and_then(|position| tokens.get(position))
                 .map_or(text.len(), |token| token.start);
             params = split_natural_parameters(&text[start..end], module, span)?;
+        }
+    }
+    if params.is_empty() {
+        for param in &as_params {
+            params.push((param.name.clone(), param.ty.clone()));
         }
     }
     if params.is_empty() {
@@ -2312,39 +2406,45 @@ pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
             .map(|line| format!("{spaces}{line}"))
             .collect();
     }
-    let may_split = matches!(
-        first_word(trimmed).as_str(),
-        "add"
-            | "remove"
-            | "put"
-            | "set"
-            | "give"
-            | "return"
-            | "clear"
-            | "say"
-            | "display"
-            | "save"
-            | "claim"
-            | "round"
-            | "find"
-            | "request"
-            | "push"
-            | "append"
-            | "pop"
-            | "sort"
-            | "free"
-            | "open"
-            | "close"
-            | "delete"
-            | "start"
-            | "split"
-            | "resize"
-            | "format"
-            | "print"
-            | "read"
-            | "join"
-            | "create"
-    );
+    let lower_trimmed = trimmed.to_ascii_lowercase();
+    let declaration_start = lower_trimmed.starts_with("start with ")
+        || lower_trimmed.starts_with("begin with ")
+        || lower_trimmed.starts_with("start with the ")
+        || lower_trimmed.starts_with("begin with the ");
+    let may_split = !declaration_start
+        && matches!(
+            first_word(trimmed).as_str(),
+            "add"
+                | "remove"
+                | "put"
+                | "set"
+                | "give"
+                | "return"
+                | "clear"
+                | "say"
+                | "display"
+                | "save"
+                | "claim"
+                | "round"
+                | "find"
+                | "request"
+                | "push"
+                | "append"
+                | "pop"
+                | "sort"
+                | "free"
+                | "open"
+                | "close"
+                | "delete"
+                | "start"
+                | "split"
+                | "resize"
+                | "format"
+                | "print"
+                | "read"
+                | "join"
+                | "create"
+        );
     let actions = split_actions(trimmed);
     if may_split && v2_action_start(trimmed) && actions.len() > 1 && !starts_control(trimmed) {
         let mut lines = Vec::new();
@@ -2412,11 +2512,16 @@ pub(super) fn auto_phrase_has_safe_prefix(parts: &[PhrasePart]) -> bool {
 pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<String> {
     let params = parenthetical_parameters(text);
     let of_params = of_type_parameters(text);
+    let as_params = as_type_parameters(text);
     let tokens = tokenize(text);
     let Some(to_index) = tokens.iter().position(|token| token.is("to")) else {
         return Vec::new();
     };
-    if params.is_empty() && of_params.is_empty() && canonical_header.contains(" taking ") {
+    if params.is_empty()
+        && of_params.is_empty()
+        && as_params.is_empty()
+        && canonical_header.contains(" taking ")
+    {
         return Vec::new();
     }
     let end = tokens
@@ -2433,6 +2538,10 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
     for param in &of_params {
         of_by_start.insert(param.start, param);
     }
+    let mut as_by_start = std::collections::HashMap::new();
+    for param in &as_params {
+        as_by_start.insert(param.start, param);
+    }
     let type_span = type_parameter_span(&tokens, to_index);
     let mut parts = Vec::new();
     let mut index = to_index + 1;
@@ -2444,6 +2553,11 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
             }
         }
         if let Some(param) = of_by_start.get(&index) {
+            parts.push(PhrasePart::Param(param.name.clone()));
+            index = param.end;
+            continue;
+        }
+        if let Some(param) = as_by_start.get(&index) {
             parts.push(PhrasePart::Param(param.name.clone()));
             index = param.end;
             continue;

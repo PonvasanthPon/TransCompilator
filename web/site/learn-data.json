@@ -1420,6 +1420,10 @@
                 [
                   "`sum of`, `average of`, `minimum of`, `maximum of`",
                   "Numeric aggregates."
+                ],
+                [
+                  "`tokens as a list of text`",
+                  "Declare a parameter that receives a text list."
                 ]
               ],
               "filterable": false
@@ -2003,6 +2007,10 @@
                 [
                   "Plain text parameter",
                   "`Publicly, to answer a line of text, giving a whole number.`"
+                ],
+                [
+                  "Text-list parameter",
+                  "`Publicly, to count items tokens as a list of text, giving a whole number.`"
                 ]
               ],
               "filterable": false
@@ -2019,9 +2027,9 @@
               "type": "example",
               "id": "parameters-result",
               "title": "Using a returned value",
-              "caption": "A call can appear inside a larger expression, and a function can return a text list.",
-              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nThe result is twice(12) plus twice(3).\nShow result.\n\nPublicly, to parity given value as a whole number, giving a list of text.\nStart with labels as an empty list of text.\nIf value modulo 2 is 0, add \"even\" to labels. Otherwise, add \"odd\" to labels.\nGive back labels.\n\nLet labels be parity(4).\nShow the number of items in labels.\nShow item 0 of labels.\n",
-              "expectedOutput": "30\n1\neven\n"
+              "caption": "A call can appear inside a larger expression; a function can return a text list or take one with `as a list of text`.",
+              "code": "To double given value as a whole number, named twice, returning a whole number.\nGive back value times 2.\n\nThe result is twice(12) plus twice(3).\nShow result.\n\nPublicly, to parity given value as a whole number, giving a list of text.\nStart with labels as an empty list of text.\nIf value modulo 2 is 0, add \"even\" to labels. Otherwise, add \"odd\" to labels.\nGive back labels.\n\nLet labels be parity(4).\nShow the number of items in labels.\nShow item 0 of labels.\nPublicly, to count items tokens as a list of text, giving a whole number.\nLet count be the length of tokens.\nGive back count as a whole number.\n\nLet items be an empty list of text.\nAdd \"a\" to items.\nAdd \"b\" to items.\nShow count items items.\n",
+              "expectedOutput": "30\n1\neven\n2\n"
             },
             {
               "type": "note",
@@ -3162,6 +3170,10 @@
                 [
                   "`giving a list of text`",
                   "Return a text list."
+                ],
+                [
+                  "`tokens as a list of text`",
+                  "A parameter that receives a text list."
                 ]
               ],
               "filterable": true
@@ -3197,6 +3209,10 @@
                 [
                   "`If condition, action and action.`",
                   "One-line branch with several actions."
+                ],
+                [
+                  "`If path exists path is false`",
+                  "A boolean phrase followed by `is true` or `is false`."
                 ]
               ],
               "filterable": true

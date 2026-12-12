@@ -29,6 +29,21 @@ fn deepest_else_tail(statement: &mut AstStmt) -> Option<&mut Vec<AstStmt>> {
     }
 }
 
+fn is_show_empty_item(item: &RawItem) -> bool {
+    let RawItem::Sentence(sentence) = item else {
+        return false;
+    };
+    let lower = sentence
+        .text
+        .trim()
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "show \"\"" | "print \"\"" | "display \"\"" | "say \"\""
+    )
+}
+
 fn starts_with_loop_closer(text: &str) -> bool {
     let lower = text.trim().to_ascii_lowercase();
     [
@@ -47,6 +62,16 @@ fn starts_with_loop_closer(text: &str) -> bool {
 }
 
 fn is_unconditional_return_item(item: &RawItem) -> bool {
+    if let RawItem::Block(block) = item {
+        let Some(header) = block.header.as_ref() else {
+            return false;
+        };
+        let lower_header = header.text.trim().to_ascii_lowercase();
+        if lower_header.starts_with("if ") && block.items.len() == 1 {
+            return is_show_empty_item(&block.items[0]);
+        }
+        return false;
+    }
     let RawItem::Sentence(sentence) = item else {
         return false;
     };
@@ -55,10 +80,17 @@ fn is_unconditional_return_item(item: &RawItem) -> bool {
     if starts_with_word(&lower, "give back") || starts_with_word(&lower, "return") {
         return true;
     }
-    matches!(
+    if matches!(
         lower.as_str(),
         "show \"\"" | "print \"\"" | "display \"\"" | "say \"\""
-    )
+    ) {
+        return true;
+    }
+    lower.starts_with("if ")
+        && (lower.contains("show \"\"")
+            || lower.contains("print \"\"")
+            || lower.contains("display \"\"")
+            || lower.contains("say \"\""))
 }
 
 impl Lowerer<'_> {
@@ -916,7 +948,12 @@ impl Lowerer<'_> {
                                 || reason.contains("explanatory")
                                 || reason.contains("post-nominal")
                     );
-                    let mut verdict = if writer_declaration {
+                    let action_chain = {
+                        let actions = split_actions(&sentence.text);
+                        actions.len() > 1
+                            && actions.iter().all(|action| super::starts_action(action))
+                    };
+                    let mut verdict = if writer_declaration || action_chain {
                         IntentVerdict::Exec
                     } else {
                         match self.discourse_intent_override(sentence, &clause, base) {
@@ -1683,6 +1720,41 @@ impl Lowerer<'_> {
         let condition = condition
             .strip_prefix(',')
             .map_or(condition.as_str(), str::trim);
+        let condition_lower = condition.to_ascii_lowercase();
+        for (suffix, negate) in [
+            (" is not true", true),
+            (" is false", true),
+            (" is not false", false),
+            (" is true", false),
+        ] {
+            if !condition_lower.ends_with(suffix) {
+                continue;
+            }
+            let base = condition[..condition.len() - suffix.len()].trim();
+            if base.is_empty()
+                || find_top_level_word(base, "and").is_some()
+                || find_top_level_word(base, "or").is_some()
+            {
+                continue;
+            }
+            let inner = self.lower_condition(base, span)?;
+            if matches!(self.shallow_type_opt(&inner.expr), Some(AstType::Bool)) {
+                let expr = if negate {
+                    AstExpr::Unary {
+                        op: tc_ir::UnOp::LogNot,
+                        val: Box::new(inner.expr),
+                    }
+                } else {
+                    inner.expr
+                };
+                let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                return Ok(LoweredCond {
+                    prelude: inner.prelude,
+                    expr,
+                    paraphrase,
+                });
+            }
+        }
         if let Some(phrase) = self.match_phrase_typed(condition, span)? {
             let expr = self.phrase_expression(&phrase, span)?;
             let paraphrase = strip_outer_parentheses(&render_expr(&expr));
