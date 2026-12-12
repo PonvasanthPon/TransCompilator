@@ -3488,6 +3488,22 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
             line_map.push(source_line);
             continue;
         }
+        let bare_return = {
+            let lower_line = trimmed.to_ascii_lowercase();
+            lower_line.starts_with("give back ") || lower_line.starts_with("return ")
+        };
+        if bare_return && control_loops.last().copied() == Some(true) {
+            let return_indent = control_blocks.last().copied().unwrap_or(indent);
+            while control_loops.last().copied() == Some(true) {
+                control_loops.pop();
+                control_blocks.pop();
+                control_headers.pop();
+            }
+            for line in normalize_prose_line(trimmed, return_indent) {
+                push_normalized_line(&mut output, &mut line_map, &line, source_line);
+            }
+            continue;
+        }
         if trimmed
             .trim_end_matches('.')
             .trim()
