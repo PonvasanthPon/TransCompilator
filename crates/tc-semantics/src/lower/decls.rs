@@ -3218,7 +3218,22 @@ pub(super) fn paragraph_control_header(text: &str, allow_colon: bool) -> Option<
         .trim()
         .to_ascii_lowercase();
     if find_top_level_symbol(trimmed, ",").is_some() {
-        return None;
+        let pieces = crate::textutil::split_top_level(trimmed, ",");
+        let literal_alternatives = pieces.iter().skip(1).all(|piece| {
+            let tokens = tokenize(piece.trim().trim_end_matches(['.', ':']));
+            let start = usize::from(
+                tokens
+                    .first()
+                    .is_some_and(|token| token.is("and") || token.is("or") || token.is("nor")),
+            );
+            start < tokens.len()
+                && tokens[start..]
+                    .iter()
+                    .all(|token| matches!(token.kind, TokenKind::String | TokenKind::Number))
+        });
+        if !literal_alternatives {
+            return None;
+        }
     }
     for prefix in ["repeat while ", "repeat until "] {
         if lower.starts_with(prefix) {
@@ -3544,6 +3559,47 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
         let rewritten = names.rewrite(trimmed);
         let action_normalized = normalize_action_phrases(&rewritten);
         let trimmed = action_normalized.as_str();
+        let terminator = trimmed.trim_end_matches('.').trim().to_ascii_lowercase();
+        let conditional_return =
+            terminator.starts_with("give back if ") || terminator.starts_with("return if ");
+        let returns_value = !conditional_return
+            && (terminator.starts_with("give back ") || terminator.starts_with("return "));
+        if returns_value
+            || matches!(
+                terminator.as_str(),
+                "continue" | "break" | "stop the loop" | "stop" | "skip to the next one"
+            )
+        {
+            let effective = if let Some(&control_indent) = control_blocks.last() {
+                control_indent + 4 + indent
+            } else if let Some(function_indent) = natural_function {
+                function_indent + 4 + indent
+            } else {
+                indent
+            };
+            for line in normalize_prose_line(trimmed, effective) {
+                push_normalized_line(&mut output, &mut line_map, &line, source_line);
+            }
+            let explicit_close = lines
+                .iter()
+                .skip(index + 1)
+                .find(|line| !line.trim().is_empty())
+                .is_some_and(|line| {
+                    let next = line
+                        .trim()
+                        .trim_end_matches('.')
+                        .trim()
+                        .to_ascii_lowercase();
+                    next.starts_with("end the condition") || next.starts_with("otherwise")
+                });
+            if !explicit_close && control_loops.last().copied() == Some(false) {
+                control_blocks.pop();
+                control_loops.pop();
+                control_vars.pop();
+                control_headers.pop();
+            }
+            continue;
+        }
         let terminator = trimmed.trim_end_matches('.').trim().to_ascii_lowercase();
         let conditional_return =
             terminator.starts_with("give back if ") || terminator.starts_with("return if ");
