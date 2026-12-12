@@ -9,8 +9,8 @@ use super::{
     is_lvalue_text, is_simple_name, join_tokens, lower_name, match_all, parse_address,
     parse_condition, parse_expression, parse_global_quantifier, parse_named_grid_declaration,
     parse_place, parse_store_address, parse_type_text, prep_role, render_expr,
-    split_header_condition, split_top_level, split_type_list, split_where, starts_with_word,
-    strip_leading_word, tokenize, transform_operator, zero_like,
+    split_condition_comparison, split_header_condition, split_top_level, split_type_list,
+    split_where, starts_with_word, strip_leading_word, tokenize, transform_operator, zero_like,
 };
 
 use super::split_actions;
@@ -469,6 +469,18 @@ impl Lowerer<'_> {
         let rewritten = self.rewrite_grid_cells(&normalized);
         let trimmed = rewritten.trim();
         let lower = trimmed.to_ascii_lowercase();
+        if let Some((left, operator, right)) = split_condition_comparison(trimmed) {
+            let left_lower = left.trim().to_ascii_lowercase();
+            if left_lower.starts_with("the length of ") || left_lower.starts_with("length of ") {
+                let lhs = self.parse_value(&left, span)?;
+                let rhs = self.parse_value(&right, span)?;
+                return Ok(AstExpr::Binary {
+                    op: operator,
+                    lhs: Box::new(lhs),
+                    rhs: Box::new(rhs),
+                });
+            }
+        }
         if let Some(rest) = lower
             .strip_prefix("the rest of ")
             .or_else(|| lower.strip_prefix("rest of "))
@@ -548,6 +560,33 @@ impl Lowerer<'_> {
             }
         }
         if let Some(rest) = lower
+            .strip_prefix("text of ")
+            .or_else(|| lower.strip_prefix("the text of "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            let value = self.parse_value(rest, span)?;
+            return Ok(AstExpr::Call {
+                module: None,
+                name: "str_from_i64".to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            });
+        }
+        if let Some(rest) = lower
+            .strip_prefix("whole number from ")
+            .or_else(|| lower.strip_prefix("the whole number from "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            let value = self.parse_value(rest, span)?;
+            let value = self.as_text_value(value, span)?;
+            return Ok(AstExpr::Call {
+                module: None,
+                name: "str_parse_i64_or_zero".to_string(),
+                type_args: Vec::new(),
+                args: vec![value],
+            });
+        }
+        if let Some(rest) = lower
             .strip_prefix("the digit value of ")
             .or_else(|| lower.strip_prefix("digit value of "))
         {
@@ -598,11 +637,11 @@ impl Lowerer<'_> {
                 if !left_text.is_empty() && !right_text.is_empty() {
                     let left = self.parse_value(left_text, span)?;
                     let right = self.parse_value(right_text, span)?;
-                    let left = self.text_pointer(left, span)?;
-                    let right = self.text_pointer(right, span)?;
+                    let left = self.as_text_value(left, span)?;
+                    let right = self.as_text_value(right, span)?;
                     return Ok(AstExpr::Call {
                         module: None,
-                        name: "str_concat".to_string(),
+                        name: "str_join_text".to_string(),
                         type_args: Vec::new(),
                         args: vec![left, right],
                     });
@@ -750,6 +789,64 @@ impl Lowerer<'_> {
                 type_args: Vec::new(),
                 args: vec![text_expr],
             });
+        }
+        if matches!(
+            lower.as_str(),
+            "an empty list of text"
+                | "empty list of text"
+                | "an empty text list"
+                | "empty text list"
+        ) {
+            let ty = parse_type_text("List of TcString")
+                .map_err(|message| self.error(span, SemanticErrorKind::Lowering, message))?;
+            return Ok(AstExpr::Zero(ty));
+        }
+        if matches!(
+            lower.as_str(),
+            "an empty map of text to text"
+                | "empty map of text to text"
+                | "an empty text map"
+                | "empty text map"
+        ) {
+            let ty = parse_type_text("StrMap of TcString")
+                .map_err(|message| self.error(span, SemanticErrorKind::Lowering, message))?;
+            return Ok(AstExpr::Zero(ty));
+        }
+        if let Some(rest) = lower
+            .strip_prefix("keys of ")
+            .or_else(|| lower.strip_prefix("the keys of "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            if let Some(map) = self.resolve_strmap_name(rest) {
+                let pointer = self.strmap_pointer(AstExpr::Var(map), span)?;
+                return Ok(AstExpr::Call {
+                    module: None,
+                    name: "strmap_keys".to_string(),
+                    type_args: Vec::new(),
+                    args: vec![pointer],
+                });
+            }
+        }
+        if let Some(rest) = lower
+            .strip_prefix("value of ")
+            .or_else(|| lower.strip_prefix("the value of "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            if let Some((in_start, in_end)) = find_top_level_word(rest, "in") {
+                let key_text = rest[..in_start].trim();
+                let map_text = rest[in_end..].trim();
+                if let Some(map) = self.resolve_strmap_name(map_text) {
+                    let pointer = self.strmap_pointer(AstExpr::Var(map), span)?;
+                    let key = self.parse_value(key_text, span)?;
+                    let key = self.text_pointer(key, span)?;
+                    return Ok(AstExpr::Call {
+                        module: None,
+                        name: "strmap_value_or".to_string(),
+                        type_args: Vec::new(),
+                        args: vec![pointer, key],
+                    });
+                }
+            }
         }
         if matches!(
             lower.as_str(),
@@ -958,7 +1055,34 @@ impl Lowerer<'_> {
                 args: vec![pointer, AstExpr::ConstInt(0, None)],
             });
         }
-        crate::value::parse_value(self, text, span)
+        if let Some(rest) = lower
+            .strip_prefix("the length of ")
+            .or_else(|| lower.strip_prefix("length of "))
+        {
+            let rest = trimmed[trimmed.len() - rest.len()..].trim();
+            if let Ok(value) = self.parse_value(rest, span) {
+                if let Some(length) = self.length_expression(value, span)? {
+                    return Ok(length);
+                }
+            }
+        }
+        let result = crate::value::parse_value(self, text, span);
+        if result.is_ok() {
+            return result;
+        }
+        let tokens = tokenize(trimmed);
+        if tokens.first().is_some_and(|token| token.is_word()) {
+            for token in tokens.iter().skip(1).filter(|token| token.is_word()) {
+                let rest = trimmed[token.start..].trim();
+                if rest.is_empty() || rest == trimmed {
+                    continue;
+                }
+                if let Ok(value) = self.parse_value(rest, span) {
+                    return Ok(value);
+                }
+            }
+        }
+        result
     }
 
     pub(super) fn lower_square_root(
@@ -1071,11 +1195,12 @@ impl Lowerer<'_> {
                     type_args: Vec::new(),
                     args: vec![AstExpr::AddrOfVar(name)],
                 }),
-                _ => Err(self.error(
-                    span,
-                    SemanticErrorKind::Lowering,
-                    "trim currently requires a named text value or byte text",
-                )),
+                other => Ok(AstExpr::Call {
+                    module: None,
+                    name: "str_trim_value".to_string(),
+                    type_args: Vec::new(),
+                    args: vec![other],
+                }),
             };
         }
         if matches!(ty, Some(AstType::Ptr(ref inner)) if matches!(inner.as_ref(), AstType::Named { name, .. } if name.eq_ignore_ascii_case("tcstring")))
@@ -1107,6 +1232,24 @@ impl Lowerer<'_> {
             return Some((value.clone(), AstExpr::BytesLen(bytes.clone())));
         }
         if let AstExpr::Var(name) = value {
+            let ty = self.lookup(name).or_else(|| self.globals.get(name));
+            if let Some(AstType::Named {
+                name: type_name, ..
+            }) = ty
+            {
+                if type_name.eq_ignore_ascii_case("tcstring") {
+                    let base = AstExpr::AddrOfVar(name.clone());
+                    let data = AstExpr::Load(Box::new(AstExpr::FieldAddr {
+                        base_ptr: Box::new(base.clone()),
+                        field: "data".to_string(),
+                    }));
+                    let length = AstExpr::Load(Box::new(AstExpr::FieldAddr {
+                        base_ptr: Box::new(base),
+                        field: "len".to_string(),
+                    }));
+                    return Some((data, length));
+                }
+            }
             if let Some(length) = self.bytes_lengths.get(name) {
                 return Some((
                     value.clone(),
@@ -1248,7 +1391,8 @@ impl Lowerer<'_> {
         text: &str,
         span: Span,
     ) -> Result<Option<PhraseMatch>, SemanticError> {
-        let candidates = match_all(text, &self.phrases)
+        let candidates = match_all(text, &self.phrases);
+        let candidates = candidates
             .into_iter()
             .filter(|candidate| {
                 !candidate
@@ -1279,7 +1423,14 @@ impl Lowerer<'_> {
                 let mut compatibility = 0_i8;
                 let mut usable = true;
                 for (argument, param) in candidate.args.iter().zip(candidate.params.iter()) {
-                    let Ok(expression) = self.parse_expr(argument, span) else {
+                    let expression = match self.parse_expr(argument, span) {
+                        Ok(expression) => Ok(expression),
+                        Err(error) => match self.parse_value(argument, span) {
+                            Ok(expression @ AstExpr::Call { .. }) => Ok(expression),
+                            _ => Err(error),
+                        },
+                    };
+                    let Ok(expression) = expression else {
                         usable = false;
                         break;
                     };
@@ -1804,7 +1955,25 @@ impl Lowerer<'_> {
         }
         if matches!(
             first_word(source).as_str(),
-            "place" | "put" | "move" | "transfer" | "add" | "remove" | "record" | "collect"
+            "place"
+                | "put"
+                | "move"
+                | "transfer"
+                | "add"
+                | "remove"
+                | "record"
+                | "collect"
+                | "return"
+                | "give"
+                | "show"
+                | "print"
+                | "write"
+                | "append"
+                | "set"
+                | "let"
+                | "if"
+                | "while"
+                | "repeat"
         ) {
             return Ok(None);
         }
@@ -2131,7 +2300,7 @@ impl Lowerer<'_> {
                 .strip_prefix("back")
                 .unwrap_or_default()
                 .trim();
-            let value = if rest.is_empty() {
+            let value = if rest.is_empty() || rest.eq_ignore_ascii_case("nothing") {
                 None
             } else {
                 Some(self.parse_value(rest, span)?)
@@ -2162,7 +2331,7 @@ impl Lowerer<'_> {
         }
         if starts_with_word(&lower, "return") {
             let rest = strip_leading_word(trimmed, "return").trim();
-            let value = if rest.is_empty() {
+            let value = if rest.is_empty() || rest.eq_ignore_ascii_case("nothing") {
                 None
             } else {
                 Some(self.parse_value(rest, span)?)
@@ -3415,6 +3584,14 @@ impl Lowerer<'_> {
                 }]);
             }
             if allow_declare {
+                // A bare string literal used as a fresh local is text, not a
+                // raw byte pointer. Materialize it as a TcString so its
+                // runtime length travels with the value instead of relying on
+                // a compile-time length table that conditional assignments
+                // would make stale.
+                if matches!(value, AstExpr::BytesLit(_)) {
+                    value = self.as_text_value(value, span)?;
+                }
                 let ty = self.shallow_type(&value);
                 self.declare(&name, ty.clone());
                 self.introduce_name(&name, &ty, span);

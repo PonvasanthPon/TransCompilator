@@ -46,7 +46,15 @@ fn natural_shell_phrase_from_parameter() {
     let (normalized, _) = normalize_natural_source(
         "Publicly, to run the shell for title (text), giving a whole number.\nGive back 4.\n",
     );
-    println!("{normalized}");
+    for (index, line) in normalized.lines().enumerate() {
+        if line.contains("While head") || line.contains("The node") || line.contains("Merge from") {
+            println!(
+                "{:>3} {:>2} {line:?}",
+                index + 1,
+                line.len() - line.trim_start().len()
+            );
+        }
+    }
     assert!(
         normalized.contains("Phrase: \"run the shell for <title>\"."),
         "{normalized}"
@@ -58,7 +66,15 @@ fn natural_parameterless_function_derives_public_phrase() {
     let (normalized, _) = normalize_natural_source(
         "Publicly, to greet the reader, giving a whole number.\nGive back 4.\n",
     );
-    println!("{normalized}");
+    for (index, line) in normalized.lines().enumerate() {
+        if line.contains("While head") || line.contains("The node") || line.contains("Merge from") {
+            println!(
+                "{:>3} {:>2} {line:?}",
+                index + 1,
+                line.len() - line.trim_start().len()
+            );
+        }
+    }
     assert!(
         normalized.contains("Phrase: \"greet the reader\"."),
         "{normalized}"

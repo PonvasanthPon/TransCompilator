@@ -1239,6 +1239,7 @@ pub(super) struct AsTypeParameter {
     ty: String,
     start: usize,
     end: usize,
+    as_index: usize,
 }
 
 /// Parses natural declarations such as `tokens as a list of text`, where the
@@ -1271,6 +1272,17 @@ pub(super) fn as_type_parameters(text: &str) -> Vec<AsTypeParameter> {
             index += 1;
             continue;
         };
+        if tokens
+            .get(index.wrapping_sub(2))
+            .is_some_and(|token| token.is("of"))
+            || matches!(
+                name_token.lower.as_str(),
+                "text" | "string" | "whole" | "number" | "list" | "map" | "tcstring" | "value"
+            )
+        {
+            index += 1;
+            continue;
+        }
         let mut end_index = index + 1;
         while end_index < limit {
             let token = &tokens[end_index];
@@ -1302,6 +1314,7 @@ pub(super) fn as_type_parameters(text: &str) -> Vec<AsTypeParameter> {
                 ty,
                 start: index - 1,
                 end: end_index,
+                as_index: index,
             });
         }
         index = end_index;
@@ -1476,12 +1489,14 @@ pub(super) fn normalize_function_header(
     let parenthetical = parenthetical_parameters(text);
     let of_params = of_type_parameters(text);
     let as_params = as_type_parameters(text);
+    let has_given = tokens.iter().any(|token| token.is("given"));
     let name = canonical_name.unwrap_or_else(|| {
-        if parenthetical.is_empty() && of_params.is_empty() && as_params.is_empty() {
-            lower_name(&name_token.text)
-        } else {
+        if !has_given || !parenthetical.is_empty() || !of_params.is_empty() || !as_params.is_empty()
+        {
             derive_function_name(text, &parenthetical)
                 .unwrap_or_else(|| lower_name(&name_token.text))
+        } else {
+            lower_name(&name_token.text)
         }
     });
     let mut type_params = Vec::new();
@@ -1753,6 +1768,23 @@ fn normalize_shared_initializers(text: &str) -> Option<Vec<String>> {
 }
 
 pub(super) fn normalize_natural_declaration(trimmed: &str) -> Option<String> {
+    if matches!(
+        first_word(trimmed).as_str(),
+        "okay"
+            | "chat"
+            | "look"
+            | "honestly"
+            | "real"
+            | "top"
+            | "moment"
+            | "pipes"
+            | "if"
+            | "file"
+            | "alias"
+            | "script"
+    ) {
+        return None;
+    }
     let tokens = tokenize(trimmed);
     let mut index = 0;
     while tokens.get(index).is_some_and(|token| {
@@ -1830,7 +1862,69 @@ pub(super) fn normalize_natural_declaration(trimmed: &str) -> Option<String> {
             .get(cursor)
             .is_some_and(|token| token.is("shared") || token.is("global"))
         {
-            return None;
+            let as_index = tokens
+                .iter()
+                .position(|token| token.is("as"))
+                .or_else(|| tokens.iter().position(|token| token.text == "="))?;
+            let name_text = trimmed[tokens[index].end..tokens[as_index].start].trim();
+            if name_text.is_empty() {
+                return None;
+            }
+            let start = tokens
+                .get(as_index + 1)
+                .map_or(trimmed.len(), |token| token.start);
+            let declared = trimmed[start..].trim().trim_end_matches('.');
+            let declared_lower = declared.to_ascii_lowercase();
+            let ty = if matches!(
+                declared_lower.as_str(),
+                "empty text" | "an empty text" | "empty string"
+            ) {
+                "TcString".to_string()
+            } else if matches!(declared_lower.as_str(), "true" | "false") {
+                "truth value".to_string()
+            } else if declared_lower == "0" {
+                "whole number".to_string()
+            } else if let Some(rest) = declared_lower
+                .strip_prefix("an empty map of ")
+                .or_else(|| declared_lower.strip_prefix("empty map of "))
+            {
+                if let Some((key, value)) = rest.split_once(" to ") {
+                    let key_ty = if key.trim().contains("text") || key.trim().contains("string") {
+                        "TcString"
+                    } else {
+                        "whole number"
+                    };
+                    let value_ty =
+                        if value.trim().contains("text") || value.trim().contains("string") {
+                            "TcString"
+                        } else {
+                            "whole number"
+                        };
+                    if key_ty == "TcString" {
+                        format!("StrMap of {value_ty}")
+                    } else {
+                        format!("IntMap of {value_ty}")
+                    }
+                } else {
+                    return None;
+                }
+            } else {
+                let element = declared_lower
+                    .strip_prefix("an empty list of ")
+                    .or_else(|| declared_lower.strip_prefix("empty list of "))?;
+                let element = if element.contains("text") || element.contains("string") {
+                    "TcString"
+                } else if element.contains("decimal") || element.contains("real") {
+                    "decimal"
+                } else {
+                    "whole number"
+                };
+                format!("List of {element}")
+            };
+            return Some(format!(
+                "Private global {} as {ty}",
+                canonical_name_phrase(name_text.trim())
+            ));
         }
         cursor += 1;
         let name = tokens
@@ -2444,6 +2538,10 @@ pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
                 | "read"
                 | "join"
                 | "create"
+                | "store"
+                | "export"
+                | "define"
+                | "unset"
         );
     let actions = split_actions(trimmed);
     if may_split && v2_action_start(trimmed) && actions.len() > 1 && !starts_control(trimmed) {
@@ -2503,7 +2601,12 @@ pub(super) fn auto_phrase_has_safe_prefix(parts: &[PhrasePart]) -> bool {
             | "clear"
             | "copy"
             | "ask"
-    ) {
+    ) && (literals.len() < 2
+        || matches!(
+            literals.get(1).copied(),
+            Some("from" | "to" | "in" | "at" | "into" | "with" | "for" | "by" | "on")
+        ))
+    {
         return false;
     }
     literals.len() >= 2 || !matches!(*first, "it" | "its" | "the" | "a" | "an")
@@ -2522,6 +2625,46 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
         && as_params.is_empty()
         && canonical_header.contains(" taking ")
     {
+        // `given` parameters are parsed into the canonical header rather than
+        // the parenthetical/of/as parameter lists. Preserve the callable
+        // function-name phrase (`twice <value>`) for those declarations.
+        if let Some(given_index) = tokens.iter().position(|token| token.is("given")) {
+            let start = tokens
+                .get(given_index + 1)
+                .map_or(text.len(), |token| token.start);
+            let end = tokens
+                .iter()
+                .skip(given_index + 1)
+                .find(|token| {
+                    token.is("named")
+                        || token.is("called")
+                        || token.is("returning")
+                        || token.is("giving")
+                })
+                .map_or(text.len(), |token| token.start);
+            let given_text = text[start..end].trim();
+            if !given_text.is_empty() {
+                if let Ok(given_params) =
+                    split_natural_parameters(given_text, "main", Span::default())
+                {
+                    let name_text = canonical_header
+                        .strip_prefix("function ")
+                        .and_then(|rest| rest.split_whitespace().next())
+                        .unwrap_or_default();
+                    let mut parts = name_text
+                        .split('_')
+                        .filter(|word| !word.is_empty())
+                        .map(|word| PhrasePart::Word(word.to_ascii_lowercase()))
+                        .collect::<Vec<_>>();
+                    for (name, _) in &given_params {
+                        parts.push(PhrasePart::Param(name.clone()));
+                    }
+                    if auto_phrase_has_safe_prefix(&parts) {
+                        return vec![pattern_parts_to_text(&parts)];
+                    }
+                }
+            }
+        }
         return Vec::new();
     }
     let end = tokens
@@ -2580,8 +2723,9 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
         if token.is_word() {
             if matches!(
                 token.lower.as_str(),
-                "given" | "as" | "named" | "called" | "giving" | "returning"
-            ) {
+                "given" | "named" | "called" | "giving" | "returning"
+            ) || (token.is("as") && of_params.len() < 2)
+            {
                 index += 1;
                 continue;
             }
@@ -2595,6 +2739,53 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
         return Vec::new();
     }
     let mut patterns = vec![pattern_parts_to_text(&parts)];
+    // A parameter may be described by one or more words before `as` (for
+    // example `run segment raw tokens as a list of text`). The descriptor is
+    // not part of the call phrase: `run segment <tokens>` is the intended
+    // signature. When at least a verb and an object precede the descriptor,
+    // generate progressively shorter aliases by eliding the descriptor words
+    // immediately before the parameter.
+    let mut shortened = parts.clone();
+    loop {
+        let mut dropped = false;
+        for index in 0..shortened.len() {
+            if !matches!(shortened[index], PhrasePart::Param(_)) {
+                continue;
+            }
+            let mut start = index;
+            while start > 0 && matches!(shortened[start - 1], PhrasePart::Word(_)) {
+                start -= 1;
+            }
+            if index - start < 3 {
+                continue;
+            }
+            let mut candidate = shortened.clone();
+            candidate.remove(index - 1);
+            if auto_phrase_has_safe_prefix(&candidate) {
+                let alias = pattern_parts_to_text(&candidate);
+                if !patterns.contains(&alias) {
+                    patterns.push(alias);
+                }
+                shortened = candidate;
+                dropped = true;
+                break;
+            }
+        }
+        if !dropped {
+            break;
+        }
+    }
+    if let (Some(PhrasePart::Param(_)), Some(PhrasePart::Word(_))) =
+        (parts.get(parts.len().saturating_sub(2)), parts.last())
+    {
+        let alias_parts = parts[..parts.len() - 1].to_vec();
+        if auto_phrase_has_safe_prefix(&alias_parts) {
+            let alias = pattern_parts_to_text(&alias_parts);
+            if !patterns.contains(&alias) {
+                patterns.push(alias);
+            }
+        }
+    }
     let without_articles = parts
         .iter()
         .filter(|part| {
@@ -2609,6 +2800,25 @@ pub(super) fn auto_phrase_patterns(text: &str, canonical_header: &str) -> Vec<St
         let alias = pattern_parts_to_text(&without_articles);
         if !patterns.contains(&alias) {
             patterns.push(alias);
+        }
+    }
+    for param in &as_params {
+        let mut alias_parts = Vec::new();
+        for token in tokens.iter().take(param.as_index).skip(to_index + 1) {
+            if token.is_word() {
+                alias_parts.push(PhrasePart::Word(token.lower.clone()));
+            }
+        }
+        if alias_parts.is_empty() {
+            continue;
+        }
+        alias_parts.push(PhrasePart::Word("as".to_string()));
+        alias_parts.push(PhrasePart::Param(param.name.clone()));
+        if auto_phrase_has_safe_prefix(&alias_parts) {
+            let alias = pattern_parts_to_text(&alias_parts);
+            if !patterns.contains(&alias) {
+                patterns.push(alias);
+            }
         }
     }
     if parts
@@ -3047,11 +3257,119 @@ pub(super) fn next_nonblank_indent(lines: &[&str], index: usize) -> Option<usize
         .map(|line| line.len() - line.trim_start().len())
 }
 
+fn control_header_is_loop(header: &str) -> bool {
+    matches!(
+        first_word(header).as_str(),
+        "while" | "repeat" | "for" | "until" | "loop"
+    )
+}
+
+fn loop_variable(header: &str) -> String {
+    let lower = header.to_ascii_lowercase();
+    for prefix in [
+        "repeat while ",
+        "repeat until ",
+        "while ",
+        "until ",
+        "for every ",
+        "for each ",
+        "for ",
+    ] {
+        if let Some(rest) = lower.strip_prefix(prefix) {
+            return first_word(rest);
+        }
+    }
+    String::new()
+}
+
+fn later_mentions_variable(lines: &[&str], start: usize, variable: &str) -> bool {
+    for line in lines.iter().skip(start) {
+        let trimmed = line.trim_start();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let indent = line.len() - trimmed.len();
+        let lower = trimmed.to_ascii_lowercase();
+        if indent == 0
+            && (top_level_declaration(trimmed)
+                || lower.starts_with("give back ")
+                || lower.starts_with("return "))
+        {
+            return false;
+        }
+        if tokenize(trimmed).iter().any(|token| token.is(variable)) {
+            return true;
+        }
+    }
+    false
+}
+
+fn control_headers_are_negations(left: &str, right: &str) -> bool {
+    let normalize = |text: &str| {
+        text.trim()
+            .trim_end_matches(['.', ':'])
+            .trim()
+            .to_ascii_lowercase()
+    };
+    let left = normalize(left);
+    let right = normalize(right);
+    if left == right {
+        return false;
+    }
+    left.replace(" is not ", " is ") == right || right.replace(" is not ", " is ") == left
+}
+
+fn add_function_locals(line: &str, locals: &mut HashSet<String>) {
+    let lower = line.to_ascii_lowercase();
+    for piece in crate::textutil::split_top_level(&lower, "and") {
+        let piece = piece.trim();
+        let name = piece
+            .strip_prefix("let ")
+            .and_then(|rest| rest.split(" be ").next())
+            .or_else(|| {
+                piece
+                    .strip_prefix("start with ")
+                    .and_then(|rest| rest.split(" as ").next())
+            })
+            .or_else(|| {
+                piece
+                    .strip_prefix("set ")
+                    .and_then(|rest| rest.split(" to ").next())
+            })
+            .or_else(|| {
+                piece
+                    .split(" be ")
+                    .next()
+                    .filter(|_| piece.contains(" be "))
+            })
+            .or_else(|| {
+                piece
+                    .split(" as ")
+                    .next()
+                    .filter(|_| piece.contains(" as "))
+            });
+        if let Some(name) = name {
+            let name = first_word(name);
+            if !name.is_empty()
+                && name
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+            {
+                locals.insert(name);
+            }
+        }
+    }
+}
+
 pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
     let mut output = String::new();
     let mut line_map = Vec::new();
     let mut natural_function: Option<usize> = None;
     let mut control_blocks: Vec<usize> = Vec::new();
+    let mut control_loops: Vec<bool> = Vec::new();
+    let mut control_vars: Vec<String> = Vec::new();
+    let mut control_headers: Vec<String> = Vec::new();
+    let mut function_locals: HashSet<String> = HashSet::new();
     let mut names = NamePhrases::default();
     let lines = text.lines().collect::<Vec<_>>();
     for (index, raw_line) in lines.iter().copied().enumerate() {
@@ -3060,8 +3378,96 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
         let trimmed = raw_line.trim_start();
         let allow_colon = next_nonblank_indent(&lines, index).is_none_or(|next| next <= indent);
         if trimmed.is_empty() {
-            control_blocks.clear();
-            natural_function = None;
+            let mut kept = Vec::new();
+            let mut kept_loops = Vec::new();
+            let mut kept_vars = Vec::new();
+            let mut kept_headers = Vec::new();
+            let blocks = std::mem::take(&mut control_blocks);
+            let loops = std::mem::take(&mut control_loops);
+            let vars = std::mem::take(&mut control_vars);
+            let headers = std::mem::take(&mut control_headers);
+            let mut entries = blocks.into_iter().zip(loops).zip(vars).zip(headers);
+            if let Some((((indent, is_loop), var), header)) = entries.next() {
+                let keep = natural_function.is_some()
+                    && is_loop
+                    && (var.is_empty() || later_mentions_variable(&lines, index + 1, &var));
+                if keep {
+                    kept.push(indent);
+                    kept_loops.push(true);
+                    kept_vars.push(var);
+                    kept_headers.push(header);
+                }
+            }
+            control_blocks = kept;
+            control_loops = kept_loops;
+            control_vars = kept_vars;
+            control_headers = kept_headers;
+            if control_blocks.is_empty() && natural_function.is_some() {
+                let next = lines
+                    .iter()
+                    .skip(index + 1)
+                    .find(|line| !line.trim().is_empty())
+                    .map(|line| line.trim().to_ascii_lowercase());
+                let mut mentions_function_local = false;
+                let mut starts_loop = false;
+                let mut starts_emit = false;
+                let mut starts_the_declaration = false;
+                let mut starts_declaration = false;
+                if let Some(line) = next {
+                    let mut words = tokenize(&line)
+                        .into_iter()
+                        .filter(|token| token.is_word())
+                        .map(|token| token.lower)
+                        .collect::<Vec<_>>();
+                    starts_loop = matches!(
+                        words.first().map(String::as_str),
+                        Some("for" | "repeat" | "while" | "until")
+                    );
+                    starts_emit = matches!(
+                        words.first().map(String::as_str),
+                        Some("print" | "show" | "write" | "say" | "display" | "emit" | "output")
+                    );
+                    starts_the_declaration = words.first().is_some_and(|word| word == "the")
+                        && words.iter().any(|word| word == "is");
+                    starts_declaration = matches!(
+                        words.first().map(String::as_str),
+                        Some(
+                            "let"
+                                | "set"
+                                | "start"
+                                | "add"
+                                | "remove"
+                                | "increment"
+                                | "decrement"
+                                | "update"
+                                | "place"
+                                | "put"
+                                | "give"
+                                | "return"
+                        )
+                    );
+                    if words.first().is_some_and(|word| word == "for")
+                        && words
+                            .get(1)
+                            .is_some_and(|word| word == "every" || word == "each")
+                    {
+                        words.drain(0..3.min(words.len()));
+                    }
+                    mentions_function_local =
+                        words.iter().any(|word| function_locals.contains(word));
+                }
+                let keep_function = if starts_declaration {
+                    true
+                } else if starts_loop || starts_emit {
+                    mentions_function_local
+                } else {
+                    !starts_the_declaration
+                };
+                if !keep_function {
+                    natural_function = None;
+                    function_locals.clear();
+                }
+            }
             names.clear_local();
             output.push('\n');
             line_map.push(source_line);
@@ -3077,6 +3483,9 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 .eq_ignore_ascii_case("end")
         {
             control_blocks.clear();
+            control_loops.clear();
+            control_vars.clear();
+            control_headers.clear();
             natural_function = None;
             names.clear_local();
             continue;
@@ -3091,15 +3500,38 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
         ) && !control_blocks.is_empty()
         {
             control_blocks.pop();
+            control_loops.pop();
+            control_vars.pop();
+            control_headers.pop();
             continue;
         }
-        if natural_function.is_some() && top_level_declaration(trimmed) {
+        if top_level_declaration(trimmed) {
             natural_function = None;
             control_blocks.clear();
+            control_loops.clear();
+            control_vars.clear();
+            control_headers.clear();
             names.clear_local();
         }
         if natural_function_header(trimmed) {
             names.clear_local();
+            function_locals.clear();
+            if let Ok(header) = normalize_function_header(trimmed, "main", Span::default()) {
+                if let Some(start) = header.find(" taking ") {
+                    let rest = &header[start + " taking ".len()..];
+                    let end = rest.find(" returning ").unwrap_or(rest.len());
+                    if let Ok(params) =
+                        split_natural_parameters(&rest[..end], "main", Span::default())
+                    {
+                        for (name, _) in params {
+                            function_locals.insert(name);
+                        }
+                    }
+                }
+            }
+        }
+        if natural_function.is_some() {
+            add_function_locals(trimmed, &mut function_locals);
         }
         names.register_declarations(trimmed);
         if natural_function_header(trimmed) {
@@ -3112,6 +3544,51 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
         let rewritten = names.rewrite(trimmed);
         let action_normalized = normalize_action_phrases(&rewritten);
         let trimmed = action_normalized.as_str();
+        let terminator = trimmed.trim_end_matches('.').trim().to_ascii_lowercase();
+        let conditional_return =
+            terminator.starts_with("give back if ") || terminator.starts_with("return if ");
+        let returns_value = !conditional_return
+            && (terminator.starts_with("give back ") || terminator.starts_with("return "));
+        if returns_value
+            || matches!(
+                terminator.as_str(),
+                "continue" | "break" | "stop the loop" | "stop" | "skip to the next one"
+            )
+        {
+            let effective = if let Some(&control_indent) = control_blocks.last() {
+                control_indent + 4 + indent
+            } else if let Some(function_indent) = natural_function {
+                function_indent + 4 + indent
+            } else {
+                indent
+            };
+            for line in normalize_prose_line(trimmed, effective) {
+                push_normalized_line(&mut output, &mut line_map, &line, source_line);
+            }
+            // A terminator ends the current conditional branch. Subsequent
+            // sentences belong to the enclosing block, not to the `If`. An
+            // explicit `End the condition` or `Otherwise` on the next line
+            // still owns the block, so leave it open in that case.
+            let explicit_close = lines
+                .iter()
+                .skip(index + 1)
+                .find(|line| !line.trim().is_empty())
+                .is_some_and(|line| {
+                    let next = line
+                        .trim()
+                        .trim_end_matches('.')
+                        .trim()
+                        .to_ascii_lowercase();
+                    next.starts_with("end the condition") || next.starts_with("otherwise")
+                });
+            if !explicit_close && control_loops.last().copied() == Some(false) {
+                control_blocks.pop();
+                control_loops.pop();
+                control_vars.pop();
+                control_headers.pop();
+            }
+            continue;
+        }
         if let Some(header) = trailing_control_header(trimmed, allow_colon) {
             let base_indent = if let Some(&control_indent) = control_blocks.last() {
                 control_indent + 4
@@ -3137,10 +3614,79 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 &format!("{}{}:", " ".repeat(base_indent), header),
                 source_line,
             );
+            if control_loops.last().copied() == Some(false)
+                && control_headers
+                    .last()
+                    .is_some_and(|current| control_headers_are_negations(current, &header))
+            {
+                control_blocks.pop();
+                control_loops.pop();
+                control_vars.pop();
+                control_headers.pop();
+            }
             control_blocks.push(base_indent);
+            control_loops.push(control_header_is_loop(&header));
+            control_vars.push(loop_variable(&header));
+            control_headers.push(header.clone());
             continue;
         }
+        if let Some((inline_header, inline_body)) = split_inline_control_body(trimmed) {
+            if let Some(header) = paragraph_control_header(&inline_header, true) {
+                let base_indent = if let Some(&control_indent) = control_blocks.last() {
+                    control_indent + 4
+                } else if let Some(function_indent) = natural_function {
+                    function_indent + 4
+                } else {
+                    indent
+                };
+                push_normalized_line(
+                    &mut output,
+                    &mut line_map,
+                    &format!("{}{}:", " ".repeat(base_indent), header),
+                    source_line,
+                );
+                for line in normalize_prose_line(&inline_body, base_indent + 4) {
+                    push_normalized_line(&mut output, &mut line_map, &line, source_line);
+                }
+                continue;
+            }
+        }
         if let Some(&control_indent) = control_blocks.last() {
+            // An inline `If <negated condition>, action` is a sibling of the
+            // enclosing `If`, not a nested branch. Close the negated block
+            // before emitting the inline form.
+            if control_loops.last().copied() == Some(false) {
+                let pieces = crate::textutil::split_top_level(trimmed, ",");
+                if pieces.len() > 1 {
+                    if let Some(header) = paragraph_control_header(&pieces[0], true) {
+                        if control_headers
+                            .last()
+                            .is_some_and(|current| control_headers_are_negations(current, &header))
+                        {
+                            control_blocks.pop();
+                            control_loops.pop();
+                            control_vars.pop();
+                            control_headers.pop();
+                            let effective = if let Some(&control_indent) = control_blocks.last() {
+                                control_indent + 4 + indent
+                            } else if let Some(function_indent) = natural_function {
+                                function_indent + 4 + indent
+                            } else {
+                                indent
+                            };
+                            for line in normalize_prose_line(trimmed, effective) {
+                                push_normalized_line(
+                                    &mut output,
+                                    &mut line_map,
+                                    &line,
+                                    source_line,
+                                );
+                            }
+                            continue;
+                        }
+                    }
+                }
+            }
             let pieces = tc_syntax::split_sentences(trimmed);
             if pieces.len() > 1 {
                 let first = pieces[0].1.trim();
@@ -3151,7 +3697,20 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                         &format!("{}{}:", " ".repeat(control_indent + 4), header),
                         source_line,
                     );
+                    if control_loops.last().copied() == Some(false)
+                        && control_headers
+                            .last()
+                            .is_some_and(|current| control_headers_are_negations(current, &header))
+                    {
+                        control_blocks.pop();
+                        control_loops.pop();
+                        control_vars.pop();
+                        control_headers.pop();
+                    }
                     control_blocks.push(control_indent + 4);
+                    control_loops.push(control_header_is_loop(&header));
+                    control_vars.push(loop_variable(&header));
+                    control_headers.push(header.clone());
                     for (_, piece) in &pieces[1..] {
                         for line in normalize_prose_line(piece, control_indent + 8) {
                             push_normalized_line(&mut output, &mut line_map, &line, source_line);
@@ -3161,13 +3720,33 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 }
             }
             if let Some(header) = paragraph_control_header(trimmed, allow_colon) {
+                let header_indent = if let Some(&control_indent) = control_blocks.last() {
+                    control_indent + 4
+                } else if let Some(function_indent) = natural_function {
+                    function_indent + 4
+                } else {
+                    indent
+                };
                 push_normalized_line(
                     &mut output,
                     &mut line_map,
-                    &format!("{}{}:", " ".repeat(control_indent + 4), header),
+                    &format!("{}{}:", " ".repeat(header_indent), header),
                     source_line,
                 );
-                control_blocks.push(control_indent + 4);
+                if control_loops.last().copied() == Some(false)
+                    && control_headers
+                        .last()
+                        .is_some_and(|current| control_headers_are_negations(current, &header))
+                {
+                    control_blocks.pop();
+                    control_loops.pop();
+                    control_vars.pop();
+                    control_headers.pop();
+                }
+                control_blocks.push(header_indent);
+                control_loops.push(control_header_is_loop(&header));
+                control_vars.push(loop_variable(&header));
+                control_headers.push(header.clone());
                 continue;
             }
             let effective = control_indent + 4 + indent;
@@ -3187,7 +3766,20 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                         &format!("{}{}:", " ".repeat(header_indent + 4), header),
                         source_line,
                     );
+                    if control_loops.last().copied() == Some(false)
+                        && control_headers
+                            .last()
+                            .is_some_and(|current| control_headers_are_negations(current, &header))
+                    {
+                        control_blocks.pop();
+                        control_loops.pop();
+                        control_vars.pop();
+                        control_headers.pop();
+                    }
                     control_blocks.push(header_indent + 4);
+                    control_loops.push(control_header_is_loop(&header));
+                    control_vars.push(loop_variable(&header));
+                    control_headers.push(header.clone());
                     for (_, piece) in &pieces[1..] {
                         for line in normalize_prose_line(piece, header_indent + 8) {
                             push_normalized_line(&mut output, &mut line_map, &line, source_line);
@@ -3203,7 +3795,20 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                     &format!("{}{}:", " ".repeat(header_indent + 4), header),
                     source_line,
                 );
+                if control_loops.last().copied() == Some(false)
+                    && control_headers
+                        .last()
+                        .is_some_and(|current| control_headers_are_negations(current, &header))
+                {
+                    control_blocks.pop();
+                    control_loops.pop();
+                    control_vars.pop();
+                    control_headers.pop();
+                }
                 control_blocks.push(header_indent + 4);
+                control_loops.push(control_header_is_loop(&header));
+                control_vars.push(loop_variable(&header));
+                control_headers.push(header.clone());
                 continue;
             }
             let effective = header_indent + 4 + indent;
@@ -3274,7 +3879,20 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 &format!("{}{}:", " ".repeat(indent), header),
                 source_line,
             );
+            if control_loops.last().copied() == Some(false)
+                && control_headers
+                    .last()
+                    .is_some_and(|current| control_headers_are_negations(current, &header))
+            {
+                control_blocks.pop();
+                control_loops.pop();
+                control_vars.pop();
+                control_headers.pop();
+            }
             control_blocks.push(indent);
+            control_loops.push(control_header_is_loop(&header));
+            control_vars.push(loop_variable(&header));
+            control_headers.push(header.clone());
             continue;
         }
         for line in normalize_prose_line(trimmed, indent) {

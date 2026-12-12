@@ -639,3 +639,51 @@ fn natural_std_whitespace_and_phrases_survive() {
     let list = std::fs::read_to_string(std_dir().join("list.eng")).expect("list");
     assert!(list.contains("to push for T val (a T) to items (a pointer to List of T)"));
 }
+
+#[test]
+fn milestone2_persistent_maps_and_text_features_parity() {
+    let source = r#"Use core, io, string, list, map, fs.
+
+Keep table as an empty map of text to text.
+
+Publicly, to cache a key of text as a value of text, giving nothing.
+Put value under key in table.
+
+Publicly, to fetch a key of text, giving text.
+Give back value of key in table.
+
+Publicly, to demo, giving a whole number.
+Start with label as empty text, count as 0, and gate as "always".
+Set label to "ok".
+Set count to whole number from "41".
+Add 1 to count.
+Show label.
+Show count.
+Write text of count.
+Show "".
+cache "city" as "Chennai".
+Write fetch "city".
+Show "".
+Let pieces be split "a,b,c" by ",".
+Show the length of pieces.
+Write item 1 of pieces.
+Show "".
+If "hello" contains "ell", show "contains".
+If pieces does not contain "z", show "absent".
+If gate is "always", show "gate".
+Append "line" to file "out.txt".
+Write read text from file "out.txt".
+Show "".
+Give back 0.
+
+To main, giving a whole number.
+Let code be demo.
+Give back code.
+"#;
+    assert_english(
+        "milestone2-features",
+        source,
+        0,
+        b"ok\n42\n42\nChennai\n3\nb\ncontains\nabsent\ngate\nline\n",
+    );
+}

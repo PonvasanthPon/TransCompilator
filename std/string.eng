@@ -381,3 +381,32 @@ Call this as "ask <banner> and store in <dst>".
 Call this as "ask <banner> for <dst>".
 If banner's len is positive, ask Linux kernel 1 with 1, banner's data, and banner's len.
 Give back read a line into dst.
+
+Publicly, to check text list given bag as a pointer to List of TcString, target as a pointer to TcString, named strlist_contains, giving a truth value.
+Let i start at 0 as an unsigned number.
+Repeat while i is less than bag's len.
+Let item be item i of bag's data.
+If item's len equals target's len.
+Let same be true and j start at 0 as an unsigned number.
+Repeat while j is less than item's len.
+If item j of item's data isn't equal to item j of target's data, set same to false, break.
+Add 1 to j.
+End the loop.
+If same, give back true.
+End the condition.
+Add 1 to i.
+End the loop.
+Give back false.
+
+Publicly, to join text values first as TcString and second as TcString, named str_join_text, giving TcString.
+Let first pointer be address of first.
+Let second pointer be address of second.
+Give back str_concat(first pointer, second pointer).
+
+Publicly, to parse whole number or zero given text as TcString, named str_parse_i64_or_zero, giving whole number.
+Let parsed be str_parse_i64(address of text).
+If parsed's is_ok, give back parsed's ok_val.
+Give back 0.
+
+Publicly, to trim text value given text as TcString, named str_trim_value, giving TcString.
+Give back str_trim(address of text).

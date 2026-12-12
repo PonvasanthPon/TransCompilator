@@ -262,7 +262,29 @@ fn lvalue_contains_explanatory_word(text: &str) -> bool {
 
 fn is_explanatory_prose(text: &str) -> bool {
     let first = first_word(text);
-    if first == "welcome" {
+    if matches!(
+        first.as_str(),
+        "welcome"
+            | "okay"
+            | "wait"
+            | "before"
+            | "so"
+            | "alright"
+            | "bro"
+            | "chat"
+            | "build"
+            | "expand"
+            | "pipes"
+            | "moment"
+            | "look"
+            | "honestly"
+            | "bare"
+            | "real"
+            | "top"
+    ) {
+        return true;
+    }
+    if text.to_ascii_lowercase().contains(" instead of ") {
         return true;
     }
     if first == "now" {
@@ -275,6 +297,15 @@ fn is_explanatory_prose(text: &str) -> bool {
         {
             return true;
         }
+    }
+    if first == "hold"
+        && tokenize(text)
+            .iter()
+            .filter(|token| token.is_word())
+            .nth(1)
+            .is_some_and(|token| token.is("on"))
+    {
+        return true;
     }
     if first == "time"
         && tokenize(text)

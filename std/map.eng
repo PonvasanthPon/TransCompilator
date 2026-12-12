@@ -2,7 +2,7 @@ A pair of integer and text hash maps with stable storage.
 
 Text maps scan a compact insertion-order array.
 
-Use alloc, core, and string.
+Use alloc, core, string, and list.
 
 A public record IntMap of V has keys (a pointer to whole number), values (a pointer to V), states (a pointer to byte), a cap (an unsigned number), and a len (an unsigned number).
 A public record StrMap of V has keys (a pointer to pointer to TcString), values (a pointer to V), states (a pointer to byte), a cap (an unsigned number), and a len (an unsigned number).
@@ -165,6 +165,14 @@ Publicly, to create text map for V, named strmap_new, giving StrMap of V.
 Let created be StrMap of V.
 Give back created.
 
+To hold text key key (a pointer to TcString), giving a pointer to TcString.
+Let copy be copy text key.
+Let size be byte size of TcString.
+Let raw be allocate size bytes.
+Let holder be raw as a pointer to TcString.
+Update holder so its data is copy's data, its len is copy's len, and its cap is copy's cap.
+Give back holder.
+
 Publicly, to put text for V given table as a pointer to StrMap of V, key as a pointer to TcString, val as V, named strmap_put.
 Call this as "put <val> into text map <table> for text <key>".
 Prepare text map table.
@@ -175,7 +183,7 @@ Let same be text item index of table's keys matches text key.
 If same, set item index of table's values to val, give back.
 Add 1 to index.
 End the loop.
-Set item table's len of table's keys to key.
+Set item table's len of table's keys to hold text key key.
 Set item table's len of table's values to val.
 Add 1 to table's len.
 
@@ -222,3 +230,17 @@ Let current be look up key in int map table.
 Let old value be 0.
 If current's has_value, set old value to current's value.
 Put old value plus delta into int map table for key key.
+
+Publicly, to get text value or empty given table as a pointer to StrMap of TcString, key as a pointer to TcString, named strmap_value_or, giving TcString.
+Let got be look up text key in text map table.
+If got's has_value, give back got's value.
+Give back empty text.
+
+Publicly, to collect text keys given table as a pointer to StrMap of TcString, named strmap_keys, giving List of TcString.
+Let collected be List of TcString.
+Let index start at 0 as an unsigned number.
+Repeat while index is less than table's len.
+Push copy text item index of table's keys to collected.
+Add 1 to index.
+End the loop.
+Give back collected.

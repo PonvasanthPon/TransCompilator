@@ -422,6 +422,14 @@
               "variant": "truth",
               "title": "Tip",
               "text": "Use `is` for one thing and `are` for more than one: `The count is 0.` and `The rows are 3.`"
+            },
+            {
+              "type": "example",
+              "id": "milestone2-keep-global",
+              "title": "Persistent variables",
+              "caption": "Keep declares a module-level value that survives across functions.",
+              "code": "Keep counter as 0.\nSet counter to counter plus 1.\nShow counter.\n",
+              "expectedOutput": "1\n"
             }
           ],
           "exercise": {
@@ -893,6 +901,14 @@
               "variant": "truth",
               "title": "Tip",
               "text": "Text comparisons are exact. Use `uppercase of` and `lowercase of` when you need case conversion."
+            },
+            {
+              "type": "example",
+              "id": "milestone2-text-helpers",
+              "title": "Text helpers",
+              "caption": "Convert between whole numbers and text, and split text on a delimiter.",
+              "code": "Show whole number from \"41\" plus 1.\nLet pieces be split \"a,b,c\" by \",\".\nWrite item 1 of pieces.\nShow \"\".\n",
+              "expectedOutput": "42\nb\n"
             }
           ],
           "exercise": {
@@ -1449,6 +1465,14 @@
               "variant": "truth",
               "title": "Tip",
               "text": "Write `a list of` when the element type is not obvious. It gives the reader and the language the same information."
+            },
+            {
+              "type": "example",
+              "id": "milestone2-list-membership",
+              "title": "List membership",
+              "caption": "Use does not contain to test a text list.",
+              "code": "Let items be split \"a,b\" by \",\".\nIf items does not contain \"z\", show \"absent\".\n",
+              "expectedOutput": "absent\n"
             }
           ],
           "exercise": {
@@ -1545,6 +1569,14 @@
               "variant": "warning",
               "title": "Note",
               "text": "Reading a missing entry returns zero. Use `has entry` when presence matters."
+            },
+            {
+              "type": "example",
+              "id": "milestone2-text-map",
+              "title": "Text maps",
+              "caption": "Put, contains key, and value of work on text maps.",
+              "code": "Keep table as an empty map of text to text.\nPut \"Chennai\" under \"city\" in table.\nWrite value of \"city\" in table.\nShow \"\".\n",
+              "expectedOutput": "Chennai\n"
             }
           ],
           "exercise": {
@@ -1628,7 +1660,7 @@
               "type": "example",
               "id": "grids-paths",
               "title": "Counting monotone paths",
-              "caption": "A 3×3 table counts six monotone paths.",
+              "caption": "A 3\u00d73 table counts six monotone paths.",
               "code": "The rows are 3.\nThe columns are 3.\nThe grid is a rows by columns grid of zeros.\nSet cell 0, 0 of grid to 1.\nFor every row from 0 to rows minus 1.\nFor every col from 0 to columns minus 1.\nIf row is more than 0, increase cell row, col of grid by cell (row minus 1), col of grid.\nIf col is more than 0, increase cell row, col of grid by cell row, (col minus 1) of grid.\n\nShow cell 2, 2 of grid.\n",
               "expectedOutput": "6\n"
             },
@@ -1642,7 +1674,7 @@
           "exercise": {
             "type": "exercise",
             "id": "exercise-grids",
-            "goal": "Set the diagonal of a 3×3 grid and sum all nine cells.",
+            "goal": "Set the diagonal of a 3\u00d73 grid and sum all nine cells.",
             "starter": "The grid is a 3 by 3 grid of zeros.\n",
             "solution": "The grid is a 3 by 3 grid of zeros.\nFor every spot from 0 to 2.\nSet cell spot, spot of grid to 1.\n\nThe total is 0.\nFor every row from 0 to 2.\nFor every col from 0 to 2.\nIncrease total by cell row, col of grid.\n\nShow total.\n",
             "expectedOutput": "3\n",
@@ -2371,6 +2403,14 @@
               "variant": "warning",
               "title": "Note",
               "text": "Use the native CLI for file programs. The browser deliberately cannot reach your disk."
+            },
+            {
+              "type": "example",
+              "id": "milestone2-append-file",
+              "title": "Appending to a file",
+              "caption": "Append text to a file and read it back.",
+              "code": "Append \"line\" to file \"out.txt\".\nWrite read text from file \"out.txt\".\nShow \"\".\n",
+              "expectedOutput": "line\n"
             }
           ]
         },
@@ -3744,6 +3784,10 @@
                 ]
               ],
               "filterable": true
+            },
+            {
+              "type": "prose",
+              "text": "Milestone 2 adds module-level Keep state, text maps (contains key, value of, Put, Remove, keys of), text of, whole number from, split ... by ..., append ... to file ..., and does not contain for text lists."
             }
           ]
         }

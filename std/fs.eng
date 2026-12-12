@@ -74,7 +74,6 @@ Set handle's fd to -1.
 Give back written.
 
 Publicly, to read text given path as a pointer to TcString, named read_file_to_str, giving Result of TcString and whole number.
-Call this as "read text from file <path>".
 Let answer be Result of TcString and whole number.
 Let opened be open path for reading.
 If opened's is_ok is false, set answer's is_ok to false, set answer's err_val to opened's err_val, give back answer.
@@ -98,7 +97,7 @@ Update answer so its is_ok is true and its ok_val is text.
 Give back answer.
 
 Publicly, to display file path (a pointer to TcString), named display_file, giving a whole number.
-Let opened be read text from file path.
+Let opened be read_file_to_str(path).
 If opened's is_ok is false, give back opened's err_val.
 Let text be TcString.
 Set text to opened's ok_val.
@@ -130,15 +129,28 @@ Give back store text s to file path.
 
 Publicly, to read path (a TcString), named read_file_text, giving TcString.
 Call this as "read file <path>".
-Let opened be read text from file address of path.
+Call this as "read text from file <path>".
+Let opened be read_file_to_str(address of path).
 If opened's is_ok is false, give back create an empty text.
 Give back opened's ok_val.
 
 Publicly, to read path (a TcString) into dst (a pointer to TcString), named read_file_into, giving a whole number.
 Call this as "read file <path> into <dst>".
-Let opened be read text from file address of path.
+Let opened be read_file_to_str(address of path).
 If opened's is_ok is false, give back opened's err_val.
 Let loaded be TcString.
 Set loaded to opened's ok_val.
 Update dst so its data is loaded's data, its len is loaded's len, and its cap is loaded's cap.
 Give back loaded's len as a whole number.
+
+Publicly, to append text s (a TcString) to file path (a TcString), named append_text_file, giving a whole number.
+Call this as "append <s> to file <path>".
+Let opened be open address of path for appending.
+If opened's is_ok is false, give back opened's err_val.
+Let handle be File.
+Set handle to opened's ok_val.
+Let written be ask Linux kernel 1 with handle's fd, s's data, and s's len.
+Let descriptor be handle's fd.
+Ask Linux kernel 3 with descriptor.
+Set handle's fd to -1.
+Give back written.

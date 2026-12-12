@@ -4,7 +4,7 @@ use super::{
     ActiveTracker, AdjacentContext, AstExpr, AstStmt, AstType, GlobalQuantifier, LargestTracker,
     LoweredCond, Lowerer, QuantDomainSpec, RawItem, RawSentence, ScopeKind, SemanticError,
     SemanticErrorKind, SequenceGeneration, SequenceIteration, SequenceRecurrence, SequenceSeed,
-    Span, canonical_assignment_target, find_top_level_phrase, find_top_level_word,
+    Span, TokenKind, canonical_assignment_target, find_top_level_phrase, find_top_level_word,
     grid_stride_name, is_simple_name, list_type, lower_name, named_counter_noun,
     named_counter_query_noun, parse_grid_shape, render_expr, split_list_elements, starts_with_word,
     strip_leading_word, strip_outer_parentheses, tokenize,
@@ -246,6 +246,20 @@ impl Lowerer<'_> {
         }
     }
 
+    fn canonical_lookup_name(&self, text: &str) -> String {
+        let trimmed = text.trim().trim_end_matches('.').trim();
+        let words = tokenize(trimmed)
+            .into_iter()
+            .filter(|token| token.is_word())
+            .map(|token| token.lower)
+            .collect::<Vec<_>>();
+        if (2..=4).contains(&words.len()) {
+            words.join("_")
+        } else {
+            lower_name(trimmed)
+        }
+    }
+
     fn resolve_list_name(&self, text: &str) -> Option<String> {
         let trimmed = text.trim().trim_end_matches('.').trim();
         let lower = trimmed.to_ascii_lowercase();
@@ -264,7 +278,7 @@ impl Lowerer<'_> {
                 .clone()
                 .filter(|name| self.is_named_list_variable(name));
         }
-        let name = lower_name(trimmed);
+        let name = self.canonical_lookup_name(trimmed);
         self.is_named_list_variable(&name).then_some(name)
     }
 
@@ -422,29 +436,47 @@ impl Lowerer<'_> {
         }
 
         if lower.starts_with("add ") {
-            if let Some((to_start, to_end)) = find_top_level_word(trimmed, "to") {
-                let value_text = trimmed[3..to_start].trim();
-                let after = trimmed[to_end..].trim();
+            let rest = &trimmed["add ".len()..];
+            let mut positions = Vec::new();
+            let mut depth = 0_i32;
+            for token in tokenize(rest) {
+                if token.kind == TokenKind::Symbol {
+                    match token.text.as_str() {
+                        "(" | "[" | "{" => depth += 1,
+                        ")" | "]" | "}" => depth -= 1,
+                        _ => {}
+                    }
+                    continue;
+                }
+                if depth == 0 && token.is("to") {
+                    positions.push((token.start, token.end));
+                }
+            }
+            let target = positions.iter().rev().find_map(|(to_start, to_end)| {
+                let after = rest[*to_end..].trim();
                 let list_text = after
                     .strip_prefix("the end of ")
                     .or_else(|| after.strip_prefix("The end of "))
                     .unwrap_or(after);
-                if let Some(list) = self.resolve_list_name(list_text) {
-                    let mut value = self.parse_value(value_text, span)?;
-                    if matches!(
-                        self.list_element_type(&list),
-                        Some(AstType::Named { ref name, .. })
-                            if name.eq_ignore_ascii_case("tcstring")
-                    ) {
-                        value = self.as_text_value(value, span)?;
-                    }
-                    let pointer = self.list_pointer(AstExpr::Var(list), span)?;
-                    return Ok(Some(self.list_call(
-                        "list_push",
-                        vec![value, pointer],
-                        span,
-                    )));
+                self.resolve_list_name(list_text)
+                    .map(|list| (*to_start, list))
+            });
+            if let Some((to_start, list)) = target {
+                let value_text = rest[..to_start].trim();
+                let mut value = self.parse_value(value_text, span)?;
+                if matches!(
+                    self.list_element_type(&list),
+                    Some(AstType::Named { ref name, .. })
+                        if name.eq_ignore_ascii_case("tcstring")
+                ) {
+                    value = self.as_text_value(value, span)?;
                 }
+                let pointer = self.list_pointer(AstExpr::Var(list), span)?;
+                return Ok(Some(self.list_call(
+                    "list_push",
+                    vec![value, pointer],
+                    span,
+                )));
             }
         }
 
@@ -634,8 +666,41 @@ impl Lowerer<'_> {
         }
     }
 
+    fn is_strmap_variable(&self, name: &str) -> bool {
+        match self.lookup(name) {
+            Some(AstType::Named {
+                name, type_args, ..
+            }) => name.eq_ignore_ascii_case("strmap") && !type_args.is_empty(),
+            Some(AstType::Ptr(inner)) => matches!(
+                inner.as_ref(),
+                AstType::Named { name, type_args, .. }
+                    if name.eq_ignore_ascii_case("strmap") && !type_args.is_empty()
+            ),
+            _ => false,
+        }
+    }
+
+    pub(super) fn resolve_strmap_name(&self, text: &str) -> Option<String> {
+        let name = self.canonical_lookup_name(text);
+        self.is_strmap_variable(&name).then_some(name)
+    }
+
+    pub(super) fn strmap_pointer(
+        &mut self,
+        value: AstExpr,
+        span: Span,
+    ) -> Result<AstExpr, SemanticError> {
+        self.text_pointer(value, span).map_err(|_| {
+            self.error(
+                span,
+                SemanticErrorKind::Lowering,
+                "map operation requires a text map variable",
+            )
+        })
+    }
+
     pub(super) fn resolve_intmap_name(&self, text: &str) -> Option<String> {
-        let name = lower_name(text.trim().trim_end_matches('.').trim());
+        let name = self.canonical_lookup_name(text);
         self.is_intmap_variable(&name).then_some(name)
     }
 
@@ -671,6 +736,52 @@ impl Lowerer<'_> {
     ) -> Result<Option<Vec<AstStmt>>, SemanticError> {
         let trimmed = text.trim().trim_end_matches('.').trim();
         let lower = trimmed.to_ascii_lowercase();
+
+        if lower.starts_with("put ") {
+            if let Some((under_start, under_end)) = find_top_level_word(trimmed, "under") {
+                let value_text = trimmed["put ".len()..under_start].trim();
+                let rest = trimmed[under_end..].trim();
+                if let Some((in_start, in_end)) = find_top_level_word(rest, "in") {
+                    let key_text = rest[..in_start].trim();
+                    let map_text = rest[in_end..].trim();
+                    if let Some(map) = self.resolve_strmap_name(map_text) {
+                        let pointer = self.strmap_pointer(AstExpr::Var(map), span)?;
+                        let key = self.parse_value(key_text, span)?;
+                        let key = self.text_pointer(key, span)?;
+                        let value = self.parse_value(value_text, span)?;
+                        return Ok(Some(vec![AstStmt::Expr(
+                            AstExpr::Call {
+                                module: None,
+                                name: "strmap_put".to_string(),
+                                type_args: Vec::new(),
+                                args: vec![pointer, key, value],
+                            },
+                            self.span(span),
+                        )]));
+                    }
+                }
+            }
+        }
+        if lower.starts_with("remove ") {
+            if let Some((from_start, from_end)) = find_top_level_word(trimmed, "from") {
+                let key_text = trimmed["remove ".len()..from_start].trim();
+                let map_text = trimmed[from_end..].trim();
+                if let Some(map) = self.resolve_strmap_name(map_text) {
+                    let pointer = self.strmap_pointer(AstExpr::Var(map), span)?;
+                    let key = self.parse_value(key_text, span)?;
+                    let key = self.text_pointer(key, span)?;
+                    return Ok(Some(vec![AstStmt::Expr(
+                        AstExpr::Call {
+                            module: None,
+                            name: "strmap_remove".to_string(),
+                            type_args: Vec::new(),
+                            args: vec![pointer, key],
+                        },
+                        self.span(span),
+                    )]));
+                }
+            }
+        }
 
         if lower.starts_with("set entry ") {
             let rest = &trimmed["set entry ".len()..];
@@ -1762,12 +1873,32 @@ impl Lowerer<'_> {
             let mut prelude = Vec::new();
             let expression = if kind == "contains" {
                 if self.is_list_value(&left_value) {
+                    let text_list = matches!(
+                        self.shallow_type_opt(&left_value),
+                        Some(AstType::Named { ref name, ref type_args, .. })
+                            if name.eq_ignore_ascii_case("list")
+                                && matches!(
+                                    type_args.first(),
+                                    Some(AstType::Named { name, .. })
+                                        if name.eq_ignore_ascii_case("tcstring")
+                                )
+                    );
                     let pointer = self.list_pointer(left_value, span)?;
-                    AstExpr::Call {
-                        module: None,
-                        name: "list_contains_i64".to_string(),
-                        type_args: Vec::new(),
-                        args: vec![pointer, right_value],
+                    if text_list {
+                        let target = self.string_pointer(right_value, span, &mut prelude)?;
+                        AstExpr::Call {
+                            module: None,
+                            name: "strlist_contains".to_string(),
+                            type_args: Vec::new(),
+                            args: vec![pointer, target],
+                        }
+                    } else {
+                        AstExpr::Call {
+                            module: None,
+                            name: "list_contains_i64".to_string(),
+                            type_args: Vec::new(),
+                            args: vec![pointer, right_value],
+                        }
                     }
                 } else {
                     let lhs = self.string_pointer(left_value, span, &mut prelude)?;

@@ -929,7 +929,27 @@ impl Lowerer<'_> {
                     }
                     let clause = analyze_clause(self.parser, sentence);
                     let writer_declaration = is_writer_declaration_text(&sentence.text);
-                    let phrase = if writer_declaration {
+                    let leading_narration =
+                        sentence.text.to_ascii_lowercase().starts_with("if a pipe")
+                            || matches!(
+                                first_word(&sentence.text).as_str(),
+                                "chat"
+                                    | "okay"
+                                    | "bro"
+                                    | "alright"
+                                    | "wait"
+                                    | "before"
+                                    | "so"
+                                    | "build"
+                                    | "expand"
+                                    | "pipes"
+                                    | "look"
+                                    | "honestly"
+                                    | "bare"
+                                    | "real"
+                                    | "top"
+                            );
+                    let phrase = if writer_declaration || leading_narration {
                         None
                     } else {
                         self.match_phrase_typed(&sentence.text, sentence.span)?
@@ -953,10 +973,55 @@ impl Lowerer<'_> {
                         actions.len() > 1
                             && actions.iter().all(|action| super::starts_action(action))
                     };
-                    let mut verdict = if writer_declaration || action_chain {
+                    let direct_assignment = matches!(
+                        first_word(&sentence.text).as_str(),
+                        "let"
+                            | "set"
+                            | "put"
+                            | "create"
+                            | "make"
+                            | "keep"
+                            | "store"
+                            | "remove"
+                            | "export"
+                            | "define"
+                            | "alias"
+                            | "unalias"
+                            | "unset"
+                    );
+                    let narrative_copula = {
+                        let words = tokenize(&sentence.text)
+                            .into_iter()
+                            .filter(|token| token.is_word())
+                            .map(|token| token.lower)
+                            .take(2)
+                            .collect::<Vec<_>>();
+                        matches!(
+                            words.as_slice(),
+                            [pronoun, copula]
+                                if matches!(
+                                    pronoun.as_str(),
+                                    "i" | "we" | "he" | "she" | "it" | "they" | "you"
+                                ) && matches!(
+                                    copula.as_str(),
+                                    "is" | "are" | "was" | "were" | "has" | "have" | "had"
+                                )
+                        )
+                    };
+                    let mut verdict = if leading_narration {
+                        IntentVerdict::CommentOmitted {
+                            reason: "stream narration".to_string(),
+                        }
+                    } else if narrative_copula {
+                        IntentVerdict::CommentOmitted {
+                            reason: "narrative copular prose".to_string(),
+                        }
+                    } else if writer_declaration || action_chain || direct_assignment {
                         IntentVerdict::Exec
+                    } else if matches!(&base, IntentVerdict::CommentOmitted { .. }) {
+                        base.clone()
                     } else {
-                        match self.discourse_intent_override(sentence, &clause, base) {
+                        match self.discourse_intent_override(sentence, &clause, base.clone()) {
                             Ok(verdict) => verdict,
                             Err(error) => {
                                 self.errors.push(error);
@@ -1661,6 +1726,41 @@ impl Lowerer<'_> {
         span: Span,
     ) -> Result<Option<LoweredCond>, SemanticError> {
         let condition_lower = condition.to_ascii_lowercase();
+        for (separator, negated) in [(" does not contain key ", true), (" contains key ", false)] {
+            if let Some(position) = condition_lower.find(separator) {
+                let map_text = condition[..position].trim();
+                let key_text = condition[position + separator.len()..].trim();
+                if find_top_level_word(key_text, "and").is_some()
+                    || find_top_level_word(key_text, "or").is_some()
+                {
+                    return Ok(None);
+                }
+                if let Some(map) = self.resolve_strmap_name(map_text) {
+                    let pointer = self.strmap_pointer(AstExpr::Var(map), span)?;
+                    let key = self.parse_value(key_text, span)?;
+                    let key = self.text_pointer(key, span)?;
+                    let contains = AstExpr::Call {
+                        module: None,
+                        name: "strmap_contains".to_string(),
+                        type_args: Vec::new(),
+                        args: vec![pointer, key],
+                    };
+                    let expr = if negated {
+                        AstExpr::Unary {
+                            op: tc_ir::UnOp::LogNot,
+                            val: Box::new(contains),
+                        }
+                    } else {
+                        contains
+                    };
+                    return Ok(Some(LoweredCond {
+                        prelude: Vec::new(),
+                        expr,
+                        paraphrase: condition.to_string(),
+                    }));
+                }
+            }
+        }
         for (separator, negated) in [(" does not have entry ", true), (" has entry ", false)] {
             if let Some(position) = condition_lower.find(separator) {
                 let map_text = condition[..position].trim();
@@ -1847,9 +1947,12 @@ impl Lowerer<'_> {
                 let (lhs, rhs, promoted_char) = self.promote_char_literal(lhs, rhs);
                 let text_comparison =
                     self.lower_text_comparison(lhs.clone(), rhs.clone(), operator, span)?;
+                let left_lower = left.trim().to_ascii_lowercase();
                 if text_comparison.is_some()
                     || promoted_char
                     || crate::value::is_np_expression(&left)
+                    || left_lower.starts_with("the length of ")
+                    || left_lower.starts_with("length of ")
                 {
                     let expr = text_comparison.unwrap_or_else(|| AstExpr::Binary {
                         op: operator,
@@ -2251,6 +2354,44 @@ impl Lowerer<'_> {
     ) -> Result<LoweredCond, SemanticError> {
         match node {
             CondAst::Atom(text) => {
+                let text_lower = text.to_ascii_lowercase();
+                for (suffix, negate) in [
+                    (" is not true", true),
+                    (" is false", true),
+                    (" is not false", false),
+                    (" is true", false),
+                ] {
+                    if !text_lower.ends_with(suffix) {
+                        continue;
+                    }
+                    let base = text[..text.len() - suffix.len()].trim();
+                    if base.is_empty()
+                        || find_top_level_word(base, "and").is_some()
+                        || find_top_level_word(base, "or").is_some()
+                    {
+                        continue;
+                    }
+                    let Ok(parsed) = parse_condition(base) else {
+                        continue;
+                    };
+                    let inner = self.lower_cond_ast(&parsed, span)?;
+                    if matches!(self.shallow_type_opt(&inner.expr), Some(AstType::Bool)) {
+                        let expr = if negate {
+                            AstExpr::Unary {
+                                op: tc_ir::UnOp::LogNot,
+                                val: Box::new(inner.expr),
+                            }
+                        } else {
+                            inner.expr
+                        };
+                        let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                        return Ok(LoweredCond {
+                            prelude: inner.prelude,
+                            expr,
+                            paraphrase,
+                        });
+                    }
+                }
                 if let Some(expr) = self.check_ellipsis(text, span)? {
                     let paraphrase = strip_outer_parentheses(&render_expr(&expr));
                     return Ok(LoweredCond {
@@ -3738,6 +3879,29 @@ impl Lowerer<'_> {
                 }
                 let lhs = self.parse_value(left.trim(), span)?;
                 let rhs = self.parse_value(right, span)?;
+                let text_operands = self
+                    .shallow_type_opt(&lhs)
+                    .as_ref()
+                    .is_some_and(Self::is_text_type)
+                    && self
+                        .shallow_type_opt(&rhs)
+                        .as_ref()
+                        .is_some_and(Self::is_text_type);
+                if text_operands {
+                    let lhs = self.as_text_value(lhs, span)?;
+                    let rhs = self.as_text_value(rhs, span)?;
+                    let order = AstExpr::Call {
+                        module: None,
+                        name: "str_compare".to_string(),
+                        type_args: Vec::new(),
+                        args: vec![lhs, rhs],
+                    };
+                    return Ok(Some(AstExpr::Binary {
+                        op: operator,
+                        lhs: Box::new(order),
+                        rhs: Box::new(AstExpr::ConstInt(0, None)),
+                    }));
+                }
                 let (lhs, rhs) = self.promote_integer_comparison(lhs, rhs);
                 return Ok(Some(AstExpr::Binary {
                     op: operator,
