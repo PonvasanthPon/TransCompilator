@@ -158,6 +158,10 @@ pub(crate) fn split_where(text: &str) -> (String, Option<String>) {
 /// Returns true when the token slice looks like a mutable lvalue.
 #[must_use]
 pub(crate) fn is_lvalue_text(text: &str) -> bool {
+    let lower = text.trim().to_ascii_lowercase();
+    if (lower.starts_with("item ") || lower.starts_with("element ")) && lower.contains(" of ") {
+        return true;
+    }
     let tokens = tokenize(text);
     if tokens.is_empty() {
         return false;

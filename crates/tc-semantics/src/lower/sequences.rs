@@ -237,7 +237,7 @@ impl Lowerer<'_> {
     }
 
     fn is_named_list_variable(&self, name: &str) -> bool {
-        match self.lookup(name) {
+        match self.lookup(name).or_else(|| self.globals.get(name)) {
             Some(AstType::Named { name, .. }) => name.eq_ignore_ascii_case("list"),
             Some(AstType::Ptr(inner)) => {
                 matches!(inner.as_ref(), AstType::Named { name, .. } if name.eq_ignore_ascii_case("list"))

@@ -954,6 +954,13 @@ impl Lowerer<'_> {
                     } else {
                         self.match_phrase_typed(&sentence.text, sentence.span)?
                             .filter(|phrase| !self.emit_phrase_defers(phrase, &sentence.text))
+                            .filter(|_| {
+                                !sentence
+                                    .text
+                                    .trim_start()
+                                    .to_ascii_lowercase()
+                                    .starts_with("remove the last ")
+                            })
                     };
                     let graph = if phrase.is_none() && !writer_declaration {
                         clause_graph::decompose(&sentence.text)

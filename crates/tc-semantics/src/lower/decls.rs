@@ -6,8 +6,8 @@ use super::{
     RawItem, SemanticError, SemanticErrorKind, SourceFile, Span, Token, TokenKind, Visibility,
     classify_verb, decode_string_token, find_top_level_symbol, find_top_level_word, first_word,
     grid_stride_name, is_simple_name, parse_grid_shape, parse_type_text, segment_source,
-    semantic_error, split_actions, split_header_condition, split_type_list, starts_control,
-    tokenize, type_span,
+    semantic_error, split_actions, split_header_condition, split_type_list, starts_action,
+    starts_control, tokenize, type_span,
 };
 
 pub(super) fn rewrite_bound_names(text: &str, renames: &[(String, String)]) -> String {
@@ -1785,6 +1785,15 @@ pub(super) fn normalize_natural_declaration(trimmed: &str) -> Option<String> {
     ) {
         return None;
     }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("keep generating ")
+        || lower.starts_with("keep going ")
+        || lower.starts_with("keep building ")
+        || lower.starts_with("continue generating ")
+        || lower.starts_with("generate ")
+    {
+        return None;
+    }
     let tokens = tokenize(trimmed);
     let mut index = 0;
     while tokens.get(index).is_some_and(|token| {
@@ -2256,6 +2265,48 @@ pub(super) fn split_tracking_directive(text: &str) -> Option<(String, String)> {
 pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
     let expanded = crate::normalize::expand_contractions(text);
     let text = expanded.as_str();
+    let loop_lower = text.trim().to_ascii_lowercase();
+    if [
+        "for each ",
+        "for every ",
+        "while ",
+        "repeat while ",
+        "repeat until ",
+        "until ",
+    ]
+    .iter()
+    .any(|prefix| loop_lower.starts_with(prefix))
+    {
+        let comma_pieces = crate::textutil::split_top_level(text, ",");
+        if comma_pieces.len() > 1 {
+            let header = comma_pieces[0].trim();
+            let body_start = comma_pieces
+                .iter()
+                .enumerate()
+                .skip(1)
+                .find_map(|(index, piece)| starts_action(piece).then_some(index))
+                .unwrap_or(1);
+            let body = comma_pieces[body_start..].join(", ");
+            let quantifier_remaining = header
+                .to_ascii_lowercase()
+                .split_whitespace()
+                .any(|word| word == "remaining" || word == "rest");
+            if body_start == 1 && !quantifier_remaining && !header.is_empty() && !body.is_empty() {
+                if let Some(header) = paragraph_control_header(header, true) {
+                    let spaces = " ".repeat(indent);
+                    let mut lines = vec![format!("{spaces}{header}:")];
+                    let pieces = tc_syntax::split_sentences(&body);
+                    if let Some((_, first)) = pieces.first() {
+                        lines.extend(normalize_prose_line(first, indent + 4));
+                    }
+                    for (_, piece) in pieces.iter().skip(1) {
+                        lines.extend(normalize_prose_line(piece, indent));
+                    }
+                    return lines;
+                }
+            }
+        }
+    }
     if let Some((header, body)) = split_inline_control_body(text) {
         if let Some(header) = paragraph_control_header(&header, true) {
             let spaces = " ".repeat(indent);
@@ -3385,6 +3436,7 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
     let mut control_vars: Vec<String> = Vec::new();
     let mut control_headers: Vec<String> = Vec::new();
     let mut function_locals: HashSet<String> = HashSet::new();
+    let mut last_control_line: Option<u32> = None;
     let mut names = NamePhrases::default();
     let lines = text.lines().collect::<Vec<_>>();
     for (index, raw_line) in lines.iter().copied().enumerate() {
@@ -3792,6 +3844,23 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 }
             }
             if let Some(header) = paragraph_control_header(trimmed, allow_colon) {
+                if control_loops.last().copied() == Some(true) && control_header_is_loop(&header) {
+                    let previous = lines[..index]
+                        .iter()
+                        .rev()
+                        .find(|line| !line.trim().is_empty())
+                        .map(|line| line.trim().to_ascii_lowercase())
+                        .unwrap_or_default();
+                    let nested_loop = previous.starts_with("let ")
+                        || previous.starts_with("start with ")
+                        || (previous.starts_with("the ") && previous.contains(" is "));
+                    if last_control_line == Some(source_line) || !nested_loop {
+                        control_blocks.pop();
+                        control_loops.pop();
+                        control_vars.pop();
+                        control_headers.pop();
+                    }
+                }
                 let header_indent = if let Some(&control_indent) = control_blocks.last() {
                     control_indent + 4
                 } else if let Some(function_indent) = natural_function {
@@ -3819,6 +3888,7 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 control_loops.push(control_header_is_loop(&header));
                 control_vars.push(loop_variable(&header));
                 control_headers.push(header.clone());
+                last_control_line = Some(source_line);
                 continue;
             }
             let effective = control_indent + 4 + indent;
