@@ -3444,7 +3444,6 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
     let mut control_vars: Vec<String> = Vec::new();
     let mut control_headers: Vec<String> = Vec::new();
     let mut function_locals: HashSet<String> = HashSet::new();
-    let mut last_control_line: Option<u32> = None;
     let mut names = NamePhrases::default();
     let lines = text.lines().collect::<Vec<_>>();
     for (index, raw_line) in lines.iter().copied().enumerate() {
@@ -3852,24 +3851,6 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 }
             }
             if let Some(header) = paragraph_control_header(trimmed, allow_colon) {
-                if control_loops.last().copied() == Some(true) && control_header_is_loop(&header) {
-                    let previous = lines[..index]
-                        .iter()
-                        .rev()
-                        .find(|line| !line.trim().is_empty())
-                        .map(|line| line.trim().to_ascii_lowercase())
-                        .unwrap_or_default();
-                    let nested_loop = previous.starts_with("let ")
-                        || previous.starts_with("start with ")
-                        || (previous.starts_with("the ") && previous.contains(" is "))
-                        || starts_control(&previous);
-                    if last_control_line == Some(source_line) || !nested_loop {
-                        control_blocks.pop();
-                        control_loops.pop();
-                        control_vars.pop();
-                        control_headers.pop();
-                    }
-                }
                 let header_indent = if let Some(&control_indent) = control_blocks.last() {
                     control_indent + 4
                 } else if let Some(function_indent) = natural_function {
@@ -3897,7 +3878,6 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 control_loops.push(control_header_is_loop(&header));
                 control_vars.push(loop_variable(&header));
                 control_headers.push(header.clone());
-                last_control_line = Some(source_line);
                 continue;
             }
             let effective = control_indent + 4 + indent;
