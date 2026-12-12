@@ -459,6 +459,9 @@ fn augmented_sources(
         .map(|source| source.text.to_ascii_lowercase())
         .collect::<Vec<_>>()
         .join("\n");
+    let looks_english = ["the ", "let ", "show ", "use "]
+        .iter()
+        .any(|needle| source_text.contains(needle));
     let needs_list = source_text.contains("a list of ")
         || source_text.contains("an empty list of ")
         || source_text.contains("number of items in ")
@@ -527,7 +530,8 @@ fn augmented_sources(
         || source_text.contains("empty string")
         || source_text.contains("append ")
         || source_text.contains("slice of ")
-        || source_text.contains("character ");
+        || source_text.contains("character ")
+        || (looks_english && source_text.contains('"'));
     let wants_os = source_text.contains("argument count")
         || source_text.contains("argument ")
         || source_text.contains("find executable ")

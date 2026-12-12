@@ -24,6 +24,7 @@ Give back create text from pointer of length length.
 
 Publicly, to get environment variable given name as a TcString, named os_environment, giving TcString.
 Call this as "environment variable <name>".
+If startup environment vector is empty, give back create an empty text.
 Let position start at 0 as an unsigned number.
 Repeat while item position of startup environment vector is not empty.
 Let entry be item position of startup environment vector.

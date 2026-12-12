@@ -92,7 +92,7 @@ writer's language and the project becomes a complete public artifact.
   novel-style semantic typography with `tc_highlight`, remains offline-capable
   through a Service Worker, and uses the strict seven-color editorial palette.
 - **Interactive Learning & Reference Hub:** [learn.html](https://ponvasanthpon.github.io/TransCompilator/learn.html).
-  Twenty-eight chapters, 61 live examples, 25 exercises, and a filterable phrase
+  Twenty-eight chapters, 66 live examples, 25 exercises, and a filterable phrase
   sheet, all executed on the same `tc_wasm.wasm` engine.
 - **Public writing and discovery:** an About essay, `llms.txt`, 20 HTML/Markdown
   chunk bundles, a JavaScript-free catalog, 1,000 problem pages, and JSON-LD.

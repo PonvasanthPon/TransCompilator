@@ -1078,7 +1078,15 @@ impl Lowerer<'_> {
                     continue;
                 }
                 if let Ok(value) = self.parse_value(rest, span) {
-                    return Ok(value);
+                    let known = match &value {
+                        AstExpr::Var(name) => {
+                            self.lookup(name).is_some() || self.globals.contains_key(name)
+                        }
+                        _ => true,
+                    };
+                    if known {
+                        return Ok(value);
+                    }
                 }
             }
         }
@@ -3116,7 +3124,11 @@ impl Lowerer<'_> {
             .unwrap_or(trimmed);
         if let Ok(ty) = parse_type_text(stripped) {
             if let AstType::Named { module, name, .. } = &ty {
-                if module.is_some() || self.types.contains(name) {
+                let builtin = matches!(
+                    name.to_ascii_lowercase().as_str(),
+                    "list" | "strmap" | "intmap" | "option" | "result"
+                );
+                if module.is_some() || builtin || self.types.contains(name) {
                     return Some(ty);
                 }
             }
@@ -3213,6 +3225,40 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn split_emit_parts(&mut self, text: &str, span: Span) -> Option<Vec<String>> {
+        let tokens = tokenize(text);
+        let mut depth = 0_i32;
+        let mut with_positions = Vec::new();
+        for (index, token) in tokens.iter().enumerate() {
+            if token.kind == TokenKind::Symbol {
+                match token.text.as_str() {
+                    "(" | "[" | "{" => depth += 1,
+                    ")" | "]" | "}" => depth -= 1,
+                    _ => {}
+                }
+            } else if depth == 0 && token.is("with") {
+                with_positions.push(index);
+            }
+        }
+        if with_positions.len() >= 2 {
+            let first = with_positions[0];
+            let second = with_positions[1];
+            for token in tokens.iter().take(second).skip(first + 1) {
+                if token.is("and") {
+                    let left = text[..token.start].trim();
+                    let right = text[token.end..].trim();
+                    if !left.is_empty() && !right.is_empty() {
+                        let mut parts = self
+                            .split_emit_parts(left, span)
+                            .unwrap_or_else(|| vec![left.to_string()]);
+                        parts.extend(
+                            self.split_emit_parts(right, span)
+                                .unwrap_or_else(|| vec![right.to_string()]),
+                        );
+                        return Some(parts);
+                    }
+                }
+            }
+        }
         let with = find_top_level_phrase(text, "with");
         let followed = find_top_level_phrase(text, "followed by");
         let (start, end) = match (with, followed) {

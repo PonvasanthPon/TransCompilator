@@ -2263,6 +2263,30 @@ pub(super) fn split_tracking_directive(text: &str) -> Option<(String, String)> {
 }
 
 pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
+    if let Some(rest) = text
+        .trim_start()
+        .strip_prefix("Let us ")
+        .or_else(|| text.trim_start().strip_prefix("let us "))
+    {
+        let action = first_word(rest);
+        if matches!(
+            action.as_str(),
+            "print"
+                | "show"
+                | "say"
+                | "write"
+                | "display"
+                | "set"
+                | "add"
+                | "remove"
+                | "put"
+                | "return"
+                | "give"
+        ) {
+            return normalize_prose_line(rest, indent);
+        }
+        return Vec::new();
+    }
     let expanded = crate::normalize::expand_contractions(text);
     let text = expanded.as_str();
     let loop_lower = text.trim().to_ascii_lowercase();
@@ -2291,9 +2315,12 @@ pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
             let quantifier_remaining = header_lower
                 .split_whitespace()
                 .any(|word| word == "remaining" || word == "rest");
-            let has_domain = [" in ", " from ", " to ", " between ", " up to "]
-                .iter()
-                .any(|needle| header_lower.contains(needle));
+            let is_for =
+                loop_lower.starts_with("for each ") || loop_lower.starts_with("for every ");
+            let has_domain = !is_for
+                || [" in ", " from ", " to ", " between ", " up to "]
+                    .iter()
+                    .any(|needle| header_lower.contains(needle));
             if body_start == 1
                 && !quantifier_remaining
                 && has_domain
@@ -2353,6 +2380,25 @@ pub(super) fn normalize_prose_line(text: &str, indent: usize) -> Vec<String> {
         || lower.starts_with("continue ")
     {
         return vec![format!("{spaces}{trimmed}.")];
+    }
+    if trimmed.to_ascii_lowercase().starts_with("let ") {
+        let pieces = crate::textutil::split_top_level(trimmed, ",");
+        if pieces.len() > 1
+            && pieces.iter().skip(1).all(|piece| {
+                let piece = piece.trim_start();
+                piece.starts_with("and let ")
+                    || piece.starts_with("and start with ")
+                    || piece.starts_with("and set ")
+            })
+        {
+            let mut lines = Vec::new();
+            for piece in pieces {
+                let piece = piece.trim();
+                let piece = piece.strip_prefix("and ").unwrap_or(piece);
+                lines.extend(normalize_prose_line(piece, indent));
+            }
+            return lines;
+        }
     }
     if lower.starts_with("keep ") {
         if let Some(normalized) = normalize_natural_line(trimmed) {
@@ -3483,9 +3529,6 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                     .find(|line| !line.trim().is_empty())
                     .map(|line| line.trim().to_ascii_lowercase());
                 let mut mentions_function_local = false;
-                let mut starts_loop = false;
-                let mut starts_emit = false;
-                let mut starts_the_declaration = false;
                 let mut starts_declaration = false;
                 if let Some(line) = next {
                     let mut words = tokenize(&line)
@@ -3493,32 +3536,9 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                         .filter(|token| token.is_word())
                         .map(|token| token.lower)
                         .collect::<Vec<_>>();
-                    starts_loop = matches!(
-                        words.first().map(String::as_str),
-                        Some("for" | "repeat" | "while" | "until")
-                    );
-                    starts_emit = matches!(
-                        words.first().map(String::as_str),
-                        Some("print" | "show" | "write" | "say" | "display" | "emit" | "output")
-                    );
-                    starts_the_declaration = words.first().is_some_and(|word| word == "the")
-                        && words.iter().any(|word| word == "is");
                     starts_declaration = matches!(
                         words.first().map(String::as_str),
-                        Some(
-                            "let"
-                                | "set"
-                                | "start"
-                                | "add"
-                                | "remove"
-                                | "increment"
-                                | "decrement"
-                                | "update"
-                                | "place"
-                                | "put"
-                                | "give"
-                                | "return"
-                        )
+                        Some("let" | "set" | "start")
                     );
                     if words.first().is_some_and(|word| word == "for")
                         && words
@@ -3530,12 +3550,20 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                     mentions_function_local =
                         words.iter().any(|word| function_locals.contains(word));
                 }
-                let keep_function = if starts_declaration {
+                let previous_return = lines[..index]
+                    .iter()
+                    .rev()
+                    .find(|line| !line.trim().is_empty())
+                    .map(|line| line.trim().to_ascii_lowercase())
+                    .is_some_and(|line| {
+                        line.starts_with("give back ") || line.starts_with("return ")
+                    });
+                let keep_function = if previous_return {
+                    false
+                } else if starts_declaration {
                     true
-                } else if starts_loop || starts_emit {
-                    mentions_function_local
                 } else {
-                    !starts_the_declaration
+                    mentions_function_local
                 };
                 if !keep_function {
                     natural_function = None;
@@ -3562,6 +3590,20 @@ pub(super) fn normalize_natural_source(text: &str) -> (String, Vec<u32>) {
                 push_normalized_line(&mut output, &mut line_map, &line, source_line);
             }
             continue;
+        }
+        if natural_function.is_some() {
+            let lower = trimmed.to_ascii_lowercase();
+            if lower.starts_with("for each ") || lower.starts_with("for every ") {
+                let declared = lower.split_whitespace().nth(2).unwrap_or_default();
+                if function_locals.contains(declared) {
+                    natural_function = None;
+                    function_locals.clear();
+                    control_blocks.clear();
+                    control_loops.clear();
+                    control_vars.clear();
+                    control_headers.clear();
+                }
+            }
         }
         if trimmed
             .trim_end_matches('.')

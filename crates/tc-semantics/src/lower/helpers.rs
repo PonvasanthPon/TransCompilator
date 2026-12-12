@@ -533,6 +533,19 @@ pub(crate) fn starts_action(text: &str) -> bool {
     if word.is_empty() {
         return false;
     }
+    if matches!(word.as_str(), "it" | "they" | "he" | "she" | "we" | "you") {
+        let second = tokenize(text)
+            .iter()
+            .filter(|token| token.is_word())
+            .nth(1)
+            .map(|token| token.lower.clone());
+        if matches!(
+            second.as_deref(),
+            Some("becomes" | "is" | "are" | "has" | "have" | "will" | "can")
+        ) {
+            return true;
+        }
+    }
     if matches!(
         word.as_str(),
         "followed" | "then" | "and" | "or" | "but" | "by" | "with" | "including" | "plus"

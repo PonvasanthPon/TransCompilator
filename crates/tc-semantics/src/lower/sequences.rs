@@ -747,9 +747,12 @@ impl Lowerer<'_> {
                     if let Some(map) = self.resolve_strmap_name(map_text) {
                         let pointer = self.strmap_pointer(AstExpr::Var(map), span)?;
                         let key = self.parse_value(key_text, span)?;
-                        let key = self.text_pointer(key, span)?;
+                        let key = self.as_text_value(key, span)?;
+                        let mut prelude = Vec::new();
+                        let key = self.materialize_string(key, span, &mut prelude)?;
                         let value = self.parse_value(value_text, span)?;
-                        return Ok(Some(vec![AstStmt::Expr(
+                        let value = self.as_text_value(value, span)?;
+                        prelude.push(AstStmt::Expr(
                             AstExpr::Call {
                                 module: None,
                                 name: "strmap_put".to_string(),
@@ -757,7 +760,8 @@ impl Lowerer<'_> {
                                 args: vec![pointer, key, value],
                             },
                             self.span(span),
-                        )]));
+                        ));
+                        return Ok(Some(prelude));
                     }
                 }
             }

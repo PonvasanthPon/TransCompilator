@@ -317,6 +317,10 @@ struct Vm<'a> {
     cwd: Option<PathBuf>,
     open_files: HashMap<u64, File>,
     dir_handles: HashMap<u64, DirCursor>,
+    #[cfg(target_arch = "wasm32")]
+    virtual_files: HashMap<String, Vec<u8>>,
+    #[cfg(target_arch = "wasm32")]
+    virtual_fds: HashMap<u64, (String, usize, bool)>,
     // Native host-process PATH lookup uses this environment; wasm has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     environment: Vec<String>,
@@ -373,6 +377,10 @@ impl<'a> Vm<'a> {
             cwd: cwd.map(Path::to_path_buf),
             open_files: HashMap::new(),
             dir_handles: HashMap::new(),
+            #[cfg(target_arch = "wasm32")]
+            virtual_files: HashMap::new(),
+            #[cfg(target_arch = "wasm32")]
+            virtual_fds: HashMap::new(),
             environment: Vec::new(),
             next_fd: 3,
         }
@@ -1622,6 +1630,27 @@ impl<'a> Vm<'a> {
         let Ok(path) = self.read_c_string(path_address) else {
             return Ok(Value::new(Type::I64, (-14i64) as u64));
         };
+        #[cfg(target_arch = "wasm32")]
+        if flags & 0x10000 == 0 {
+            let access = flags & 0x3;
+            let create = flags & 0x40 != 0;
+            let truncate = flags & 0x200 != 0;
+            let append = flags & 0x400 != 0;
+            let key = path.clone();
+            if !create && !self.virtual_files.contains_key(&key) {
+                return Ok(Value::new(Type::I64, (-2i64) as u64));
+            }
+            if truncate {
+                self.virtual_files.entry(key.clone()).or_default().clear();
+            }
+            let entry = self.virtual_files.entry(key.clone()).or_default();
+            let position = if append { entry.len() } else { 0 };
+            let fd = self.next_fd;
+            self.next_fd += 1;
+            self.virtual_fds.insert(fd, (key, position, append));
+            let _ = access;
+            return Ok(Value::new(Type::I64, fd as u64));
+        }
         let full = if flags & 0x10000 != 0 {
             self.os_path(&path)
         } else {
@@ -1676,26 +1705,33 @@ impl<'a> Vm<'a> {
         let create = flags & 0x40 != 0;
         let truncate = flags & 0x200 != 0;
         let append = flags & 0x400 != 0;
-        let mut options = OpenOptions::new();
-        options
-            .read(access != 1)
-            .write(access == 1 || access == 2)
-            .create(create)
-            .truncate(truncate)
-            .append(append);
-        match options.open(&full) {
-            Ok(file) => {
-                let fd = self.allocate_fd(file);
-                Ok(Value::new(Type::I64, fd as u64))
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let mut options = OpenOptions::new();
+            options
+                .read(access != 1)
+                .write(access == 1 || access == 2)
+                .create(create)
+                .truncate(truncate)
+                .append(append);
+            match options.open(&full) {
+                Ok(file) => {
+                    let fd = self.allocate_fd(file);
+                    Ok(Value::new(Type::I64, fd as u64))
+                }
+                Err(error) => {
+                    let code = match error.kind() {
+                        std::io::ErrorKind::NotFound => -2,
+                        std::io::ErrorKind::PermissionDenied => -13,
+                        _ => -5,
+                    };
+                    Ok(Value::new(Type::I64, code as u64))
+                }
             }
-            Err(error) => {
-                let code = match error.kind() {
-                    std::io::ErrorKind::NotFound => -2,
-                    std::io::ErrorKind::PermissionDenied => -13,
-                    _ => -5,
-                };
-                Ok(Value::new(Type::I64, code as u64))
-            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Ok(Value::new(Type::I64, (-38i64) as u64))
         }
     }
 
@@ -1720,6 +1756,16 @@ impl<'a> Vm<'a> {
         if self.dir_handles.contains_key(&fd) {
             return Ok(Value::new(Type::I64, (-21i64) as u64));
         }
+        #[cfg(target_arch = "wasm32")]
+        if let Some((key, offset, _)) = self.virtual_fds.get_mut(&fd) {
+            let data = self.virtual_files.get(key).cloned().unwrap_or_default();
+            let read = data.len().saturating_sub(*offset).min(count);
+            if read != 0 {
+                self.memory.write(address, &data[*offset..*offset + read])?;
+                *offset += read;
+            }
+            return Ok(Value::new(Type::I64, read as u64));
+        }
         let Some(file) = self.open_files.get_mut(&fd) else {
             return Ok(Value::new(Type::I64, (-9i64) as u64));
         };
@@ -1738,7 +1784,28 @@ impl<'a> Vm<'a> {
         let address = args.get(1).map_or(0, |value| value.bits);
         let count =
             usize::try_from(args.get(2).map_or(0, |value| value.bits)).unwrap_or(usize::MAX);
+        if count == 0 {
+            return Ok(Value::new(Type::I64, 0));
+        }
         let bytes = self.memory.read(address, count)?;
+        #[cfg(target_arch = "wasm32")]
+        if let Some((key, offset, append)) = self.virtual_fds.get_mut(&fd) {
+            let data = self.virtual_files.entry(key.clone()).or_default();
+            if *append {
+                data.extend_from_slice(&bytes);
+                *offset = data.len();
+            } else {
+                if *offset > data.len() {
+                    data.resize(*offset, 0);
+                }
+                if *offset + bytes.len() > data.len() {
+                    data.resize(*offset + bytes.len(), 0);
+                }
+                data[*offset..*offset + bytes.len()].copy_from_slice(&bytes);
+                *offset += bytes.len();
+            }
+            return Ok(Value::new(Type::I64, bytes.len() as u64));
+        }
         if fd == 1 {
             self.stdout.extend_from_slice(&bytes);
             return Ok(Value::new(Type::I64, count as u64));
@@ -1763,6 +1830,10 @@ impl<'a> Vm<'a> {
     }
 
     fn close_fd(&mut self, fd: u64) -> FlowResult<Value> {
+        #[cfg(target_arch = "wasm32")]
+        if self.virtual_fds.remove(&fd).is_some() {
+            return Ok(Value::new(Type::I64, 0));
+        }
         if fd < 3 {
             return Ok(Value::new(Type::I64, 0));
         }
@@ -1777,6 +1848,21 @@ impl<'a> Vm<'a> {
         let fd = args.first().map_or(0, |value| value.bits);
         let offset = args.get(1).map_or(0, |value| value.bits) as i64;
         let whence = args.get(2).map_or(0, |value| value.bits) as i64;
+        #[cfg(target_arch = "wasm32")]
+        if let Some((key, position, _)) = self.virtual_fds.get_mut(&fd) {
+            let len = i64::try_from(self.virtual_files.get(key).map_or(0, Vec::len)).unwrap_or(0);
+            let next = match whence {
+                0 => offset,
+                1 => i64::try_from(*position).unwrap_or(0) + offset,
+                2 => len + offset,
+                _ => return Ok(Value::new(Type::I64, (-22i64) as u64)),
+            };
+            if next < 0 {
+                return Ok(Value::new(Type::I64, (-22i64) as u64));
+            }
+            *position = usize::try_from(next).unwrap_or(0);
+            return Ok(Value::new(Type::I64, next as u64));
+        }
         let Some(file) = self.open_files.get_mut(&fd) else {
             return Ok(Value::new(Type::I64, (-9i64) as u64));
         };
@@ -1805,6 +1891,12 @@ impl<'a> Vm<'a> {
             Ok(value) => value,
             Err(code) => return Ok(Value::new(Type::I64, code as u64)),
         };
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.virtual_files.remove(&path);
+            return Ok(Value::new(Type::I64, 0));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         match std::fs::remove_file(full) {
             Ok(()) => Ok(Value::new(Type::I64, 0)),
             Err(error) => {

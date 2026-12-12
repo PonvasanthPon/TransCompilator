@@ -225,26 +225,27 @@ def check_service_worker() -> list[str]:
         "tc-playground-v18",
         "tc-playground-v19",
         "tc-playground-v20",
+        "tc-playground-v21",
     }:
         problems.append(f"sw: CACHE_NAME was not bumped ({cache.group(1)})")
     for asset in [
         "./learn.html",
         "./learn.css?v=4",
         "./learn.css",
-        "./learn.js?v=10",
+        "./learn.js?v=11",
         "./learn.js",
-        "./learn-data.json?v=10",
+        "./learn-data.json?v=11",
         "./learn-data.json",
     ]:
         if asset not in sw:
             problems.append(f"sw: precache list is missing {asset}")
     learn_html = (SITE / "learn.html").read_text(encoding="utf-8")
-    for asset in ["./learn.css?v=4", "./learn.js?v=10"]:
+    for asset in ["./learn.css?v=4", "./learn.js?v=11"]:
         if asset not in learn_html:
             problems.append(f"sw: learn.html does not load {asset}")
     learn_js = (SITE / "learn.js").read_text(encoding="utf-8")
-    if "./learn-data.json?v=10" not in learn_js:
-        problems.append("sw: learn.js does not request learn-data.json?v=10")
+    if "./learn-data.json?v=11" not in learn_js:
+        problems.append("sw: learn.js does not request learn-data.json?v=11")
     return problems
 
 
@@ -287,9 +288,9 @@ def main() -> int:
             problems.append(f"data: duplicate chapter id {chapter['id']}")
         seen_chapters.add(chapter["id"])
         runnable = sum(1 for block in chapter["blocks"] if block.get("type") == "example")
-        if runnable < 1 or runnable > 3:
+        if runnable < 1 or runnable > 4:
             problems.append(
-                f"data: chapter {chapter['id']} has {runnable} runnable examples; expected 1-3"
+                f"data: chapter {chapter['id']} has {runnable} runnable examples; expected 1-4"
             )
     for part, chapter, block in examples:
         if block["id"] in seen_examples:

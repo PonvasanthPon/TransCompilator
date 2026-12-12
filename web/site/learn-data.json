@@ -907,7 +907,7 @@
               "id": "milestone2-text-helpers",
               "title": "Text helpers",
               "caption": "Convert between whole numbers and text, and split text on a delimiter.",
-              "code": "Show whole number from \"41\" plus 1.\nLet pieces be split \"a,b,c\" by \",\".\nWrite item 1 of pieces.\nShow \"\".\n",
+              "code": "Let parsed be whole number from \"41\".\nShow parsed plus 1.\nLet pieces be split \"a,b,c\" by \",\".\nWrite item 1 of pieces.\nShow \"\".\n",
               "expectedOutput": "42\nb\n"
             }
           ],
@@ -1575,7 +1575,7 @@
               "id": "milestone2-text-map",
               "title": "Text maps",
               "caption": "Put, contains key, and value of work on text maps.",
-              "code": "Keep table as an empty map of text to text.\nPut \"Chennai\" under \"city\" in table.\nWrite value of \"city\" in table.\nShow \"\".\n",
+              "code": "Keep table as an empty map of text to text.\nLet key be \"city\".\nLet value be \"Chennai\".\nPut value under key in table.\nWrite value of key in table.\nShow \"\".\n",
               "expectedOutput": "Chennai\n"
             }
           ],

@@ -931,6 +931,7 @@ impl Lowerer<'_> {
                     let writer_declaration = is_writer_declaration_text(&sentence.text);
                     let leading_narration =
                         sentence.text.to_ascii_lowercase().starts_with("if a pipe")
+                            || sentence.text.to_ascii_lowercase().starts_with("let us ")
                             || matches!(
                                 first_word(&sentence.text).as_str(),
                                 "chat"
@@ -940,7 +941,6 @@ impl Lowerer<'_> {
                                     | "wait"
                                     | "before"
                                     | "so"
-                                    | "build"
                                     | "expand"
                                     | "pipes"
                                     | "look"
@@ -1862,14 +1862,16 @@ impl Lowerer<'_> {
                 });
             }
         }
-        if let Some(phrase) = self.match_phrase_typed(condition, span)? {
-            let expr = self.phrase_expression(&phrase, span)?;
-            let paraphrase = strip_outer_parentheses(&render_expr(&expr));
-            return Ok(LoweredCond {
-                prelude: Vec::new(),
-                expr,
-                paraphrase,
-            });
+        if split_condition_comparison(condition).is_none() {
+            if let Some(phrase) = self.match_phrase_typed(condition, span)? {
+                let expr = self.phrase_expression(&phrase, span)?;
+                let paraphrase = strip_outer_parentheses(&render_expr(&expr));
+                return Ok(LoweredCond {
+                    prelude: Vec::new(),
+                    expr,
+                    paraphrase,
+                });
+            }
         }
         for (phrase, operator) in [
             (" comes before ", tc_ir::BinOp::Lt),

@@ -244,6 +244,16 @@ pub(crate) fn parse_value<C: ValueContext>(
             }
         }
     }
+    let call_text = specification.text.trim();
+    if let Some(open) = call_text.find('(') {
+        let head = call_text[..open].trim();
+        if !head.is_empty()
+            && !head.chars().any(char::is_whitespace)
+            && !matches!(head, "bytes_ptr" | "bytes_len" | "syscall")
+        {
+            return context.value_expression(call_text, span);
+        }
+    }
     if let Some(phrase) = context.match_value_phrase(&specification.text, span)? {
         return context.value_phrase_expression(&phrase, span);
     }
